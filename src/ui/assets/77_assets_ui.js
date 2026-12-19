@@ -234,7 +234,7 @@ function face17SignedDefault(p){ return !!(G&&p&&p.foreign&&!p.persona&&p.id!=nu
 /* The portrait identity stays fixed; only the photographed cloth follows the current club. */
 /* Measured photographed home-cap midtones, rather than flat brand palette values. */
 const FOREIGN_CAP_PHOTO={"seoul_comets":[105,33,48],"seoul_hounds":[38,36,54],"incheon_seagulls":[150,21,35],"suwon_sparks":[40,38,40],"goyang_storm":[86,21,31],"daejeon_redfox":[220,97,41],"gwangju_blazes":[182,12,40],"daegu_thunders":[12,63,137],"busan_waves":[37,42,61],"changwon_anchors":[31,56,96],"expansion_a":[21,57,48],"expansion_b":[63,35,85]};
-function foreignPhotoKit(key){const ov=typeof BADGE_OV!=='undefined'&&BADGE_OV[key];if(ov)return {tid:null,rgb:[1,3,5].map(i=>parseInt(ov.col[0].slice(i,i+2),16))};const expansion=amPhotoKit(key);
+function foreignPhotoKit(key){const ov=typeof BADGE_OV!=='undefined'&&BADGE_OV[key];if(ov){ const c0=ovColMix(key,ov.col)[0]; return {tid:null,rgb:[1,3,5].map(i=>parseInt(c0.slice(i,i+2),16))}; }const expansion=amPhotoKit(key);
   if(expansion&&expPhotoKit(expansion.tid))return expansion;
   if(typeof FACE21==='undefined'||!FACE21.teams||!FOREIGN_CAP_PHOTO[key])return null;const id=Object.keys(FACE21.teams).find(k=>FACE21.teams[k]===key);if(id==null)return null;const custom=G&&G.teams&&G.teams[id]&&G.teams[id].logo&&G.teams[id].logo.c1,rgb=/^#[0-9a-f]{6}$/i.test(custom||'')?[1,3,5].map(i=>parseInt(custom.slice(i,i+2),16)):FOREIGN_CAP_PHOTO[key];return {tid:+id,rgb};}
 /* cafe 12-13: a club's uploaded logo (editor image or patch image) replaces its built-in crest on portrait caps and the uniform drawing.

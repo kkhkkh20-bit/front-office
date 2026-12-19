@@ -31,7 +31,7 @@ function hsalStats(c,where){
   if(!c)return '';
   const stats=[c.seasons?c.seasons+'시즌':'',Number.isFinite(c.war)?'WAR '+c.war.toFixed(1):'',
     ...[['h','안타'],['hr','홈런'],['w','승'],['sv','세이브'],['hld','홀드']].map(([k,u])=>c[k]?c[k]+u:'')].filter(Boolean);
-  return stats.length?`<div class="hsal-stat"><small>${where}${c.estimate?' · 추정 포함':''}</small><b>${esc(stats.join(' · '))}</b></div>`:'';
+  return stats.length?`<div class="hsal-stat"><small>${where}</small><b>${esc(stats.join(' · '))}</b></div>`:'';
 }
 function hsalSteps(r){
   const timeline=[], add=(year,event,detail)=>timeline.push({year,event,detail});

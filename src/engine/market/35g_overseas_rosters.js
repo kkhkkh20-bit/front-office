@@ -196,7 +196,10 @@ function ovrNewYear(){
 /* Foreign opportunity windows are actual club decisions, persisted on the same
    person. These rates/durations are gameplay choices, not real release rates. */
 function ovrMlbReleased(e){return !!(e?.mlbRelease&&e.mlbRelease.y<=G.year&&e.mlbRelease.ct===JSON.stringify(e.ct));}
-function ovrOpportunityActive(e){const w=e?.kop;return !!(w&&w.start<=G.day&&G.day<=w.end&&w.lg===e.lg&&w.c===e.c&&w.ct===JSON.stringify(e.ct)&&w.consent===1);}
+/* cafe 12-19 (1156): an inquiry made inside the window holds it OVQ_HOLD days past its end so the salary talks can finish (ovsInquire sets hold, any club). */
+const OVQ_HOLD=21;
+const ovrWinEnd=w=>Math.max(w.end,w.hold||0);
+function ovrOpportunityActive(e){const w=e?.kop;return !!(w&&w.start<=G.day&&G.day<=ovrWinEnd(w)&&w.lg===e.lg&&w.c===e.c&&w.ct===JSON.stringify(e.ct)&&w.consent===1);}
 /* A ready minor leaguer with a clear five-point MLB upgrade is held for that
    route; otherwise the existing affiliate starter/depth can block promotion.
    Clubs know their own tools. The public UI exposes the depth, not exact grades. */

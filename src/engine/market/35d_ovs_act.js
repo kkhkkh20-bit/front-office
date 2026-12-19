@@ -217,6 +217,7 @@ function ovsInquire(tid,id){ const t=ovqTarget(id), why=ovqWhy(tid,id); if(!t)re
   if(t.k==='abr'&&ovsInquiryOrphan(t.a,G.players[t.id]))delete G.players[t.id]; apDirty();
   const p=withRng(rngHash('ovsInq',String(t.id),G.year,G.day),()=>t.k==='wps'?ovqRosterPlayer(t.w):t.k==='abr'?ovsRevive(t.a,{cur}):ovpP(t.e)); G.nextId=n0; /* 누가 문의해도 같은 사람·같은 요구액(씨앗에 구단을 넣지 않는다) */
   if(!p)throw Error('inquiry_candidate');
+  if(t.k==='wps'&&t.w.kop&&!t.w.kop.hold&&ovrOpportunityActive(t.w))t.w.kop.hold=t.w.kop.end+OVQ_HOLD; /* cafe 12-19 (1156): talks started in the review window may finish after it */
   if(!(G.fmarket||[]).includes(p.id))(G.fmarket=G.fmarket||[]).push(p.id);
   if(t.k==='abr'&&t.a.cand)delete p.fkbo; /* 관찰했던 후보는 KBO 경력이 없다 */
   if(cur){ const {y,o,live,x,aw,lvl,...h}=cur; h.g=ovsGamesPlayed(cur,p.isP); p.now=ovpFill(Object.assign({y:G.year,lvl:ovsCandLvlOf(cur.lvl)},h),p.isP); } /* 시즌 중 문의: 올해 해외 기록이 공개 기록(우리·AI 추정이 같은 값) */

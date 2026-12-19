@@ -23490,10 +23490,10 @@ T('[기록 출처 12-12] 선수 기록 표: 능력으로 뽑아 만든 줄(시�
   const rows=F.statTable0(p).split('<tr').slice(2), row=y=>rows.filter(r=>r.includes('<td>'+y+'</td>'));
   ok(row(S).length===1&&!row(S)[0].includes('st-est'),'실제 경기 줄에 추정 표시');
   ok(row(S-1).some(r=>!r.includes(' F')&&!r.includes('st-est')),'시작 직전 실제 1군 시즌(세계 생성 경기)에 추정 표시');
-  ok(row(S-1).some(r=>r.includes(' F')&&r.includes('st-est')),'시작 전 2군 줄에 추정 표시 없음');
-  ok(row(S-2).length===1&&row(S-2)[0].includes('st-est'),'시작 전 생성 시즌에 추정 표시 없음');
-  const tot=rows.find(r=>r.includes('1군 합계')); ok(tot&&tot.includes('st-est'),'생성 시즌을 포함한 통산에 추정 표시 없음');
-  p.prev={...ZB,lvl:'트리플A',g:100,pa:400,ab:360,h:100,bb:40}; const r2=F.statTable0(p).split('<tr').slice(2).filter(r=>r.includes('트리플A')||r.includes('미국')); ok(r2.length&&r2.every(r=>r.includes('st-est')),'외국인 이전 리그 줄에 추정 표시 없음');
+  /* old: generated lines (pre-start seasons, pre-start futures, foreign previous league) carried a '추정' chip. new (owner 12-19): plain records */ ok(row(S-1).some(r=>r.includes(' F')&&!r.includes('st-est')),'시작 전 2군 줄에 추정 표시가 남음');
+  ok(row(S-2).length===1&&!row(S-2)[0].includes('st-est'),'시작 전 생성 시즌에 추정 표시가 남음');
+  const tot=rows.find(r=>r.includes('1군 합계')); ok(tot&&!tot.includes('st-est'),'통산에 추정 표시가 남음');
+  p.prev={...ZB,lvl:'트리플A',g:100,pa:400,ab:360,h:100,bb:40}; const r2=F.statTable0(p).split('<tr').slice(2).filter(r=>r.includes('트리플A')||r.includes('미국')); ok(r2.length&&r2.every(r=>!r.includes('st-est')),'외국인 이전 리그 줄에 추정 표시가 남음');
   ok(!F.statTable0({...p,hist:[{...ZB,y:G.year,t,lvl:'1군',g:2,pa:8,ab:8,h:2}],prev:null}).includes('st-est'),'실제 기록만 있는 선수에 추정 표시'); });
 T('[장기 12-12] 구단주 연봉 기준선은 지난 결산의 자체 수입·지원 한도로 감당할 만큼만(최소 상한 70%), 첫 결산 전·창단 유예·부자 구단은 그대로, 주 난수 없음',()=>{ fresh();
   const t=G.teams.find(x=>x.id!==G.user&&!x.indie), fy=G.year+1, cap=capOf(fy), L0=G.last, s0=G.startY, b0=t.born;
@@ -23553,7 +23553,7 @@ T('[리뷰7 기록 출처] 시작 전 생성 시즌은 리그 백분위·분석 
   const src=globalThis.__anaSrc();
   const F=eval('(()=>{ const UI={}; const esc=s=>String(s); const ST_EST_TIP="tip"; const optRow=(k,v,L)=>L.map(x=>"["+x[1]+"]").join(""); const pctCard=()=>"PCT"; const sprayCard=()=>"SPRAY"; '+src+' ; return {UI,playerAnalysisTab}; })()');
   F.UI.analysisY=py; const html=F.playerAnalysisTab(p);
-  ok(html.includes('['+py+' 시즌 · 추정]')&&html.includes('an-est')&&html.includes('>추정<'),'추정 시즌 표시 없음: '+html.slice(0,300));
+  ok(html.includes('['+py+' 시즌]')&&html.includes('an-est')&&!html.includes('>추정<'),'생성 시즌 화면: 추적 자료 안내만, 추정 딱지 없음 '+html.slice(0,300)); /* old: '시즌 · 추정' label and '추정' chip; new (owner 12-19): plain season, an-est card explains missing tracking data */
   ok(!html.includes('런 밸류</h3>')&&!html.includes('백분위</h3>'),'추정 시즌에 백분위·런 밸류 카드');
   F.UI.analysisY=y0; const h2=F.playerAnalysisTab(p); ok(h2.includes('런 밸류')&&!h2.includes('an-est'),'실제 시즌 화면이 바뀜'); });
 T('[리뷰7 기록 출처] 은퇴·방출 선수 보관 기록의 타구 추적(qb)도 그 시즌 합계로 더해 타구속도·강한 타구 백분위 표본에 남는다',()=>{ fresh();
@@ -23568,11 +23568,11 @@ T('[리뷰7 기록 출처] 퓨처스리그를 끈 동안 능력으로 뽑은 2�
   futBat(d,G.user,'LF',3); const L=d.hist.find(h=>h.y===G.year&&h.lvl==='퓨처스'); ok(L&&L.g>0&&L.qe===L.g,'빠른 집계 출처 기록 '+JSON.stringify(L&&{g:L.g,qe:L.qe}));
   ok(__rngCalls()-c0>0,'준비: 집계가 실제로 돌았음');
   const rows=()=>F.statTable0(d).split('<tr').slice(2), cur=()=>rows().filter(r=>r.includes('<td>'+G.year+'</td>')&&r.includes(' F'));
-  ok(cur().length===1&&cur()[0].includes('>추정<'),'시작 뒤 능력 생성 2군 줄에 추정 표시 없음');
+  ok(cur().length===1&&!cur()[0].includes('>추정<'),'2군 줄에 추정 표시가 남음'); /* old: '추정' chip expected; new (owner 12-19): none, source flag qe stays */
   L.g+=4; L.pa+=16; L.ab+=14; /* four real futures games added to the same club-season line */
-  ok(cur()[0].includes('추정 포함'),'실제 경기와 섞인 줄에 추정 포함 표시 없음');
+  ok(!cur()[0].includes('추정 포함'),'섞인 줄에 추정 포함 표시가 남음'); /* old→new owner 12-19 */
   d.hist.push({...ZB,y:G.year-1,t:G.user,lvl:'퓨처스',g:20,pa:70,ab:60,h:18});
-  const tot=rows().find(r=>r.includes('2군 합계')); ok(tot&&tot.includes('추정 포함'),'실제·추정이 섞인 2군 합계 표시 '+(tot||'').slice(0,200));
+  const tot=rows().find(r=>r.includes('2군 합계')); ok(tot&&!tot.includes('추정 포함'),'2군 합계에 추정 포함 표시가 남음 '+(tot||'').slice(0,200)); /* old→new owner 12-19 */
   const p=G.players[d.id], g=Object.values(G.players).find(q=>!q.isP&&q.team!=null&&q!==p&&futEligibleDay(q,q.team,G.day)); g.hist=g.hist.filter(h=>!(h.y===G.year&&h.lvl==='퓨처스')); WORLD_BUILD++;
   try{ futBat(g,g.team,'LF',3); }finally{ WORLD_BUILD--; } const gl=g.hist.find(h=>h.y===G.year&&h.lvl==='퓨처스'); ok(!gl||gl.qe==null,'세계 생성 중 저장 상태가 바뀜'); });
 T('[리뷰7 FA] 회의 견적이 이긴 계약은 그날 일반 시장 판정을 다 마친 뒤 별도 난수로 적용해 이긴 구단과 관계없이 주 난수가 같다',()=>{
@@ -50502,6 +50502,21 @@ T('[12-18 observation selection scope] 화면에 없는 선택은 일괄 해제�
 T('[12-18 observation selection scope] 한 명을 먼저 빼면 해당 선택만 사라지고 재해제는 세지 않는다',()=>{const x=obsSelection71();x.A.obsPick('kbo:21');x.A.obsPick('kbo:22');x.A.obsDrop('kbo:21');ok(!x.UI.obsPick.has('kbo:21')&&x.UI.obsPick.has('kbo:22'),'개별 해제 뒤 선택에 남음');x.A.obsDropPick();ok(!x.G.pwatch.length&&x.logs.includes('1명을 관찰 명단에서 뺐습니다.'),'이미 뺀 선수도 성공 수에 넣음');});
 T('[12-18 observation selection scope] 이미 없는 후보나 자동으로 표시되는 해외파는 제거 성공으로 보지 않는다',()=>{const x=obsSelection71();const a=['kbo:99','dr:88','fo:77','ow:us:99','ov:21'];ok(a.every(v=>!x.obsDropOne(v))&&x.G.pwatch.length===2&&x.G.am.size===1,'삭제하지 않은 행을 성공으로 반환');});
 T('[12-18 observation selection scope] 관찰 명단 다시 열기에서 이전 선택은 비우고 문자열 학교·해외 ID는 제거한다',()=>{const x=obsSelection71();x.A.obsPick('kbo:22');x.A.obsOpen('all');ok(!x.UI.obsPick.size,'빠른 열기로 다른 필터에 선택이 남음');ok(x.obsDropOne('am:s:검수고')&&x.obsDropOne('ow:us:17')&&!x.G.am.size&&!x.G.ovw.length,'문자열 또는 콜론 포함 키 제거 실패');});
+T('[12-19 해외 이적 검토 연장] 검토 기간 안에 문의하면 기간이 끝나도 3주 동안 협상을 마칠 수 있다(어느 구단이든 같은 규칙)',()=>{
+  fresh(); let hit=null;
+  for(const e of ovrAll()){ if(e.lg!=='AAA'||!e.ct||e.ct.y<=0||e.fa)continue; const keep=e.kop; e.kop={id:'t1219',y:G.year,start:G.day,end:G.day+3,next:G.day+84,lg:e.lg,c:e.c,ct:JSON.stringify(e.ct),consent:1};
+    if(!ovqWhy(G.user,e.i)){ hit=e; break; } if(keep)e.kop=keep; else delete e.kop; }
+  ok(hit,'검토 기간에 문의 가능한 트리플A 선수 없음(설정)');
+  const r=ovsInquire(G.user,hit.i); ok(r&&r.p&&!r.why,'문의 실패: '+(r&&r.why));
+  ok(hit.kop.hold===hit.kop.end+OVQ_HOLD,'문의 뒤 검토 기간이 협상용으로 늘지 않음');
+  const d0=G.day; G.day=hit.kop.end+5; ok(ovrOpportunityActive(hit)&&!ovqRosterWhy(hit),'원래 기한 직후 협상이 끊김');
+  G.day=hit.kop.hold+1; ok(!ovrOpportunityActive(hit),'연장 기한 뒤에도 열려 있음'); G.day=d0;
+});
+T('[12-19 졸업생 근황 제2의 직업] 야구를 떠난 졸업생은 미확인 대신 야구 외 제2의 직업으로 보인다',()=>{
+  fresh(); const pos=new Map(); const r={id:900001,grad:G.year-6};
+  hsalResolve(r,pos,null); ok(r.current==='야구 외 제2의 직업','근황 미확인이 남음: '+r.current);
+  const r2={id:900002,grad:G.year-6,pickYear:G.year-5,path:'college'}; hsalResolve(r2,pos,null); ok(r2.current.indexOf('미확인')<0&&r2.current.indexOf('제2의 직업')>=0,'지명 뒤 미확인이 남음: '+r2.current);
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

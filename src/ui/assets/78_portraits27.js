@@ -160,7 +160,7 @@ function foreignAddedPortraitSheets(a,b,add,L){
  L[0].photo={school:a,generated:true,unchanged:!kit};
  if(kit){
   const cap='#'+kit.rgb.map(channel=>channel.toString(16).padStart(2,'0')).join('');
-  const shirt=kit.tid==null?BADGE_OV[a.t].col[2]:tpal(kit.tid)[3];
+  const shirt=kit.tid==null?ovColMix(a.t,BADGE_OV[a.t].col)[2]:tpal(kit.tid)[3];
   L[0].photo.mark=foreignPhotoMark(a.t);
   L[0].photo.school={v:JSON.stringify([cap,shirt,true])};
  }
