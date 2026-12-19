@@ -21,7 +21,8 @@ function uiCountry(country){
 }
 function uiClubSeason(id,year){
   if(id==null||!G.teams[id])return '';
-  return `<span class="ui-club-season">${badge(id,16)}<span>${esc(tshort(id,year))}</span></span>`;
+  const name=tshort(id,year), show=year==null||(finCurrentSeason(id,year)&&name===tshort(id));
+  return `<span class="ui-club-season">${show?badge(id,16):''}<span>${esc(name)}</span></span>`;
 }
 /* cafe 12-18: a service team (상무) has no club id or emblem: a round letter mark of the badge size beside its name */
 function svcBadge(sv){ return `<span class="svc-mark" aria-hidden="true">${esc(String(sv||'').slice(0,1))}</span>`; }

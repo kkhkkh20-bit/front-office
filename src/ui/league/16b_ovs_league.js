@@ -12,8 +12,8 @@ function ovlView(){ if(!G.ovl||OVL_LGS.some(l=>!G.ovl[l]))return csec('해외 �
   return t.bar+ovlAlumView(); }
 /* 해외 리그 허브(사용자 11-21): 리그를 고르고 순위·주요 선수·기록 순위·우승 역대. 경기를 새로 돌리지 않고 있는 기록(G.ovl·해외파·후보·세계 주목 선수)만 읽는다 */
 const OVL_TABS=[['MLB',lgName('MLB')],['AAA','트리플A'],['NPB',lgName('NPB')],['CPBL',lgName('CPBL')],['LMB','멕시코리그']];
-function ovlHubView(){ const e=inTabs('ovls',OVL_TABS,'MLB'), lg=e.cur, s=inTabs('ovlh',[['stand','순위'],['gm','단장실'],['games','경기 결과'],['ps','포스트시즌'],['clubs','구단·선수단'],['pl','주요 선수'],['rec','기록 순위'],['hist','우승·역대']].filter(([k])=>k!=='gm'||ovgmLeague(lg)),'stand');
-  return e.bar+ovlHubHead(lg)+s.bar+(s.cur==='gm'?ovgmHub(lg):s.cur==='games'?ovlGamesView(lg):s.cur==='ps'?ovlBracketView(lg):s.cur==='clubs'?ovlClubsView(lg):s.cur==='pl'?ovlPlView(lg):s.cur==='rec'?ovlRecView(lg):s.cur==='hist'?ovlHistView(lg):ovlStandView(lg)); }
+function ovlHubView(){ const e=inTabs('ovls',OVL_TABS,'MLB'), lg=e.cur, s=inTabs('ovlh',[['stand','순위'],['gm','단장실'],['games','경기 결과'],['ps','포스트시즌'],['clubs','구단·선수단'],['pl','주요 선수'],['rec','기록 순위'],['aw','시상'],['as','올스타'],['rm','기록실'],['hist','우승·역대']].filter(([k])=>(k!=='gm'||ovgmLeague(lg))&&(k!=='aw'&&k!=='rm'||lg!=='LMB')&&(k!=='as'||lg==='MLB'||lg==='NPB')),'stand');
+  return e.bar+ovlHubHead(lg)+s.bar+(s.cur==='gm'?ovgmHub(lg):s.cur==='games'?ovlGamesView(lg):s.cur==='ps'?ovlBracketView(lg):s.cur==='clubs'?ovlClubsView(lg):s.cur==='pl'?ovlPlView(lg):s.cur==='rec'?ovlRecView(lg):s.cur==='aw'?ovaAwView(lg):s.cur==='as'?ovaAsView(lg):s.cur==='rm'?ovaRoomView(lg):s.cur==='hist'?ovlHistView(lg):ovlStandView(lg)); }
 function ovlHubHead(lg){ const L=G.ovl[lg], y=G.year, fr=ovlFrac(y), h=(L.h||[])[0], nA=new Set(Object.values(ovlAlumMap(lg,y)).flat().map(a=>a.id)).size;
   const ps=L.cur?.y===y&&L.cur?.gm?.ps;
   const st=ps?(ps.ch!=null?y+' 우승 '+ovlNm(lg,ps.ch):y+' 포스트시즌 진행 중'):L.cur&&L.cur.y===y?(fr>0?`${y} 시즌 ${fr<1?`진행 중 ${Math.round(fr*100)}%`:'정규시즌 끝'}`:`${y} 시즌 개막 전`):`${y} 시즌`;
@@ -187,3 +187,47 @@ function ovqBackList(){ if(G.unemp)return ''; const R=[]; for(const a of G.abroa
 /* 해외파 한 줄(인물 창·선수 기록 공통): 연도 · 수준 · 구단 · 기록 · 시상. 시즌 중 오르내린 다른 수준(x)은 뒤에 붙인다 */
 function ovsLineRow(a,l){ const one=q=>`${esc(ovsLvlL(q.lvl))}${ovsClubNm(q)?` · ${esc(ovsClubNm(q))}`:''}: ${lineTxt(q,a.isP)}`;
   return `${l.y}${l.live?' 진행 중':''} ${one(l)}${l.aw?' '+ovsAwPills(l,ovlKey(l.lvl)):''}${l.x?` / ${one(l.x)}`:''}`; }
+
+/* 12-19 (owner "국내 리그를 디테일하게 만들었듯"): 시상 · 올스타 · 기록실 of MLB, Triple-A, NPB and CPBL (35zp). Same award board as the domestic screen (awb-*). */
+const ovaLink=id=>{ try{ return typeof ovPlayerData==='function'&&!!ovPlayerData(String(id)); }catch(e){ return false; } };
+const ovaFace=(id,n,isP)=>{ try{ return avImg({id,name:n,isP:!!isP,foreign:'용병'},true); }catch(e){ return `<span class="av ini big">${esc(String(n||'?').slice(0,1))}</span>`; } };
+const ovaTag=(id,inner,cls)=>ovaLink(id)?`<button type="button" class="${cls}" data-a="ovlPlayer" data-v="${esc(String(id))}">${inner}</button>`:`<div class="${cls}">${inner}</div>`;
+const ovaPos=k=>k==='OF'?'외야수':k==='P'?'투수':k==='SP'?'선발':k==='RP'?'구원':POSK[k]||k||'';
+function ovaYearBar(key,ys){ if(ys.length<2)return {cur:ys[0],bar:''}; const t=inTabs(key,ys.slice(0,8).map(y=>[String(y),String(y)]),String(ys[0])); return {cur:+t.cur,bar:t.bar}; }
+function ovaHero(lg,lab,r,cand){ if(!r)return '';
+  const ru=(cand||[]).slice(1,3).map((c,i)=>`<span>${i+2}위 <b>${esc(c[1])}</b> <em>${esc(ovlNick(lg,c[2]))} · ${esc(c[4])}</em></span>`).join('');
+  return `<div class="awb-h">${ovaTag(r.id,`${ovaFace(r.id,r.n,/승|세이브/.test(r.t))}<span class="awb-hi"><span class="eyebrow">${esc(lab)}</span><b>${esc(r.n)}</b><span>${esc(ovlNm(lg,r.c))}</span><em>${esc(r.t)}</em></span>`,'awb-hm')}${ru?`<div class="awb-ru">${ru}</div>`:''}</div>`; }
+function ovaRow(lg,lab,r){ return ovaTag(r.id,`<i>${esc(lab)}</i>${ovaFace(r.id,r.n,r.pos==='P')}<span class="awb-n"><b>${esc(r.n)}</b><em>${esc(ovlNick(lg,r.c))}</em></span><span class="awb-l">${esc(r.t)}</span>`,'awb-r ova-r'); }
+const OVA_POS_ORDER=['P','C','1B','2B','3B','SS','LF','CF','RF','OF','DH'];
+function ovaSideSecs(lg,y,A,s){ const rows=A.rows.filter(r=>r.s===s||(r.k==='CY'&&s===0&&r.s<0)), one=k=>rows.find(r=>r.k===k), tag=s>=0?ovawSideNm(lg,s)+' ':'';
+  const heroes=['MVP','CY','ROY'].filter(k=>OVAW_SET[lg].includes(k)).map(k=>ovaHero(lg,(k==='CY'&&lg==='NPB'?'':tag)+ovawAwNm(k,lg),one(k),A.cand?.[k+(k==='CY'&&lg==='NPB'?-1:s)])).join('');
+  const list=k=>{ const L=rows.filter(r=>r.k===k).sort((a,b)=>OVA_POS_ORDER.indexOf(a.pos)-OVA_POS_ORDER.indexOf(b.pos)); return L.length?`<div class="awb-sec"><h3 class="awb-t">${y} ${esc(tag+ovawAwNm(k,lg))} <small>${L.length}명</small></h3><div class="awb-list ova-list">${L.map(r=>ovaRow(lg,ovaPos(r.pos),r)).join('')}</div></div>`:''; };
+  return `<div class="awb-sec"><h3 class="awb-t">${y} ${esc(tag)}MVP · 신인왕${OVAW_SET[lg].includes('CY')?' · 최고 투수상':''}</h3><div class="awb-hs">${heroes||'<p class="small muted">수상자가 없습니다.</p>'}</div></div>${list('GG')}${list('SS')}`; }
+function ovaAwView(lg){ const ys=ovawYears(lg), nm=OVL_LBL[lg], help=hiI(`정규시즌이 끝나면 리그 전체 선수의 시즌 기록으로 정합니다. MVP는 타격·투구 가치(리그 평균 대비 득점)에 소속 구단 승률을 더하고, 최고 투수상은 규정 이닝의 선발 투수, 신인왕은 이 리그 경력이 짧은 선수(130타수·50이닝 이하) 가운데서 고릅니다. ${lg==='MLB'||lg==='NPB'?`${ovawAwNm('GG',lg)}는 포지션별로 경기 수를 채운 선수 가운데 수비 능력이 가장 좋은 선수(경량 엔진은 수비 기록을 따로 남기지 않습니다), ${ovawAwNm('SS',lg)}는 포지션별 타격 가치 1위입니다. `:''}수상은 선수 시즌 기록에 남습니다.`);
+  const race=ovawRace(lg);
+  if(!ys.length&&!race)return csec(`${esc(nm)} 시상${help}`,emptyState('시즌 경기 기록이 쌓이면 정규시즌 뒤에 발표합니다.'));
+  let body='';
+  if(race&&!(G.ovaw?.aw?.[G.year]?.[lg])){ const sides=ovawSplit(lg)?[0,1]:[-1];
+    body+=`<div class="awb-sec"><h3 class="awb-t">${G.year} 수상 경쟁 <small>지금 기록 기준 · 정규시즌 뒤 발표</small></h3><div class="ova-race">${sides.map(s=>['MVP','CY','ROY'].filter(k=>OVAW_SET[lg].includes(k)&&!(k==='CY'&&lg==='NPB'&&s===1)).map(k=>{ const C=race.cand[k+(k==='CY'&&lg==='NPB'?-1:s)]||[]; return `<div class="ova-rc"><b>${esc((s>=0&&!(k==='CY'&&lg==='NPB')?ovawSideNm(lg,s)+' ':'')+ovawAwNm(k,lg))}</b>${C.length?`<ol>${C.map(c=>`<li>${ovaLink(c[0])?`<button type="button" class="lnk" data-a="ovlPlayer" data-v="${esc(c[0])}">${esc(c[1])}</button>`:esc(c[1])} <em>${esc(ovlNick(lg,c[2]))} · ${esc(c[4])}</em></li>`).join('')}</ol>`:'<p class="small muted">후보 없음</p>'}</div>`; }).join('')).join('')}</div></div>`; }
+  if(ys.length){ const Y=ovaYearBar('ovay'+lg,ys), A=G.ovaw.aw[Y.cur][lg]; body+=Y.bar+`<div class="awb ova-awb">${(ovawSplit(lg)?[0,1]:[-1]).map(s=>ovaSideSecs(lg,Y.cur,A,s)).join('')}</div>`; }
+  return csec(`${esc(nm)} 시상${help}`,body); }
+function ovaAsView(lg){ const ys=ovawAsYears(lg), D=ovawAsDays(lg,G.year), nm=OVL_LBL[lg], help=hiI('올스타전 일주일 전에 명단을 발표합니다. 포지션별 선발은 팬 투표(인기와 시즌 성적)로, 나머지 타자·투수는 시즌 기록으로 뽑습니다. 경기는 해외 리그 경기 엔진으로 치르고, 올스타전 기록은 시즌 기록에 넣지 않습니다.'+(lg==='NPB'?' 일본은 두 경기를 치릅니다.':''));
+  const when=D?`<p class="small">${G.year} 올스타전 ${D.g.map(dmd).join('·')} · 명단 발표 ${dmd(D.pick)}</p>`:'';
+  if(!ys.length)return csec(`${esc(nm)} 올스타${help}`,when+emptyState('올스타 명단을 발표하면 여기에 나옵니다.'));
+  const Y=ovaYearBar('ovasy'+lg,ys), A=G.ovaw.as[Y.cur][lg], sides=[ovawSideNm(lg,0),ovawSideNm(lg,1)];
+  const games=A.g.filter(Boolean).map((g,i)=>`<div class="asg-ev"><b>${lg==='NPB'?`${i+1}차전 `:''}${dmd(g.d)}</b><span class="asg-sc num">${esc(sides[1-g.h])} ${g.sc[0]} : ${g.sc[1]} ${esc(sides[g.h])}${g.inn>9?` <small>(${g.inn}회)</small>`:''}</span>${g.mvp?`<p class="asg-mvp">MVP ${ovaLink(g.mvp[0])?`<button type="button" class="lnk" data-a="ovlPlayer" data-v="${esc(g.mvp[0])}">${esc(g.mvp[1])}</button>`:esc(g.mvp[1])} <span class="small muted">${esc(sides[g.mvp[2]])} · ${esc(g.mvp[3])}</span></p>`:''}${g.box.length?`<div class="ova-box">${g.box.map(b=>`<span><b>${esc(b[1])}</b> <em>${esc(sides[b[2]].slice(0,2))} · ${esc(b[3])}</em></span>`).join('')}</div>`:''}</div>`).join('');
+  const tbl=s=>{ const L=A.r[s]||[]; return `<div class="ova-asr"><div class="am-lc-h">${esc(sides[s])} <span class="small muted">${L.length}명</span></div><div class="ui-scroll" role="region" tabindex="0" aria-label="${esc(sides[s])} 올스타 명단"><table class="tbl ova-ast"><thead><tr><th>구분</th><th>포지션</th><th>선수</th><th>구단</th><th class="num">팬 투표</th></tr></thead><tbody>${L.map(x=>`<tr${x[5]?' class="st"':''}><td>${x[5]?'팬 투표 선발':x[4]?'투수':'감독 추천'}</td><td>${esc(ovaPos(x[3]))}</td><td>${ovaLink(x[0])?`<button type="button" class="lnk" data-a="ovlPlayer" data-v="${esc(x[0])}">${esc(x[1])}</button>`:esc(x[1])}</td><td>${esc(ovlNick(lg,x[2]))}</td><td class="num">${x[6]?x[6].toLocaleString():''}</td></tr>`).join('')}</tbody></table></div></div>`; };
+  return csec(`${esc(nm)} 올스타${help}`,Y.bar+(Y.cur===G.year?when:'')+(games?`<div class="asg-evs">${games}</div>`:`<p class="small muted">올스타전 전입니다.</p>`)+`<div class="ova-asw">${tbl(0)}${tbl(1)}</div>`); }
+function ovaRoomView(lg){ const nm=OVL_LBL[lg], S=G.ovaw, t=inTabs('ovrm'+lg,[['car','통산 기록'],['best','시즌 최고'],['ms','대기록'],['hof','명예의 전당']],'car');
+  const lnk=(id,n)=>ovaLink(id)?`<button type="button" class="lnk" data-a="ovlPlayer" data-v="${esc(String(id))}">${esc(n)}</button>`:esc(n);
+  const card=(title,L)=>`<div class="am-lc"><div class="am-lc-h">${esc(title)}</div>${L.length?`<table class="am-lt"><tbody>${L.join('')}</tbody></table>`:'<p class="small muted am-none">기록 없음</p>'}</div>`;
+  let body='', help='';
+  if(t.cur==='car'){ help=hiI('이 기록실이 생긴 뒤의 시즌 기록과 그 전에 남아 있던 최근 공개 기록(최대 4시즌)을 선수별 한 줄로 쌓습니다. 타율은 2000타수, 평균자책은 1000이닝 이상.');
+    body=`<div class="am-lg ovh-lg">${OVAW_CAR.map(([k,isP,lab])=>card(lab,ovawCarTop(lg,k).map((x,i)=>`<tr><td class="r">${i+1}</td><td class="n">${lnk(x.id,x.r[0])} <span class="am-sc">${x.r[1]}~${x.r[2]}</span></td><td class="num">${k==='avg'?fmt3(x.v):k==='era'?(-x.v).toFixed(2):x.v}</td></tr>`))).join('')}</div>`; }
+  else if(t.cur==='best'){ help=hiI('한 시즌 기록 상위 10위입니다. 타율·OPS는 규정 타석(팀 경기 수 × 3.1), 평균자책은 규정 이닝(팀 경기 수) 이상.'); const B=S?.best?.[lg]||{};
+    body=`<div class="am-lg ovh-lg">${OVAW_BEST.map(([k,isP,lab,,q])=>card(lab,(B[k]||[]).map((x,i)=>`<tr><td class="r">${i+1}</td><td class="n">${lnk(x[1],x[2])} <span class="am-sc">${x[3]} ${esc(ovlNick(lg,x[4]))}</span></td><td class="num">${k==='avg'||k==='ops'?fmt3(x[0]):k==='era'?(-x[0]).toFixed(2):x[0]}</td></tr>`))).join('')}</div>`; }
+  else if(t.cur==='ms'){ help=hiI('시즌 50홈런·200안타·타율 4할·3관왕 같은 시즌 기록과 통산 이정표입니다. 해외 리그 경기 엔진에 남는 시즌·통산 기록만 셉니다.'); const L=(S?.ms||[]).filter(x=>x[1]===lg);
+    body=L.length?`<ul class="ova-ms">${L.map(x=>`<li><span class="num">${x[0]}</span> ${lnk(x[2],x[3])} <b>${esc(x[4])}</b></li>`).join('')}</ul>`:emptyState('아직 나온 대기록이 없습니다.'); }
+  else { help=hiI(OVAW_HOF[lg]?'은퇴한 뒤 두 시즌이 지난 선수 가운데 통산 기록(이 기록실 기준)이나 수상 경력이 리그 기준을 넘은 선수가 오릅니다. 한 해 3명까지.':'이 리그는 명예의 전당을 두지 않습니다.'); const H=(S?.hof?.[lg]||[]).slice().sort((a,b)=>b[2]-a[2]);
+    body=H.length?`<ul class="ova-ms">${H.map(x=>`<li><span class="num">${x[2]}</span> ${lnk(x[0],x[1])} <em>${esc(ovlNick(lg,x[4]))} · ${esc(x[3])}</em></li>`).join('')}</ul>`:emptyState('아직 헌액된 선수가 없습니다.'); }
+  return csec(`${esc(nm)} 기록실${help}`,t.bar+body); }

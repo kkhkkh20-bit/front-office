@@ -97,7 +97,7 @@ function ovlStore(lg,L,y,H,gmS){
   return H; }
 /* KBO 시즌을 마무리할 때(스토브리그 시작): 해외 리그도 그 시즌을 닫는다 */
 function ovgmAwaitTitle(){return ['MLB','NPB'].some(lg=>G.ovl?.[lg]?.cur?.gm?.closeDue);}
-function ovlSeasonEnd(wait=false){ const O=ovlInit(); const out=[]; for(const lg of OVL_LGS){ const L=O[lg]; if(L.h.some(h=>h.y===G.year))continue; const H=ovlClose(lg,L,G.year,wait); if(H)out.push([lg,H]); } O.wy=out.length?G.year:O.wy; return out; }
+function ovlSeasonEnd(wait=false){ const O=ovlInit(); const out=[]; for(const lg of OVL_LGS){ const L=O[lg]; if(L.h.some(h=>h.y===G.year))continue; const H=ovlClose(lg,L,G.year,wait); if(H)out.push([lg,H]); } O.wy=out.length?G.year:O.wy; try{ ovawSeasonEnd(G.year); }catch(e){} /* 12-19: league-wide awards and records from the season rows (35zp) */ return out; }
 /* 우승 소식: 해외파 기록을 만든 뒤에(우승 구단의 KBO 출신 선수를 함께 적는다). 한 시즌 한 번. 트리플A·CPBL·멕시코리그는 KBO 출신이 있을 때만 */
 function ovlChampWire(){ const O=G.ovl; if(!O||O.wy!==G.year||O.wd===G.year)return; O.wd=G.year; for(const lg of OVL_LGS){ const H=((O[lg]||{}).h||[]).find(h=>h.y===G.year); if(!H)continue; const al=ovsAlumOn(lg,H.ch,G.year); if(!al.length&&lg!=='MLB'&&lg!=='NPB')continue;
     wire('해외',`${ovlNm(lg,H.ch)}, ${G.year} ${OVL_PS[lg]} 우승(${H.sr})${al.length?` · KBO 출신 ${al.map(a=>a.name).join('·')} 우승 반지`:''}`,{ref:al.length?al[0].id:null}); if(lg==='MLB'||lg==='NPB')try{ withRng(rngHash('ovlChampNews',lg,G.year),()=>ovlChampNews(lg,H,al)); }catch(e){} } }
@@ -253,8 +253,8 @@ const ovsParts=l=>l?(l.x?[l,l.x]:[l]):[];
 const ovsClubNm=l=>l&&l.c!=null&&l.c>=0?ovlNm(l.lvl,l.c):'';
 /* 시즌 가치(WAR 비슷한 값): 그 리그 평균 선수가 한 시즌 약 2 */
 function ovsVal(L,isP){ const nm=OVS_NORM[L.lvl]||[.8,4]; if(isP){ const ip=(L.outs||0)/3; if(!ip)return 0; const era=L.er*27/L.outs; return (nm[1]-era)*ip/90+ip/(L.rp?150:90); } if(!L.pa)return 0; return (2+(bRate(L).ops-nm[0])*30)*L.pa/600; }
-/* 해외 시상(빅리그만, 실제와 비슷하게 드물게): AS 올스타 · ROY 신인왕(MLB만, NPB는 해외 프로 경력 선수 제외) · GG 골드글러브(NPB 골든글러브) · SS 실버슬러거(NPB 베스트나인) · CY 사이영상(NPB 사와무라상) · MVP */
-const OVS_AW={AS:['올스타','올스타'],ROY:['신인왕','신인왕'],GG:['골드글러브','골든글러브'],SS:['실버슬러거','베스트나인'],CY:['사이영상','사와무라상'],MVP:['MVP','MVP']};
+/* 해외 시상(빅리그만, 실제와 비슷하게 드물게): AS 올스타 · ROY 신인왕(MLB만, NPB는 해외 프로 경력 선수 제외) · GG 골드글러브(NPB 골든글러브) · SS 실버슬러거(NPB 베스트나인) · CY 최고 투수상 · MVP */
+const OVS_AW={AS:['올스타','올스타'],ROY:['신인왕','신인왕'],GG:['골드글러브','골든글러브'],SS:['실버슬러거','베스트나인'],CY:['최고 투수상','최고 투수상'],MVP:['MVP','MVP']};
 const ovsAwNm=(k,lg)=>(OVS_AW[k]||[k,k])[lg==='NPB'?1:0];
 /* 신인 자격은 대표 줄뿐 아니라 같은 시즌의 보조 수준과 이전 MLB 경력을 모두 확인한다. */
 function ovsRookie(a,p,lg,y=G.year){ if(lg!=='MLB')return false; const lines=(a?.lines||[]).filter(l=>l.y==null||l.y<y), seen=new Set(lines.map(l=>l.y)); let bat=0, outs=0; for(const l of lines)for(const q of ovsParts(l))if(q.lvl==='MLB'){bat+=q.ab??q.pa??0;outs+=q.outs||0;} for(const h of p.hist||[])if(h.y<y&&h.lvl==='MLB'&&!seen.has(h.y)){bat+=h.ab??h.pa??0;outs+=h.outs||0;} return p.isP?outs<=150:bat<=130; }
@@ -313,7 +313,7 @@ const ovsLegOf=L=>{const c=q=>{const o={lvl:q.lvl};for(const k of ['c','pa','out
 const ovsGateLine=l=>l&&l.leg?{...l.leg,y:l.y,stint:l.stint}:l;
 function ovsFinish(a,L,p,N){ const first=!(a.lines||[]).some(l=>ovsGateLine(l).lvl===a.lg); const legacy=ovsAwards(L,p,a.lg,first,a), played=ovsPlateAbroad(a);
   if(played){const leg=ovsLegOf(L);L={...played};L.leg=leg;delete a.plate;delete a.plateWeek;}
-  const A=played?withRng(rngHash('ovs-plate-award',a.id,G.year,a.stint??0),()=>ovsAwards(L,p,a.lg,first,a)):legacy; if(A.length)L.aw=A;else delete L.aw;ovsAwardSync(a,L,p,N);
+  const A0=played?withRng(rngHash('ovs-plate-award',a.id,G.year,a.stint??0),()=>ovsAwards(L,p,a.lg,first,a)):legacy, won=played&&typeof ovawKeys==='function'?ovawKeys(a.id,ovsPlateKey(L.lvl),G.year):null; /* 12-19: a played season follows the league-wide table (35zp); the draws above still run (same RNG) */ const A=won?[...A0.filter(k=>k==='AS'),...won]:A0; if(A.length)L.aw=A;else delete L.aw;ovsAwardSync(a,L,p,N);
   return L; }
 /* 해외 소식은 한 시즌 6건까지, 중요한 것부터(우리 구단 출신 우선) */
 function ovsWires(N){ N.sort((x,y)=>y.pr-x.pr); for(const x of N.slice(0,6))wire('해외',x.t,{tid:x.a.from??null,ref:x.a.id}); try{ ovsFeedSeason(N); }catch(e){} } /* 해외파 소식에도(사용자 11-17) */

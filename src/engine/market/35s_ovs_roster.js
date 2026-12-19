@@ -4,7 +4,7 @@ function ovgmLimits(lg,d=G.day,y=G.year){
   const september=d>=dnum(y,9,1)&&d<=ovgmBounds(lg,y)[1];
   if(lg==='MLB')return {registered:40,active:september?28:26,pitch:september?14:13,rotation:5};
   if(lg==='AAA')return {registered:28,active:28,pitch:14,rotation:5};
-  if(lg==='NPB')return {registered:31,active:26,pitch:13,rotation:6,imports:5,foreign:4,oneSide:3,native:'일본'};
+  if(lg==='NPB'){const f=lgbTerm('NPB','foreign',y);return {registered:31,active:26,pitch:13,rotation:6,imports:f+1,foreign:f,oneSide:3,native:'일본'};} /* 12-19: foreign limit from the winter talks (68d), 4 until 2026 */
   if(lg==='CPBL')return {registered:28,active:26,pitch:13,rotation:5,imports:4,foreign:3,native:'대만'};
   return null;
 }

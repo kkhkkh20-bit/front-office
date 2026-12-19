@@ -16,7 +16,7 @@ function faFinalControls(p){
       <div class="talk">${match}<button class="btn small" data-a="faLLDrop" data-v="${faLLValue(p.id)}">마지막 제안 거절</button></div>
     </div>`;
   }
-  const turn=f.q.turn||0,offer=G.fa.offers?.[p.id];
+  const turn=f.q.turn||0,rev=faFinalActionRev(f.q),offer=G.fa.offers?.[p.id];
   const bids=turn?[...f.q.bids].sort((a,b)=>faScore(p,b)-faScore(p,a)).slice(0,3):[];
   return `<div class="note keep fa-final-decision" role="status">
     <b>${turn?`경쟁 구단 추가 입찰 ${turn} · 답변 필요`:'FA 최종 답변이 필요합니다'}</b>
@@ -24,8 +24,8 @@ function faFinalControls(p){
     <p class="small keep">조건을 올리면 경쟁 구단도 다시 제안할 수 있습니다. 답하기 전에는 날짜와 계약이 넘어가지 않습니다.</p>
     ${offer?.rej?'<p class="small warn keep">선수가 거절한 조건입니다. 그대로 유지해도 계약이 보장되지는 않습니다.</p>':''}
     <div class="talk">
-      <button class="btn small primary" data-a="faFinalKeep" data-v="${p.id}:${turn}">${f.q.bid&&offScore(offer||{})>offScore(f.q.bid)?'수정 조건으로 입찰':'현재 조건 유지·경쟁 마무리'}</button>
-      <button class="btn small" data-a="faFinalDrop" data-v="${p.id}:${turn}">영입 포기</button>
+      <button class="btn small primary" data-a="faFinalKeep" data-v="${p.id}:${rev}">${f.q.bid&&offScore(offer||{})>offScore(f.q.bid)?'수정 조건으로 입찰':'현재 조건 유지·경쟁 마무리'}</button>
+      <button class="btn small" data-a="faFinalDrop" data-v="${p.id}:${rev}">영입 포기</button>
     </div>
   </div>${lastLook}`;
 }

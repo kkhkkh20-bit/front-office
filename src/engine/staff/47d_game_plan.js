@@ -12,8 +12,8 @@
  Weekly (gpWeek, no main R): plans that work raise the relation, clear failures or absent planned players make the manager ask for a revision
  (and drop the plan after GP_REV_DAYS without one), frequent submissions strain the relation and can make a '프런트 개입' news story.
  AI clubs never get a plan (their managers keep their own logic). Old saves: no G.gplan = no plan; nothing to migrate. */
-const GP_LINES=['lnR','lnL','rot','pen','pc','late','tac','php','pi','field','situ'];
-const GP_LBL={lnR:'우투 상대 라인업',lnL:'좌투 상대 라인업',rot:'선발 로테이션',pen:'불펜 역할',pc:'선발 투구 수 한도',late:'리드 시 후반 계투',tac:'작전 성향',php:'대타 1순위',pi:'선수별 지시',field:'수비 전술',situ:'상황별 지시'};
+const GP_LINES=['lnR','lnL','rot','pen','pc','late','tac','php','pi','field','situ','tw']; /* cafe 12-19 tw: 이도류 등판일 타석 / 다음 날 지명타자 (47_two_way twPlanOf) */
+const GP_LBL={lnR:'우투 상대 라인업',lnL:'좌투 상대 라인업',rot:'선발 로테이션',pen:'불펜 역할',pc:'선발 투구 수 한도',late:'리드 시 후반 계투',tac:'작전 성향',php:'대타 1순위',pi:'선수별 지시',field:'수비 전술',situ:'상황별 지시',tw:'이도류 출장'};
 /* 12-07 v5 per-player instructions (plan line 'pi': {id:{st,bu,ap | pc,cd}}), only non-default values are stored. Batters: st steal 0 금지 / 1 감독 판단 / 2 그린라이트, bu bunt 0 금지 / 1 허용, ap approach 0 신중 / 1 보통 / 2 적극.
    Pitchers: pc own pitch cap as a starter (GP_PC), cd reliever use 0 상황 무관 / 1 접전만 (3점 차 이내). AI clubs never have a plan, so every instruction stays at the manager's default. */
 const GP_PI={st:['도루',['금지','감독 판단','그린라이트'],1],bu:['번트',['금지','허용'],1],ap:['타석 접근',['신중','보통','적극'],1],cd:['등판 조건',['상황 무관','접전만'],0]};
@@ -252,7 +252,7 @@ function gpApB(b){ const a=GP_AP&&b?GP_AP.get(b.id):null; if(a==null||a===1)retu
 function gpApSet(S){ GP_AP=null; _gpApC.clear(); for(const k of ['h','a']){ const P=S[k]&&S[k].gpPI; if(!P)continue; for(const id in P)if(P[id].ap!=null)(GP_AP=GP_AP||new Map()).set(+id,P[id].ap); } }
 /* 12-07 owner spec: the pinch hitter the manager reaches for first, vs a right-handed (R) / left-handed (L) pitcher; null = the manager picks */
 const gpPhK=v=>({R:v&&v.R!=null?+v.R:null,L:v&&v.L!=null?+v.L:null});
-function gpPhFit(o,tid){ const ok=id=>{ const p=id!=null&&G.players[id]; return !!p&&p.team===tid&&!p.isP; }; const k=gpPhK(o); return {R:ok(k.R)?k.R:null,L:ok(k.L)?k.L:null}; }
+function gpPhFit(o,tid){ const ok=id=>{ const p=id!=null&&G.players[id]; return !!p&&p.team===tid&&(!p.isP||twIs(p)); }; /* cafe 12-19: an 이도류 may be the designated pinch hitter */ const k=gpPhK(o); return {R:ok(k.R)?k.R:null,L:ok(k.L)?k.L:null}; }
 const GP_RES_T={agree:'동의',note:'의견을 남기고 따름',modify:'조정해서 따름'}; /* review 12-07: one wording for the outcome everywhere (screen, notes) */
 const GP_PEN={cl:'마무리',su:'필승조',mr:'중간계투',mu:'추격조'};
 const GP_PC=[80,90,100,110], GP_SU_MAX=3, GP_REV_DAYS=10;
@@ -280,6 +280,7 @@ function gpPurge(g,leavingId){ const tid=g.tid, L=g.L;
     }
   }
   return n; } /* review 12-07: ids of players who left the club are dropped (a re-signed player does not bring back old agreements); RNG-free, idempotent */
+function gpNatTw(tid,d){ try{ return typeof twShowDH==='function'?twShowDH(tid,d):d; }catch(e){ return d; } }
 function gpNatRun(f){ _gpOff++; try{ return f(); }finally{ _gpOff--; } }
 /* cafe 12-13: before opening day (and in winter) games keep the manager's rotation (review 12-06 #5), but the plan screen built its rotation and
    bullpen from that depth, so a just-agreed SP5 swap snapped back on the board while the header said 합의. The screen reads depth through this
@@ -322,7 +323,12 @@ function gpSideApply(s,o,day,ps){ if(!s||!gpOn())return; const g=gpCur(s.tid); i
   if(L.pen&&Array.isArray(L.pen.mu))s.gpMu=L.pen.mu.slice();
   if(L.pi){ const P=gpPiFix(L.pi,s.tid); if(Object.keys(P).length)s.gpPI=P; }
   if(L.late){ const su=L.pen&&Array.isArray(L.pen.su)?L.pen.su.map(id=>s.pen.find(p=>p.id===id)).filter(p=>p&&p!==s.pen[0]):s.pen.slice(1,3); s.gpL={a:su[0]||null,b:su[1]||null}; }
-  const ln=L[o&&o.sp&&o.sp.th==='좌'?'lnL':'lnR']; if(Array.isArray(ln)&&ln.length===9)gpLnApply(s,ln,ps); }
+  const ln=L[o&&o.sp&&o.sp.th==='좌'?'lnL':'lnR']; if(Array.isArray(ln)&&ln.length===9)gpLnApply(s,ln,ps);
+  if(s.php)gpTwPh(s); }
+/* cafe 12-19: an 이도류 named first pinch hitter waits on the bench as his batting side (twView) on a day he could DH (not today's starter, rested).
+   phSub then uses him as any designated pinch hitter; he leaves the bullpen for the day. No RNG */
+function gpTwPh(s){ for(const h of ['R','L']){ const id=s.php[h], p=id!=null?G.players[id]:null; if(!p||p.team!==s.tid||!p.isP||!twIs(p)||s.twPH||p===s.sp||(s.twB&&s.twB.id===p.id)||!twDHReady(p,s.sp,SIMDAY))continue;
+  const v=twView(p); s.twPH=v; s.bench.push(v); s.pen=s.pen.filter(q=>q.id!==p.id); s.spAll=(s.spAll||[]).filter(q=>q.id!==p.id); } }
 /* QC 12-18 #4: who can take the field on day (the game's lineup and the 포지션 배치도 preview use this same test) */
 const gpPlayable=(p,day)=>!!p&&healthy(p)&&!(p.susp>day);
 /* cafe 12-18 #2 (마스터쉐프): a player who fills a plan slot on the day (injury, rest, suspension) does not inherit that batting slot. The rule order
@@ -364,7 +370,8 @@ function gpLnApply(s,plan,ps){ const rest=s.gpRest||new Set(); const all=[...s.o
   const logRest=(player,back,pos)=>{ const fat=player.fat||0,day=SIMDAY; reports.push(()=>restLog(s.tid,day,player,back,pos,fat)); };
   const dh=G.players[plan.find(x=>x[1]==='DH')?.[0]], tw=dh?.isP;
   /* QC 12-18 #1: the agreed DH plays. The manager's game-day 이도류 DH (s.twB) takes DH only when the plan's DH cannot (injured, resting) */
-  let pick=tw&&twDHCands(s.tid,depth(s.tid))?.includes(dh)&&twDHReady(dh,s.sp,SIMDAY)?twView(dh):dh&&!tw&&av.has(dh.id)?null:s.twB;
+  const twSd=tw&&dh===s.sp&&twSdOk(dh,SIMDAY); /* cafe 12-19: the plan's DH is today's starter (등판일 타석: 함) */
+  let pick=tw&&twDHCands(s.tid,depth(s.tid))?.includes(dh)&&(twSd||twDHReady(dh,s.sp,SIMDAY))?twView(dh,twSd):dh&&!tw&&av.has(dh.id)?null:s.twB;
   if(pick){ ln.DH=pick; used.add(pick.id); }
   const was={}; for(const p of s.order)was[p.id]=s.posOf[p.id]; const tired=(p,pos)=>{ if(fatigueWeekRest(p,SIMDAY))return true; if(was[p.id]===pos)return typeof rrRest==='function'?rrRest(s.tid,SIMDAY,ps,pos,p,false,p.fat||0):false; /* cafe 12-12: the manager's own draws for his starter at this spot ran in gameSide; the GM's slot rule is checked here for the plan's starter (deterministic, same answer as gameSide when it already applied it) */ const m=mgrFx(s.tid), re=!m||m.interim?50:mgrRestEff(m), fat=p.fat||0, thr=(pos==='C'?55:66)+(50-re)*.35; const c0=fat>thr&&(withRng(rngHash('gp1206r',s.tid,SIMDAY,p.id),R)<clamp((fat-thr)/30+(re-50)/150,.12,.95)||fat>=100); return typeof rrRest==='function'?rrRest(s.tid,SIMDAY,ps,pos,p,c0||fatigueBatterRest(s.tid,p,pos,SIMDAY),fat):c0; }; /* review 12-07: a starter the plan puts somewhere new gets that spot's rest check (catcher threshold, the GM's rest rules); the manager's own starters at their own spot were checked in gameSide */ /* review 12-06 #4: a bench player the plan starts gets the manager's fatigue rest check (gameSide only checked the manager's own starters); off the main stream */
   const rN=new Set(); for(const [id,pos] of plan){ const p=av.get(id); if(p&&!used.has(p.id)&&!ln[pos]){ if(tired(p,pos)){ av.delete(p.id); rest.add(p.id); rN.add(p.id); continue; } ln[pos]=p; used.add(p.id); } }
@@ -377,10 +384,10 @@ function gpLnApply(s,plan,ps){ const rest=s.gpRest||new Set(); const all=[...s.o
   const order=gpOrdMerge(order0,p=>!plan.some(([id,pos])=>id===p.id&&ln[pos]===p),s.tid); /* cafe 12-18 #2: a stand-in takes his rule slot, not the absent player's */
   const posOf={}; for(const k in ln)posOf[ln[k].id]=k;
   for(const [pos,p] of kept)if(typeof rrFail==='function')rrFail(s.tid,SIMDAY,ps,pos,p,reports);
-  const tw0=s.twB&&G.players[s.twB.id]; s.twB=pick; if(pick){ s.pen=s.pen.filter(p=>p.id!==pick.id); s.spAll=(s.spAll||[]).filter(p=>p.id!==pick.id); }
+  const tw0=s.twB&&G.players[s.twB.id]; s.twB=pick; if(pick&&pick.bk){ s.twSD=s.sp; s.twRule=twRuleOf(s.tid); } else { delete s.twSD; delete s.twRule; } if(pick){ s.pen=s.pen.filter(p=>p.id!==pick.id); s.spAll=(s.spAll||[]).filter(p=>p.id!==pick.id); }
   if(tw0&&(!pick||pick.id!==tw0.id)){ const dd=depth(s.tid); if(dd.sp.includes(tw0)&&s.spAll&&!s.spAll.includes(tw0))s.spAll=dd.sp.filter(p=>p===tw0||s.spAll.includes(p)); if(dd.pen.includes(tw0)&&tw0!==s.sp&&!s.pen.includes(tw0)){ const i=dd.pen.indexOf(tw0), j=s.pen.findIndex(p=>dd.pen.indexOf(p)>i); s.pen.splice(j<0?s.pen.length:j,0,tw0); } } /* the manager's 이도류 DH sits: back with the pitchers as on a day without him at DH */
   s.order=order; s.posOf=posOf; s.bench=all.filter(p=>!used.has(p.id)); s.defv=teamDefV(ln);
-  s.start=order.map((p,i)=>({id:p.id,n:p.name,o:i,pos:posOf[p.id]})); const box=new Map(); if(s.sp)box.set(s.sp.id,s.box.get(s.sp.id)||pz()); order.forEach(p=>box.set(p.id,bz())); s.box=box; sideTraits(s); s.gpLn=1; const RL={}; for(const [id,pos] of plan){ const pp=G.players[id]; RL[pos]=pp&&pp.team===s.tid&&rest.has(pp.id)?pp:ln[pos]; } s.gpRrLn=RL; /* cafe 12-12: streaks (rrTrack) follow the plan's starters; one who rested gets his day off recorded */ if(s.restWrites)s.restWrites.push(...reports); else for(const write of reports)write(); return true; }
+  s.start=order.map((p,i)=>({id:p.id,n:p.name,o:i,pos:posOf[p.id]})); const box=new Map(); if(s.sp)box.set(s.sp.id,s.box.get(s.sp.id)||pz()); order.forEach(p=>box.set(p.bk||p.id,bz())); s.box=box; sideTraits(s); s.gpLn=1; const RL={}; for(const [id,pos] of plan){ const pp=G.players[id]; RL[pos]=pp&&pp.team===s.tid&&rest.has(pp.id)?pp:ln[pos]; } s.gpRrLn=RL; /* cafe 12-12: streaks (rrTrack) follow the plan's starters; one who rested gets his day off recorded */ if(s.restWrites)s.restWrites.push(...reports); else for(const write of reports)write(); return true; }
 /* 7th inning on, lead 1-3: A in the 7th, B in the 8th, the closer from the 9th; a tired arm (not in av) passes to the next one, then the manager */
 function gpLateList(fs,inn){ const g=fs.gpL; if(!g)return []; const cl=fs.pen[0], A=g.a, B=g.b; return (inn>=9?[cl,B,A]:inn===8?[B,A]:[A,B]).filter(Boolean); }
 /* review 12-06 #2: at the start of the 7th/8th/9th with a 1-3 run lead the board's arm for the inning comes in (06_game half -> bringIn gpF) unless the current pitcher is already that arm or an earlier choice on the inning's list */
@@ -390,10 +397,10 @@ function gpLatePick(fs,inn,av){ return gpLateList(fs,inn).find(p=>av.includes(p)
 function gpLnOf(d,tid){ const posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k; return orderList(d.start,tid).map(p=>[p.id,posOf[p.id]]); }
 function gpPenOf(pen){ const R={cl:null,su:[],mr:[],mu:[],lr:null}; const lr=gpLrNat(pen); if(lr)R.lr=lr.id; pen.forEach((p,i)=>{ if(lr&&p===lr)return; if(i===0)R.cl=p.id; else if(i<=3)R.su.push(p.id); else if(pen.length>=7&&i>=pen.length-2)R.mu.push(p.id); else R.mr.push(p.id); }); return R; }
 /* the manager's own plan (no agreed lines) */
-function gpNat(tid=G.user){ return gpNatRun(()=>{ const d=depth(tid), ln=gpLnOf(d,tid); return {lnR:ln,lnL:ln.map(x=>[...x]),rot:d.sp.map(p=>p.id),pen:gpPenOf(d.pen),pc:0,late:0,tac:gpTacNat(tid),php:{R:null,L:null},pi:{},field:gpFieldFix(null),situ:[]}; }); }
+function gpNat(tid=G.user){ return gpNatRun(()=>{ const d=depth(tid), ln=gpLnOf(gpNatTw(tid,d),tid); /* cafe 12-19: the manager's own lineup includes his 이도류 DH (twShowDH), so a plan built from it keeps him */ return {lnR:ln,lnL:ln.map(x=>[...x]),rot:d.sp.map(p=>p.id),pen:gpPenOf(d.pen),pc:0,late:0,tac:gpTacNat(tid),php:{R:null,L:null},pi:{},field:gpFieldFix(null),situ:[],tw:twPlanNat(tid)}; }); }
 /* what the screen opens with: agreed lines where there are any, the manager's current choice elsewhere */
 function gplDefault(tid=G.user){ const g=gpCur(tid), d=gpShowRun(()=>depth(tid)), N=gpNat(tid), L=g?g.L:{}; const pen=gpPenOf(d.pen);
-  return {lnR:L.lnR?gpLnFix(L.lnR,N.lnR,tid):N.lnR,lnL:L.lnL?gpLnFix(L.lnL,N.lnL,tid):N.lnL,rot:d.sp.map(p=>p.id),pen:L.pen?gpPenFit(L.pen,d.pen):pen,pc:L.pc||0,late:L.late?1:0,tac:L.tac?Object.assign(gpTacNat(tid),tacFix(L.tac)):gpTacNat(tid),php:L.php?gpPhFit(L.php,tid):{R:null,L:null},pi:L.pi?gpPiFix(L.pi,tid):{},field:gpFieldFix(L.field,tid),situ:gpSitFix(L.situ),...(g?.book?{_book:g.book}:{})}; }
+  return {lnR:L.lnR?gpLnFix(L.lnR,N.lnR,tid):N.lnR,lnL:L.lnL?gpLnFix(L.lnL,N.lnL,tid):N.lnL,rot:d.sp.map(p=>p.id),pen:L.pen?gpPenFit(L.pen,d.pen):pen,pc:L.pc||0,late:L.late?1:0,tac:L.tac?Object.assign(gpTacNat(tid),tacFix(L.tac)):gpTacNat(tid),php:L.php?gpPhFit(L.php,tid):{R:null,L:null},pi:L.pi?gpPiFix(L.pi,tid):{},field:gpFieldFix(L.field,tid),situ:gpSitFix(L.situ),tw:L.tw?twPlanFix(L.tw):twPlanNat(tid),...(g?.book?{_book:g.book}:{})}; }
 /* cafe 12-12: 포지션 진단 / 전력 구성 drew the manager's own lineup (depth) while 경기 운영 fields the agreed one. Screens read this: depth(tid)
    with ln/start/order taken from the agreed lineup for the next game (lnL when the opponent's projected starter is a lefty, else lnR), lines whose
    player left the entry filled as the plan screen shows them (gplDefault/gpLnFix). No agreed lineup (AI clubs, no plan, off season): depth as is.
@@ -415,7 +422,7 @@ function gpLnFix(L,N,tid,can){ const bats=actOf(tid).filter(p=>!p.isP&&(!can||ca
   if(can)N=N.filter(y=>active.has(y[0])); /* can: only players who can play that day fill a line */
   for(const x of out){ if(active.has(x[0])||tw(x))continue; const n=N.find(y=>y[1]===x[1]); let id=n&&!used.has(n[0])?n[0]:null; if(id==null){ const q=N.find(y=>!used.has(y[0])); id=q?q[0]:null; } if(id==null){ const b=bats.filter(p=>!used.has(p.id)).sort((a,c)=>posScore(c,x[1])-posScore(a,x[1]))[0]; id=b?b.id:null; } if(id!=null){ x[0]=id; used.add(id); } } return out; }
 function gpPenFit(R,pen){ const on=new Set(pen.map(p=>p.id)), f=a=>(a||[]).filter(id=>on.has(id)); const o={cl:on.has(R.cl)?R.cl:null,su:f(R.su),mr:f(R.mr),mu:f(R.mu),lr:on.has(R.lr)?R.lr:null}; const seen=new Set([o.cl,...o.su,...o.mr,...o.mu,o.lr]); for(const p of pen)if(!seen.has(p.id))o.mr.push(p.id); if(o.cl==null){ const c=o.su.shift()??o.mr.shift(); o.cl=c??null; } return o; }
-const gpKey=(k,v)=>JSON.stringify(k==='php'?gpPhK(v):k==='tac'?tacFix(v):k==='pi'?gpPiFix(v):k==='field'?gpFieldFix(v):k==='situ'?gpSitFix(v):k==='pen'&&v?{cl:v.cl??null,su:v.su||[],mr:v.mr||[],mu:v.mu||[],lr:v.lr??null}:v??null);
+const gpKey=(k,v)=>JSON.stringify(k==='tw'?twPlanFix(v):k==='php'?gpPhK(v):k==='tac'?tacFix(v):k==='pi'?gpPiFix(v):k==='field'?gpFieldFix(v):k==='situ'?gpSitFix(v):k==='pen'&&v?{cl:v.cl??null,su:v.su||[],mr:v.mr||[],mu:v.mu||[],lr:v.lr??null}:v??null);
 const gpSame=(k,a,b)=>gpKey(k,a&&a[k])===gpKey(k,b&&b[k]);
 /* ---------- validation and warnings ---------- */
 function gpCheck(D,tid=G.user,only){ const err=[], warn=[]; const own=p=>p&&p.team===tid, on=k=>!only||only.has(k); /* only: the changed lines (review 12-06 #3) */
@@ -433,7 +440,7 @@ function gpCheck(D,tid=G.user,only){ const err=[], warn=[]; const own=p=>p&&p.te
     if(!Array.isArray(D.situ)||gpSitFix(D.situ).length!==D.situ.length)err.push('상황별 지시의 조건과 작전별 개수를 확인해 주세요.');
     else for(const r of D.situ)if(!r.off&&r.k==='cl'&&r.a==='early'&&r.to&&r.to<6)err.push('마무리 조기 투입은 6회부터 가능합니다.');
   }
-  if(on('php')&&D.php)for(const h of ['R','L']){ const id=D.php[h]; if(id==null)continue; const p=G.players[id]; if(!own(p)||p.isP){ err.push('대타 1순위: 우리 야수가 아닌 선수가 있습니다.'); break; } if((D[h==='L'?'lnL':'lnR']||[]).some(x=>x[0]===id))warn.push({k:'php',id,t:`${p.name}: ${h==='L'?'좌투':'우투'} 상대 선발 타순에 있어 대타로 나가지 않습니다`,bad:0}); }
+  if(on('php')&&D.php)for(const h of ['R','L']){ const id=D.php[h]; if(id==null)continue; const p=G.players[id]; if(!own(p)||p.isP&&!twIs(p)){ err.push('대타 1순위: 우리 야수가 아닌 선수가 있습니다.'); break; } if((D[h==='L'?'lnL':'lnR']||[]).some(x=>x[0]===id))warn.push({k:'php',id,t:`${p.name}: ${h==='L'?'좌투':'우투'} 상대 선발 타순에 있어 대타로 나가지 않습니다`,bad:0}); }
   if(P&&P.lr!=null&&(P.lr===P.cl||(P.su||[]).includes(P.lr)||(D.rot||[]).includes(P.lr)))err.push('불펜 역할: 패전조는 마무리·필승조·선발과 겹칠 수 없습니다.');
   if(on('pi')&&D.pi&&typeof D.pi==='object'){ for(const id in D.pi){ const p=G.players[id]; if(!own(p)){ err.push('선수별 지시: 우리 선수가 아닌 선수가 있습니다.'); break; } } const P2=gpPiFix(D.pi,tid); for(const id in P2){ const w=gpPiWhy(+id,P2[id],tid); if(w)warn.push({k:'pi',id:+id,t:w,bad:0}); } }
   if(D.late&&P&&(P.su||[]).length<2)warn.push({k:'late',t:'필승조가 두 명 이상이어야 후반 계투 순서대로 갑니다',bad:0});
@@ -466,6 +473,8 @@ function gpEvid(k,D,N,tid){ const m=gpMgr(tid); let e=0; const why=[];
     if(list.some(r=>r.a==='ban'&&r.k==='bu'&&r.bat==='heart'))why.push('중심 타선은 강공 유지');
     if(!why.length)why.push(list.length?'조건이 겹치면 위에서부터 한 가지를 따름':'상황별 지시 해제');
   }
+  else if(k==='tw'){ const T=twPlanFix(D.tw), Nt=twPlanFix(N.tw), re=m&&!m.interim?mgrRestEff(m):50; /* cafe 12-19: a manager who rests players often dislikes extra 이도류 turns */
+    for(const q of ['sd','nd']){ if(T[q]===Nt[q])continue; e-=.03; const l=q==='sd'?'등판일 타석 '+(T[q]?'함':'안 함'):'다음 날 지명타자 '+(T[q]?'출장':'쉼'); if(T[q]&&re>=60){ e-=.08; why.push(l+': 휴식을 중시하는 감독이라 꺼림'); } else why.push(l); } }
   else if(k==='tac'){ const T=tacFix(D.tac), Nt=tacFix(N.tac), sm=m&&!m.interim?(m.small??50):50, pn=m&&!m.interim?(m.pen??50):50; let n=0;
     for(const q in GP_TAC){ if(T[q]===Nt[q])continue; n++; e-=.03; const up=T[q]>Nt[q];
       if(['st','bu','pr'].includes(q)&&(up?sm<=35:sm>=65)){ e-=.08; why.push(`${GP_TAC[q][0]} ${GP_TAC[q][1][T[q]]}: ${up?'빅볼':'작전 야구'} 감독이라 꺼림`); }
@@ -499,14 +508,14 @@ function gpOdds(D,tid=G.user){ const cur=gplDefault(tid), N=gpNat(tid), m=gpMgr(
     const ev=defense?gpDefenseEvid(D[k],cur[k]):gpEvid(k,D,k==='tac'?cur:N,tid); const p=!m||m.interim?.9:clamp(.62+(gpRel(m)-60)/110-(gpEgo(m)-50)/90+ev.e-churn+listen,.05,.95);
     out.push({k,l:GP_LBL[k],p:Math.round(p*100)/100,why:ev.why,fix:gpFix(k,D,tid),defense}); }
   return out; }
-const gpNoWhy={lnR:'지금 라인업이 더 낫다고 봅니다',lnL:'좌투수 상대도 지금 타순이 더 낫다고 봅니다',rot:'지금 선발 순번이 더 안정적이라고 봅니다',pen:'지금 불펜 보직을 유지하면 좋겠습니다',pc:'투구 수는 선발의 당일 상태를 보고 정하고 싶습니다',late:'후반 계투는 상대 타순에 맞춰 바꾸고 싶습니다',tac:'지금 쓰는 작전이 우리 팀에 더 맞는다고 봅니다',php:'대타는 상대 투수와 주자 상황을 보고 고르고 싶습니다',pi:'선수별 지시는 경기 흐름에 맞춰 내리고 싶습니다',field:'수비 위치는 타석마다 직접 정하고 싶습니다',situ:'이 상황은 경기 흐름도 살피고 싶습니다'};
+const gpNoWhy={lnR:'지금 라인업이 더 낫다고 봅니다',lnL:'좌투수 상대도 지금 타순이 더 낫다고 봅니다',rot:'지금 선발 순번이 더 안정적이라고 봅니다',pen:'지금 불펜 보직을 유지하면 좋겠습니다',pc:'투구 수는 선발의 당일 상태를 보고 정하고 싶습니다',late:'후반 계투는 상대 타순에 맞춰 바꾸고 싶습니다',tac:'지금 쓰는 작전이 우리 팀에 더 맞는다고 봅니다',tw:'이도류 출장은 그날 몸 상태를 보고 정하고 싶습니다',php:'대타는 상대 투수와 주자 상황을 보고 고르고 싶습니다',pi:'선수별 지시는 경기 흐름에 맞춰 내리고 싶습니다',field:'수비 위치는 타석마다 직접 정하고 싶습니다',situ:'이 상황은 경기 흐름도 살피고 싶습니다'};
 /* submit: returns {res:'none'|'agree'|'partial'|'refuse'|'err', lines:[{k,l,ok,p,msg}], err:[]} */
 function gpSubmit(D,tid=G.user){ if(G.unemp||tid!==G.user)return {res:'err',err:['맡은 구단이 없습니다.'],lines:[]}; const m=gpMgr(tid); if(!m)return {res:'err',err:['감독이 없습니다.'],lines:[]};
   const chk=gpCheck(D,tid,gpChanged(D,tid)); if(chk.err.length)return {res:'err',err:chk.err,lines:[]};
   const odds=gpOdds(D,tid); if(!odds.length)return {res:'none',err:[],lines:[]};
   const prev=gpCur(tid), L=prev?JSON.parse(JSON.stringify(prev.L)):{}; const n=G.gpN=(G.gpN|0)+1; const lines=[]; let asked=0, acc=0, no=0;
   let fixN=0; /* owner 12-07: a legal plan always goes through. The manager comments, a plan he disagrees with costs relationship, and players who cannot play (injury, fatigue, suspension) are replaced on the day by his pick */
-  for(const o of odds){ if(!o.back)asked++; if(o.back)delete L[o.k]; else L[o.k]=o.k==='pen'?JSON.parse(JSON.stringify(D.pen)):o.k==='pc'?+D.pc:o.k==='late'?1:o.k==='tac'?tacFix(D.tac):o.k==='php'?gpPhK(D.php):o.k==='pi'?gpPiFix(D.pi,tid):o.k==='field'?gpFieldFix(D.field,tid):o.k==='situ'?gpSitFix(D.situ):JSON.parse(JSON.stringify(D[o.k]));
+  for(const o of odds){ if(!o.back)asked++; if(o.back)delete L[o.k]; else L[o.k]=o.k==='pen'?JSON.parse(JSON.stringify(D.pen)):o.k==='pc'?+D.pc:o.k==='late'?1:o.k==='tac'?tacFix(D.tac):o.k==='php'?gpPhK(D.php):o.k==='pi'?gpPiFix(D.pi,tid):o.k==='field'?gpFieldFix(D.field,tid):o.k==='situ'?gpSitFix(D.situ):o.k==='tw'?twPlanFix(D.tw):JSON.parse(JSON.stringify(D[o.k]));
     const fx=o.back?[]:o.fix||[], dis=!o.back&&o.p<GP_DIS; if(fx.length)fixN++; if(dis)no++; else if(!o.back)acc++;
     lines.push({k:o.k,l:o.l,ok:true,dis,fix:fx,p:o.p,msg:o.back?'제 방식대로 돌아가겠습니다.':fx.length?`그렇게 하겠습니다. 다만 ${fx.slice(0,3).join(', ')}은(는) 그날 제가 다른 선수로 정하겠습니다.`:dis?`${(o.defense?'수비 배치는 지금 구성이 더 낫다고 봅니다':gpNoWhy[o.k])}${o.why.length?` (${o.why.slice(0,2).join(', ')})`:''}. 그래도 단장님 뜻대로 하겠습니다.`:'좋습니다. 그렇게 가 보겠습니다.'}); }
   const back=lines.some(x=>x.ok&&odds.find(o=>o.k===x.k).back);
