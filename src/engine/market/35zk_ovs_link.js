@@ -11,7 +11,7 @@ function ovsLinkKid(id){ if(id==null)return null; const s=String(id), a=(G.abroa
 /* Our-league seasons by year, level and club (1군 / 2군), from the active player or the archive card. */
 function ovsCareerDom(kid){ const p=G.players?.[kid], A=G.arch?.[kid], isP=!!(p?p.isP:A?.isP); let H=[];
   if(p&&Array.isArray(p.hist))H=p.hist.filter(h=>h&&h.src!=='import'&&!h.y2&&h.t!=null&&(h.lvl==='1군'||h.lvl==='퓨처스'));
-  else if(A)H=(A.rows||[]).map(r=>({...archFull(r),lvl:'1군'})).concat((A.fr||[]).map(r=>({...archFull(r),lvl:'퓨처스'}))).filter(h=>h.t!=null);
+  else if(A)H=(A.rows||[]).map(r=>({...archFull(r),lvl:'1군'})).concat(archFuturesRows(A).map(r=>({...archFull(r),lvl:'퓨처스'}))).filter(h=>h.t!=null);
   const M=new Map(); for(const h of H){ if(!((h.g||0)+(h.pa||0)+(h.outs||0)+(h.bf||0)))continue; const k=h.y+':'+h.lvl+':'+h.t; let r=M.get(k); if(!r){ r={y:+h.y,dom:1,lvl:h.lvl==='1군'?'1군':'2군',t:h.t,h:Object.assign({},isP?ZP:ZB,{y:+h.y,lvl:h.lvl,t:h.t})}; M.set(k,r); } addTo(r.h,h); }
   return [...M.values()]; }
 /* One career table: our-league seasons + overseas seasons (before joining from an overseas roster, after leaving, the current one live), oldest first.
