@@ -48,7 +48,7 @@ function sideMenuCard(){ if(!fmOn())return ''; const o=sideFold(); return `<sect
 function sideFoldSet(o){ try{ localStorage.setItem('fo-side-fold',JSON.stringify(o)); }catch(e){} }
 function fmSide(unread){ const ic=i=>ICO4[i]||ICO[i]||ICO2[i]||ICO3[i]||''; const SF=sideFold();
   const job=ovgmJob(),tasks=job?ovgmSideTasks(job):[];
-  const section=job&&UI.tab==='home'?(tasks.some(g=>g.some(([key])=>key==='ovgmTask:'+UI.ovgmTab))?UI.ovgmTab:ovgmNavTab()):null;
+  const section=job&&UI.tab==='home'?ovgmSectionOf(UI.ovgmTab):null; /* 12-19 desk menu merge: a desk tab lights its domestic menu entry */
   const active=k=>section?k.split(':')[1]===section:fmSideOn(k);
   const groups=FM_SIDE.map((g,gi)=>{
     let items=g.filter(([k])=>!G.unemp||job&&['tab:roster','tab:trade','tab:transfer'].includes(k)||['home','inbox','league','overseas','cal'].includes(k.split(':')[1]));
@@ -57,7 +57,6 @@ function fmSide(unread){ const ic=i=>ICO4[i]||ICO[i]||ICO2[i]||ICO3[i]||''; cons
     const lab=SF.on&&FM_SIDE_L[gi], shut=!!lab&&SF.c.includes(gi); if(shut)items=items.filter(([k])=>active(k));
     const hd=lab?`<button class="fms-h${shut?' shut':''}" data-a="sideFoldG" data-v="${gi}" aria-expanded="${!shut}" title="${shut?'펼치기':'접기'}"><span>${esc(lab)}</span><i aria-hidden="true">${shut?'▸':'▾'}</i></button>`:'';
     return `<div class="fms-g${lab?' fms-gh':''}">${hd}${items.map(([k,l,i])=>{const t=k.split(':')[1],on=active(k);
-      if(job&&t==='transfer')l='계약 연장';
       const [a,,s]=k.split(':');
       if(a==='ovgmTask'){
         const alert=t==='draft'&&ovgmDraftDue();

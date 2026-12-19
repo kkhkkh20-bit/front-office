@@ -66,6 +66,18 @@ const OUT=process.env.LP1218_OUT||path.join(os.tmpdir(),'league-parity-1218');
     console.log((ok?'PASS ':'FAIL ')+width+' desk finance '+sub+' · cards '+fm.cards+' · scroll '+fm.sw+'x'+fm.sh);
     await page.screenshot({path:path.join(OUT,'desk-fin-'+sub+'-'+width+'.png')});
    }
+   /* desk menu merge (12-19): on the home desk the side menu holds the domestic entries; a desk tab lights its entry and the desk shows that entry's pages */
+   const mm=await page.evaluate(()=>{const out=[];A.tab('home');
+     for(const [entry,tab,sub] of [['roster','players',['players']],['lineup','tactics',['lineup','tactics']],['trade','trade',[]],['transfer','extend',[]],['draft','draft',[]],['staff','staff',[]],['money','money',[]],['home','main',[]]]){
+       UI.ovgmTab=tab;render();const lit=[...document.querySelectorAll('.fmside [aria-current=page]')].map(b=>b.dataset.v);
+       const nav=[...document.querySelectorAll('.ovgm-nav [data-a=ovgmTab]')].map(b=>b.dataset.v);
+       out.push({entry,tab,lit,nav,ok:lit.length===1&&lit[0]===entry&&JSON.stringify(nav)===JSON.stringify(sub.length>1?sub:[])||lit.length===0&&innerWidth<1100});}
+     const labels=[...document.querySelectorAll('.fmside button span')].map(x=>x.textContent);
+     return {out,labels,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};});
+   {const want=['선수단','경기 운영','트레이드','영입·계약','스카우트','스태프','재정'],bad=mm.out.filter(x=>!x.ok),ok=!bad.length&&(width<1100||want.every(l=>mm.labels.includes(l))&&!mm.labels.includes('타순·투수진')&&!mm.labels.includes('계약 연장'))&&mm.sw<=width+1;
+    if(!ok)fails++;console.log((ok?'PASS ':'FAIL ')+width+' desk menu merge · side '+(width<1100?'(phone)':mm.labels.filter(l=>want.includes(l)).join('/'))+(bad.length?' · '+JSON.stringify(bad[0]):''));}
+   await page.evaluate(()=>{UI.ovgmTab='lineup';render();});await page.screenshot({path:path.join(OUT,'desk-menu-'+width+'.png')});
+   await page.evaluate(()=>{UI.tab='club';UI.clubInspect=null;UI.clubExt='ovs:NPB:3';UI.clubExtTab='gm';render();});
    /* stage 2b-2: the players tab's roster count carries the league roster rules with domestic values in the shared ? help */
    const pl=await page.evaluate(()=>{UI.ovgmTab='players';render();const h=[...document.querySelectorAll('.ovgm-detail')].map(d=>d.querySelector('.hi-i')).find(Boolean);
      return {tip:h?h.getAttribute('data-tip'):'',sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};});

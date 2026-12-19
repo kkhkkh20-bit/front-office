@@ -50041,6 +50041,21 @@ T('[12-19 해외 재정] 단장실 탭·왼쪽 메뉴에 재정, 국내 재정 �
   const src=__fnSrc1122('src/ui/league/16n_ovs_finance.js','ovgmFinancePanel');
   ok(src.includes('clubFin(lg,c)')&&src.includes("inTabs('ovfin',[['bud','올해 예산'],['fut','향후 연봉'],['lim','한도·세금']])")&&src.includes('hiI(OVFIN_BUDGET_HELP)')&&!src.includes('KBO'),'국내 재정 화면 구조');
 });
+T('[12-19 단장실 메뉴] 해외 단장 탭마다 국내 메뉴 항목 하나, 승격·40인은 선수단, 전술은 경기 운영, 겨울 협상은 영입·계약',()=>{
+  const f='src/ui/league/16j_ovs_office.js',sec=eval(__p2s1203(f,'const OVGM_SECTION=','function ovgmNavTab')+';ovgmSectionOf'),UI={tab:'home',ovgmTab:''};
+  const want={players:'roster',call:'roster',forty:'roster',lineup:'lineup',tactics:'lineup',trade:'trade',extend:'transfer',winter:'transfer',draft:'draft',staff:'staff',money:'money',main:'home',market:'home'};
+  for(const [k,v] of Object.entries(want))ok(sec(k)===v,k+' -> '+sec(k));
+  const ovgmSectionOf=sec,navTab=eval('(()=>'+__fnSrc1122(f,'ovgmNavTab')+')()');
+  for(const [k,v] of [['forty','roster'],['winter','transfer'],['tactics','home'],['main','home']]){UI.ovgmTab=k;ok(navTab()===v,'국내 탭 '+k+' -> '+navTab());}
+  UI.tab='cal';ok(navTab()==='cal','다른 화면은 그대로');
+});
+T('[12-19 단장실 메뉴] 왼쪽·모바일 메뉴는 국내 이름(선수단·경기 운영·트레이드·영입·계약·스카우트·스태프·재정), 단장실은 그 항목의 탭만 보임',()=>{
+  const f='src/ui/league/16j_ovs_office.js',side=__fnSrc1122(f,'ovgmSideTasks'),menu=__fnSrc1122(f,'ovgmMenu'),desk=__fnSrc1122(f,'ovgmDesk'),fm=__fnSrc1122('src/ui/shell/01b_fm_shell.js','fmSide');
+  ok(side.includes("'ovgmTask:lineup','경기 운영'")&&side.includes("'ovgmTask:draft','스카우트'")&&side.includes("'ovgmTask:staff','스태프'")&&!/타순·투수진|감독·코치|40인·웨이버|승격·강등|겨울 협상/.test(side),'왼쪽 메뉴 국내 이름');
+  ok(['선수단','경기 운영','트레이드','영입·계약','스카우트','스태프','재정'].every(l=>menu.includes("'"+l+"')"))&&!/타순·투수진|감독·코치|계약 연장|선수 계약/.test(menu),'모바일 메뉴 국내 이름');
+  ok(fm.includes('ovgmSectionOf(UI.ovgmTab)')&&!fm.includes("l='계약 연장'"),'왼쪽 메뉴 불빛은 단장실 탭의 항목');
+  ok(desk.includes("tabs.filter(([k])=>ovgmSectionOf(k)===ovgmSectionOf(tab))")&&desk.includes('own&&navTabs.length>1')&&desk.includes('navTabs.map('),'단장실은 현재 항목의 탭만');
+});
 function starReviewUi1218(S,Y={}){const e='src/ui/league/45c_allstar_history.js',h='src/ui/league/77b_all_star_hub.js';const a=__p2s1203(e,'const ASG_SLOT_ORD=','// Imported honours'),b=__p2s1203(h,'function asgHubYears(','/* ---- 올스타전 중계'),c=__p2s1203(h,'Object.assign(A,',null);return eval('const G=S,UI=Y,A={},render=()=>{},asgHas=()=>false,POSS={},POSK={},ASG_SIDES=["나눔","드림"],PS_RD_ALL=[],esc=x=>String(x??""),dmd=x=>String(x),csec=(l,v)=>v,avImg=()=>"",asgGN=(o,s)=>o?.lg?.[s==="드림"?0:1]||s,asgSideName=(s,y)=>asgGN(G.allStars?.[y],s),asgVs=()=>"",asgEventStatus=()=>"",awardHistoryRows=()=>G.rows||[],rsAwardHistory=()=>[],inTab=(k,v)=>{(UI.it??={})[k]=v;},inTabs=(k,L,def)=>({cur:UI.it?.[k]||def,bar:""});'+a+b+c+';({asgHubRoster,asgHubGame,asgEventCard,awardHistView,actions:A,asgHubView})');}
 T('[12-18 all-star history presentation] 양대 리그 올스타 명단에 그 시즌의 리그명이 표시된다',()=>{const y=2029,A={y,lg:['북부 리그','남부 리그'],teams:{나눔:[],드림:[]}},ui=starReviewUi1218({players:{},allStars:{[y]:A}});const h=ui.asgHubRoster(A,y);ok(h.includes('남부 리그 올스타')&&h.includes('북부 리그 올스타')&&!h.includes('나눔 올스타'),'명단 탭에 리그명 대신 내부 진영명 표시');});
 T('[12-18 all-star history presentation] 양대 리그 경기 점수와 MVP와 박스스코어가 같은 팀 이름을 쓴다',()=>{const y=2029,side={bat:[],pit:[]},A={y,game:{lg:['북부 리그','남부 리그'],hs:3,as:1,win:'나눔',mvp:{id:1,n:'검수 MVP',side:'나눔',line:'2안타'},box:{a:side,h:side}}},ui=starReviewUi1218({players:{},allStars:{[y]:A}});for(const h of [ui.asgHubGame(A,y),ui.asgEventCard(A,y)])ok(h.includes('남부 리그 · 2안타')&&h.includes('eyebrow">남부 리그</div>')&&h.includes('eyebrow">북부 리그</div>'),'MVP 또는 박스스코어에서 경기 점수와 다른 팀명이 표시됨');});

@@ -14,6 +14,8 @@ const path=require('node:path');
   p.setDefaultTimeout(18000);
   const click=async(a,v)=>{
     const selector='[data-a="'+a+'"]'+(v==null?'':'[data-v="'+v+'"]')+':visible';
+    /* old→new (12-19 desk menu merge): the desk shows only the current menu entry's tabs; another entry's tab is reached through the menu (A.ovgmTask), as the side menu or the phone menu does */
+    if(a==='ovgmTab'&&!(await p.locator(selector).count())){await p.evaluate(v=>A.ovgmTask(v),v);await p.waitForTimeout(120);return;}
     await p.locator(selector).first().click();await p.waitForTimeout(120);
   };
   const shot=async name=>{if(process.env.SHOT_DIR)await p.screenshot({path:path.join(process.env.SHOT_DIR,name+'.png')});};
@@ -336,10 +338,13 @@ async function checkManagement(p,click,check){
     assert(valid,name+' contract filter');
   }
   await p.evaluate(()=>A.tab('home'));
-  for(const tab of ['lineup','tactics','draft','call','forty','staff']){
-    const side=p.locator('.fmside [data-a=ovgmTask][data-v='+tab+']');
+  /* old→new (12-19 desk menu merge): the side menu holds the domestic entries (경기 운영 · 스카우트 · 스태프 · 재정 next to 선수단 · 트레이드 · 영입·계약);
+     a desk tab is a sub-tab of its entry and lights that entry */
+  for(const [entry,tab] of [['lineup','lineup'],['lineup','tactics'],['draft','draft'],['roster','call'],['roster','forty'],['staff','staff'],['money','money']]){
+    const side=p.locator(entry==='roster'?'.fmside [data-a=tab][data-v=roster]':'.fmside [data-a=ovgmTask][data-v='+entry+']');
     await side.click();await p.waitForTimeout(150);
-    assert(await side.evaluate(el=>el.getAttribute('aria-current')==='page'));
+    if(entry!==tab||entry==='roster'){await p.locator('.ovgm-nav [data-a=ovgmTab][data-v='+tab+']').click();await p.waitForTimeout(150);}
+    assert(await side.evaluate(el=>el.getAttribute('aria-current')==='page'),entry+' '+tab+' lit');
     assert.equal(await p.locator('.fmside [aria-current=page]').count(),1);
     assert.equal(await p.evaluate(()=>UI.ovgmTab),tab);
   }
