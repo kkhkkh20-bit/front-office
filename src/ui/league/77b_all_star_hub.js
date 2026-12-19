@@ -6,7 +6,7 @@ const asgHubLine=(p,y,x)=>{ if(y===G.year&&p){ const h=seasonTotal(p,y,'1군'); 
 /* the stored record is watchable while every player in it is still in the world (old seasons lose retirees) */
 function asgCanWatch(A){ const r=A&&A.game&&A.game.rec; if(!r||!Array.isArray(r.pbp)||!r.pbp.length)return false; for(const sd of ['h','a'])for(const k of ['bat','pit'])for(const q of (r.box&&r.box[sd]&&r.box[sd][k])||[])if(!G.players[q.id])return false; return true; }
 function asgHubRoster(A,y){ const side=s=>{ const L=asgSortRoster(A.teams[s]||[]);
-    return `<section class="card asgh-side"><div class="row between"><h2 class="sec">${s} 올스타</h2><span class="small muted">${L.length}명</span></div><div class="tw"><table class="sqt asgh-t"><thead><tr><th>자리</th><th>선수</th><th>시즌 기록</th><th>팬 투표</th></tr></thead><tbody>${L.map(x=>{ const p=G.players[x.id];
+    return `<section class="card asgh-side"><div class="row between"><h2 class="sec">${esc(asgSideName(s,y))} 올스타</h2><span class="small muted">${L.length}명</span></div><div class="tw"><table class="sqt asgh-t"><thead><tr><th>자리</th><th>선수</th><th>시즌 기록</th><th>팬 투표</th></tr></thead><tbody>${L.map(x=>{ const p=G.players[x.id];
       return `<tr class="${x.starter?'b12':''}${x.t===G.user?' me':''}"><td>${asgSlotName(x.slot)}${x.starter?'<i class="asgh-st" title="베스트12">★</i>':''}</td><td>${asgWho(x.id,x.name,x.t,y)}</td><td class="asgh-ln">${esc(asgHubLine(p,y,x))}</td><td class="num">${x.fr!=null?`${esc(asgSlotName(x.fk||x.slot))} ${x.fr}위`:'-'}</td></tr>`; }).join('')}</tbody></table></div></section>`; };
   return `<div class="asgh-sq">${ASG_SIDES.map(side).join('')}</div>`; }
 function asgHubDuel(D,H,y){ const nm=id=>H.L.find(x=>x[0]===id)||[id,'',null], row=(id,n,m,so)=>{ const x=nm(id); return `<div class="hrd-r${D[6]===id?' win':''}${x[2]===G.user?' me':''}">${asgWho(id,x[1],x[2],y)}<b class="num">${n}</b><em class="num">${m?m+'m':'-'}</em>${D[7]?`<i class="num" title="스윙오프">${so}</i>`:''}</div>`; };
@@ -29,11 +29,11 @@ function asgHubFields(A,y){
 function asgHubGame(A,y){ const g=A.game;
   if(!g)return `<p class="small muted">${A.event!=null?dmd(A.event)+' ':''}${esc(asgEventStatus(A))}</p>${asgHubFields(A,y)}`;
   const m=g.mvp;
-  return `<section class="card asgh-g"><div class="row between wrapr"><h2 class="sec">올스타전 <span class="asg-sc num">${esc(asgGN(g,'나눔'))} ${g.hs} : ${g.as} ${esc(asgGN(g,'드림'))}</span> <span class="pill">${g.win?esc(asgGN(g,g.win))+' 승리':'무승부'}</span></h2></div>${asgHubLineScore(g)}${m?`<p class="asg-mvp"><b class="gm-mvp">MVP</b> ${asgWho(m.id,m.n,m.t,y)} <span class="muted">${esc(m.side)} · ${esc(m.line)}</span></p>`:''}${g.box?`<div class="asg-bxs">${asgHubBox(g.box,'a','드림',y)}${asgHubBox(g.box,'h','나눔',y)}</div>`:''}</section>`; }
+  return `<section class="card asgh-g"><div class="row between wrapr"><h2 class="sec">올스타전 <span class="asg-sc num">${esc(asgGN(g,'나눔'))} ${g.hs} : ${g.as} ${esc(asgGN(g,'드림'))}</span> <span class="pill">${g.win?esc(asgGN(g,g.win))+' 승리':'무승부'}</span></h2></div>${asgHubLineScore(g)}${m?`<p class="asg-mvp"><b class="gm-mvp">MVP</b> ${asgWho(m.id,m.n,m.t,y)} <span class="muted">${esc(asgGN(g,m.side))} · ${esc(m.line)}</span></p>`:''}${g.box?`<div class="asg-bxs">${asgHubBox(g.box,'a',esc(asgGN(g,'드림')),y)}${asgHubBox(g.box,'h',esc(asgGN(g,'나눔')),y)}</div>`:''}</section>`; }
 function asgHubHist(){ const ys=Object.keys(G.allStars||{}).map(Number).filter(Number.isFinite).sort((a,b)=>b-a); if(!ys.length)return '<p class="small muted">첫 올스타 행사가 끝나면 해마다 쌓입니다.</p>';
   const nm=x=>x?`${esc(x[1]||x.n||'')}`:'-';
   return `<section class="card"><div class="tw"><table class="sqt asgh-t asgh-h"><thead><tr><th>연도</th><th>올스타전</th><th>MVP</th><th>홈런 더비</th></tr></thead><tbody>${ys.map(y=>{ const S=G.allStars[y], g=S.game, H=S.hrd, w=H&&H.L.find(x=>x[0]===H.w);
-    return `<tr><td><button class="lnk" data-a="asgHubY" data-v="${y}">${y}</button></td><td class="num">${g?`${esc(asgGN(g,'나눔'))} ${g.hs} : ${g.as} ${esc(asgGN(g,'드림'))}`:'-'}</td><td>${g&&g.mvp?asgWho(g.mvp.id,g.mvp.n,g.mvp.t,y):'-'}</td><td>${w?asgWho(w[0],w[1],w[2],y):'-'}</td></tr>`; }).join('')}</tbody></table></div></section>`; }
+    return `<tr><td><button class="lnk" data-a="asgHubY" data-v="${y}">${y}</button></td><td class="num">${g?`${esc(asgGN(g,'나눔'))} ${g.hs} : ${g.as} ${esc(asgGN(g,'드림'))}`:'-'}</td><td>${g&&g.mvp?asgWho(g.mvp.id,g.mvp.n,g.mvp.t,y):'-'}</td><td>${w?asgWho(w[0],w[1],w[2],y):S.hrdNo?'미개최':'-'}</td></tr>`; }).join('')}</tbody></table></div></section>`; }
 function asgHubView(){ const ys=asgHubYears(), y=ys.includes(+UI.asgY)?+UI.asgY:ys[0], A=y!=null&&G.allStars?G.allStars[y]:null;
   const it=inTabs('asgh',[['roster','명단'],['lineup','라인업'],['hrd','홈런 더비'],['game','올스타전'],['hist','역대']],'roster');
   const chips=ys.length>1?`<span class="chips">${ys.slice(0,5).concat(ys.slice(0,5).includes(y)?[]:[y]).map(v=>`<button data-a="asgHubY" data-v="${v}" class="${v===y?'on':''}">${v}</button>`).join('')}</span>`:'';
@@ -54,7 +54,7 @@ function asgCastLend(A){ asgCastBack(); const def=(o,k,v)=>Object.defineProperty
   def(G.games,'asg',rec); for(const s of ASG_SIDES)def(G.teams,'asg:'+s,asgCastTeam(s,A.y)); ASGC.lent={G}; return rec; }
 Object.assign(A,{
   asgHub(v){ if(v)UI.asgY=+v; try{ closeSheets(); }catch(e){} UI.mail=null; A.go('league:asg'); },
-  asgHubY(v){ UI.asgY=+v; render(); },
+  asgHubY(v){ const y=+v; if(!asgHubYears().includes(y))return; UI.asgY=y; if(UI.it?.asgh==='hist')UI.it.asgh=G.allStars?.[y]?.game?'game':'roster'; render(); },
   asgWatch(v){ const y=+v||G.year, S=(G.allStars||{})[y]; if(!asgCanWatch(S)){ toast('올스타전 중계 기록이 없습니다.'); return; }
     if(UI.cast)A.castClose(true); try{ closeSheets(); }catch(e){} UI.mail=null; asgCastLend(S);
     UI.sheet=null; UI.posSheet=null; UI.game=null; UI.menu=false; UI.castRet=null; UI.tab='league'; UI.lseg='asg'; UI.asgY=y;
