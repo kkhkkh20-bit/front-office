@@ -50420,6 +50420,10 @@ T('[12-19 야인 홈] 무직으로 시작: 신인·전직 단장 명성으로 �
   ok(G.unemp&&G.unemp.k==='free'&&G.unemp.lv==='rookie','야인 상태 '+JSON.stringify(G.unemp)); ok(gmFame()===250,'신인 명성 '+gmFame()); ok(G.myC&&!G.myC.stints.length&&!G.myC.seas.length,'경력 없음');
   ok(G.teams.every(t=>t.gm),'모든 구단에 단장'); ok(ME()===-99,'맡은 구단 없음'); G.gmP={name:'시험',age:40,bg:'data'}; ok(freeStartBegin('vet')===''&&gmFame()===500&&G.gmP.bgOnJoin,'전직 단장 명성·배경은 첫 부임 때');
   newGame(3,{real:true}); ok(!G.unemp&&G.user===3,'옵션 없으면 취임'); });
+T('[12-19 선수 수비 위치 그림] 선수 화면 수비 위치 그림은 큰 화면에서도 칸 끝까지 그려진다(옛 150px 상한을 넘는다)',()=>{
+  const css=globalThis.__src1205k('src/css/zz_features/91_ui_profile_1213.css');
+  ok(css.includes('.pf-diamond svg{position:absolute;inset:0;width:100%;height:100%!important;max-height:none!important}'),'그림 높이 상한이 남아 아래 내야가 잘림');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
