@@ -50842,6 +50842,7 @@ T('[12-19 통합 번호] 사진 파일 이름이 인물번호이면 그 선수 �
   ok(m.ambiguous.length===1&&m.ambiguous[0].f==='하별솔.jpg','이름만 같은 동명이인은 여전히 추측하지 않는다');
   const old=exlPhotoMatch(rows.map(r=>({...r,pno:''})),['12.jpg','1.jpg'],new Map());
   ok(old.assign.get([...old.assign.keys()][0])==='1.jpg'&&old.unknown.includes('12.jpg'),'인물번호가 없으면 사진 번호 규칙 그대로');
+});
 /* 12-19 cross-league moves (35zr Rule 5, 35v ovx*, 35zt overseas contract talks) */
 function X1219(){ovgmFixture();ovgDaily();r40Week();return r40People();}
 T('[12-19 리그 간 이적] 룰 5: 보호 기간이 지난 40인 밖 트리플A 선수만 대상이고, 12월 10일에 한 구단 한 명씩 지명해 빅리그 40인에 올린다 · 본게임 난수를 쓰지 않고 세계 생성 중에는 꺼져 있다 [해외]',()=>{
