@@ -18,9 +18,9 @@ function injTreatU(p,h){ return rngHash('inj1206t',p.id,h&&h.id||'')/4294967296;
 function injPainDays(rem,agg){ return Math.round(rem+INJ_PAIN_ADD+(agg?rem*.5:0)); }
 /* 12-17 QC: a treatment targets one diagnosis record. Each open record keeps its own return day; the player's out-time is the latest open record. */
 function injRecById(p,id){ return id==null?null:injRecords(p).find(h=>h.id===id)||null; }
-function injRecLeft(p,h){ if(!h||h.bk!=null)return 0; if(h.id===p.injId&&p.injOut>0)return p.injOut; return h.ret!=null?Math.max(0,h.ret-G.day):0; }
+function injRecLeft(p,h){ if(!h||h.bk!=null)return 0; if((h.id===p.injId||h===injEpisode(p,true))&&p.injOut>0)return p.injOut; return h.ret!=null?Math.max(0,h.ret-G.day):0; } /* 12-19: an old-save record without an id (or behind a stale injId) is still the current injury when the read-only episode lookup resolves to it (92fede92 keyed this on ids only) */
 /* longest open record other than h (the injury that still keeps him out) */
-function injOtherOut(p,h){ let best=null,left=0; for(const q of injRecords(p)){ if(q===h)continue; const l=injRecLeft(p,q); if(l>left){ best=q; left=l; } } return best?{h:best,left}:null; }
+function injOtherOut(p,h){ let best=null,left=0; for(const q of p.injHist||[]){ /* 12-19: read only (injRecords would write ids into old-save records during a medical-screen read) */ if(q===h)continue; const l=injRecLeft(p,q); if(l>left){ best=q; left=l; } } return best?{h:best,left}:null; }
 function injRecSyncAct(p){ const a=injRecById(p,p.injId); if(a&&a.bk==null&&p.injOut>0)a.ret=G.day+p.injOut; }
 function injRecompute(p){ let best=null; for(const q of injRecords(p))if(q.bk==null&&q.ret>G.day&&(!best||q.ret>best.ret))best=q;
   if(!best){ p.injOut=0; return null; }
