@@ -50303,11 +50303,11 @@ function tw1219sp(tw,ai){ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.o
   if(ai&&tw){ const m=mgrOf(A); mgrAttr(m); m.rest=tw.sd?30:80; }
   if(!ai&&tw){ const m=mgrOf(U); mgrAttr(m); m.rest=tw.sd||tw.nd?80:30; /* the manager's default is the other setting, so the plan line is a real change */ const D=gpNat(U); D.tw=tw; const r=gpTry(D,r=>r.res==='agree'||r.res==='note'); ok(r&&gpCur(U)&&twPlanOf(U).sd===tw.sd&&twPlanOf(U).nd===tw.nd,'준비: 이도류 출장 설정 합의 '+(r&&r.res)); }
   return {U,A,tid,p}; }
-function tw1219scan(tid,p,until){ const out=[], seen=new Set(), fat=[];
+function tw1219scan(tid,p,until,heal){ const out=[], seen=new Set(), fat=[];
   simTo(()=>{ for(const g of G.games||[]){ if(seen.has(g)||!g.box||!(g.home===tid||g.away===tid))continue; seen.add(g); const b=g.box[g.home===tid?'h':'a']; if(!b||!b.pit)continue;
       const bat=(b.bat||[]).find(x=>x.id===p.id), pit=b.pit.find(x=>x.id===p.id); out.push({day:g.day,sp:b.pit[0]&&b.pit[0].id===p.id,bat,pit,nPit:b.pit.length,b}); }
-    fat.push(p.fat||0); return G.day>=until; });
-  return {g:out,fat}; }
+    fat.push(p.fat||0); if(heal&&p.injOut>0){ p.injOut=0; delete p.frehab; } return G.day>=until; });
+  return {g:out,fat}; } /* heal (test 5): an injury that day is healed at once so he stays in the rotation */
 T('[12-19 겸업 출장] 1. 등판일 타석 함(국내 규정): 선발 등판하는 날 지명타자 자리에서 타석에 서고, 마운드에서 내려오면 벤치 타자로 바뀌며, 투구·타격 기록은 따로 쌓인다',()=>{
   const {U,p}=tw1219sp({sd:1,nd:0}); ok(twRuleOf(U)==='out'&&leagueRules('kr').game.twoWay==='out','국내 규정이 out이 아님'); ok(leagueRules('MLB').game.twoWay==='stay','미국 규정이 stay가 아님');
   const tb=()=>(p.tw.hist||[]).filter(h=>h.y===G.year).reduce((a,h)=>a+(h.pa||0),0), pa0=tb(), gs0=(p.hist||[]).filter(h=>h.y===G.year).reduce((a,h)=>a+(h.gs||0),0);
@@ -50343,13 +50343,14 @@ T('[12-19 겸업 출장] 4. 기본값은 감독 성향, 피로 기준 넘으면 
   G.gplan={tid:U,mid:m.id,d:G.day,y:G.year,L:{pc:95}}; ok(JSON.stringify(twPlanOf(U))===JSON.stringify(twPlanNat(U)),'옛 계획(이도류 설정 없음)이 감독 기본값을 안 따름'); delete G.gplan;
   const D=gpNat(U); D.tw={sd:1,nd:1}; const r=gpTry(D,r=>r.res==='agree'||r.res==='note'); ok(r&&twPlanOf(U).sd===1&&twPlanOf(U).nd===1,'설정 합의 '+(r&&r.res));
   p.lastStart=G.day-1; p.lastApp=G.day-1; p.fat=20; ok(twDHReady(p,null,G.day),'다음 날 출장 설정인데 못 나섬'); ok(twSdOk(p,G.day),'등판일 타석 설정인데 못 섬');
-  p.fat=TW_DH_FAT+1; ok(!twDHReady(p,null,G.day)&&!twSdOk(p,G.day),'피로 기준을 넘었는데 출장'); p.fat=0;
+  p.fat=Math.floor(twDHFat(p))+1; ok(!twDHReady(p,null,G.day)&&!twSdOk(p,G.day),'피로 기준을 넘었는데 출장'); p.fat=0; /* old TW_DH_FAT+1 -> new: his own line (twDHFat, cafe 23152152) */
   const q=Object.assign(Object.create(Object.getPrototypeOf(p)),p,{r:{...p.r}}); q.inj=.03; const hi=twLoadF(q); q.inj=.4; const lo=twLoadF(q); ok(lo>hi,'내구성이 낮은데 피로가 덜 쌓임 '+[hi,lo]);
   ok(gpChanged({...gplDefault(U),tw:{sd:0,nd:0}},U).has('tw'),'이도류 설정 변경이 계획 줄로 안 잡힘');
 });
 T('[12-19 겸업 출장] 5. 등판일·다음 날까지 뛰면 같은 기간 평균 피로가 더 높다(쉼 설정 대비) · 부상 위험은 기존 피로 구조로 이어진다',()=>{
-  const a=tw1219sp({sd:0,nd:0}), A=tw1219scan(a.U,a.p,G.cal.open+30), avA=A.fat.reduce((x,y)=>x+y,0)/A.fat.length;
-  const b=tw1219sp({sd:1,nd:1}), B=tw1219scan(b.U,b.p,G.cal.open+30), avB=B.fat.reduce((x,y)=>x+y,0)/B.fat.length;
+  /* old -> new: an injury during the 30 days is healed at once (tw1219scan heal). Since main cf487075 (12-19) the 출장 run's world has him hurt on day 828 for 10 days at 0 fatigue, which the mean counted as rest; the injury link is the second check */
+  const a=tw1219sp({sd:0,nd:0}), A=tw1219scan(a.U,a.p,G.cal.open+30,1), avA=A.fat.reduce((x,y)=>x+y,0)/A.fat.length;
+  const b=tw1219sp({sd:1,nd:1}), B=tw1219scan(b.U,b.p,G.cal.open+30,1), avB=B.fat.reduce((x,y)=>x+y,0)/B.fat.length;
   ok(avB>avA+1,'평균 피로 쉼 '+avA.toFixed(1)+' / 출장 '+avB.toFixed(1)); ok(fatigueGameRisk(b.p,60,40)>fatigueGameRisk(b.p,60,10),'피로가 높아도 부상 위험이 같음');
 });
 T('[12-19 관찰 명단 다중 해제] 관찰 명단은 줄 수와 관계없이 같은 배치(panel-flow 없음)이고, 여러 줄을 골라 한 번에 뺄 수 있다',()=>{
@@ -50950,6 +50951,34 @@ T('[12-19 아시아쿼터 상한] 해외 리그 명단 NPB 1군 선수를 직접
   const main=__rngCalls();ok(/1군 주전급/.test(foreignCheck(U,p))&&/1군 주전급/.test(foreignCheck(ai,p)),'NPB 1군급이 아시아쿼터 상한 연봉으로 계약 가능 '+foreignCheck(U,p));
   ok(signForeign(ai,p.id)&&p.team==null,'AI 기본 계약 경로로 계약됨');ok(__rngCalls()===main,'판정이 본게임 난수 사용');
 });
+T('[12-19 이도류 피로 기준] 타석 피로 기준이 회복력·내구성을 따른다: 평균(50·50)이면 50, 아주 높으면 60, 낮으면 45, 기준 안이면 등판일·다음 날 출장, 주 난수를 쓰지 않는다',()=>{
+  const {p}=tw1219sp({sd:1,nd:1}); ok(typeof twDHFat==='function','선수별 피로 기준 없음'); const st=injStam(p);
+  const set=(rec,inj)=>{ p.rx=Object.assign({},p.rx||{}); p.rx.rec=0; p.rx.rec=rec-recV(p); p.inj=inj/st; }; const c0=__rngCalls();
+  set(50,.225); ok(Math.abs(recV(p)-50)<.01&&Math.abs(twDurV(p)-50)<.01,'준비: 회복력·내구성 50'); ok(Math.abs(twDHFat(p)-50)<.01,'평균인데 기준 '+twDHFat(p));
+  const mid=twDHFat(p); set(80,.03); const hi=twDHFat(p); set(20,.42); const lo=twDHFat(p); ok(hi===60&&lo===45,'끝값 '+[hi,lo]);
+  set(65,.225); const r1=twDHFat(p); set(50,.1); const d1=twDHFat(p); ok(r1>mid&&d1>mid,'회복력·내구성이 높은데 기준이 안 오름 '+[mid,r1,d1]);
+  set(80,.03); p.lastStart=G.day-1; p.lastApp=G.day-1; p.fat=55; ok(twDHReady(p,null,G.day)&&twSdOk(p,G.day),'회복력 높은 이도류가 피로 55에 결장');
+  set(50,.225); p.fat=51; ok(!twDHReady(p,null,G.day)&&!twSdOk(p,G.day),'평균 이도류가 피로 51에 출장'); p.fat=0;
+  ok(__rngCalls()===c0,'기준 계산이 주 난수를 씀');
+});
+function srel1219(n){fresh();const y=G.year-1,T=tryInit(y);schList();const C=(G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&!p.college&&p.school&&G.schools[p.school]).slice(0,n||40);for(const p of C)tryUdKeep(p,y);return {y,T,C};}
+T('[12-19 학교 관계 효과] 미지명 신인의 육성 제안 수락 가능성은 출신 고교와의 관계(60·70·80·90+)로 단계만큼 오르고, 우리 구단과 AI 구단이 같은 식이며 화면에는 말로만 나온다',()=>{const {C}=srel1219(6);ok(C.length>=3,'미지명 신인 준비 '+C.length);const p=C[0],S=G.schools[schUdSchool(p)],ai=G.teams.find(t=>t.id!==G.user).id;
+  const at=(tid,r)=>{S.rel[tid]=r;return schUdAcc(p,tid);};const L=[20,59,60,70,80,90,100].map(r=>[at(G.user,r),at(ai,r)]);ok(L.every(([a,b])=>a===b),'같은 관계인데 구단마다 수락 가능성이 다름 '+JSON.stringify(L));
+  ok(L[0][0]===.85&&L[1][0]===.85&&L[2][0]>L[1][0]&&L[3][0]>L[2][0]&&L[4][0]>L[3][0]&&L[5][0]>L[4][0]&&L[6][0]===L[5][0],'관계 단계별 상승 '+JSON.stringify(L.map(x=>x[0])));
+  S.rel[G.user]=20;ok(schUdTilt(p,G.user)==='','먼 학교에 안내 문구');S.rel[G.user]=85;const t=schUdTilt(p,G.user);ok(/꽤 높음/.test(t)&&!/[0-9%]/.test(t),'가까운 학교 안내가 단계 말이 아님 '+t);
+  S.rel[ai]=20;const q=Object.assign({},p,{college:true});ok(schUdAcc(q,ai)>schUdAcc(p,ai),'대학 졸업반 기본 수락이 고졸보다 높지 않음');});
+T('[12-19 학교 관계 효과] 미지명 신인은 구단마다 한 해 한 번 답하고(거절은 그해 막힘), 가까운 학교 출신은 더 많이 받아들이며, 주 난수를 쓰지 않고 새 세계 만들기 중에는 늘 받아들인다',()=>{const {y,C}=srel1219(40);ok(C.length>=25,'미지명 신인 준비 '+C.length);const ai=G.teams.filter(t=>t.id!==G.user).map(t=>t.id);
+  const run=r=>{let n=0;for(const p of C){const S=G.schools[schUdSchool(p)];delete p.udNo;for(const tid of ai)S.rel[tid]=r;for(const tid of ai)if(schUdDecide(p,tid,y))n++;}return n;};
+  const calls=__rngCalls(),rng=__rngState();const lo=run(20),hi=run(95);ok(__rngCalls()===calls&&__rngState()===rng,'수락 판단이 주 난수를 씀');ok(hi>lo,'가까운 학교 출신 수락이 늘지 않음 '+lo+'→'+hi);
+  const n=C.length*ai.length;ok(lo/n>.78&&lo/n<.92&&hi/n>.9,'수락률 범위 '+(lo/n).toFixed(3)+'/'+(hi/n).toFixed(3));
+  const p=C.find(q=>!schUdDecide(q,ai[0],y)&&schUdNo(q,ai[0],y));ok(p,'거절 기록');ok(!schUdDecide(p,ai[0],y),'거절한 구단에 같은 해 다시 수락');ok(/거절/.test(tryWhy(p,ai[0],true,true)),'거절 뒤 계약 사유 '+tryWhy(p,ai[0],true,true));ok(!schUdNo(p,ai[0],y+1),'다음 해까지 거절이 남음');
+  const q=C.find(x=>!schUdNo(x,G.user,y));delete q.udNo;const S=G.schools[schUdSchool(q)];S.rel[G.user]=20;WORLD_BUILD=1;try{ok(schUdAcc(q,G.user)===.85&&schUdDecide(q,G.user,y)&&!q.udNo,'새 세계 만들기 중에 거절');}finally{WORLD_BUILD=0;}
+  const r=C.find(x=>!x.udNo&&!tryWhy(x,G.user,true));ok(r,'우리 구단이 계약할 수 있는 미지명 신인 '+tryWhy(C[0],G.user,true));if(r){S.rel[G.user]=100;const u=schTieU('udAcc',y,G.user,r.id),why=trySign(r.id,G.user,true);ok(u<schUdAcc(r,G.user)?!why&&r.team===G.user&&!r.udNo:/받아들이지/.test(why)&&r.team==null&&schUdNo(r,G.user,y),'실제 계약이 판단과 다름 '+why);}});
+T('[12-19 학교 관계 효과] 고교 운영 이사 학교에 프로 구단 클리닉·연습경기가 오면 소식함으로 알리고(다른 학교와 같은 규칙), 가까운 학교 연습경기는 관찰이 조금 더 쌓인다',()=>{fresh();schList();const ai=G.teams.find(t=>t.id!==G.user&&t.id!=null).id,A0=areaDef(teamArea(ai)),n=A0.hs.find(x=>G.schools[x]),S=G.schools[n];ok(S,'학교 준비');
+  G.hsDir={n};const un=G.unemp;G.unemp=true;G.day=dnum(G.year,12,5);const m0=G.mail.length;try{const e=schTieDo(S,ai,'c');ok(!e,'클리닉 실패 '+e);ok(G.mail.slice(0,G.mail.length-m0+1).some(x=>x.subj===tshort(ai)+' 코칭 클리닉 요청'),'운영 이사 소식함에 클리닉 요청이 없음');}finally{G.hsDir=null;G.unemp=un;}
+  const k=Object.keys(G.schools).find(x=>x!==n&&(obsBySchool()[x]||[]).length);const S2=G.schools[k],B=obsBySchool()[k];ok(B&&B.length,'관찰 선수 준비');const t2=G.teams.find(t=>{const h=areaDef(teamArea(t.id)),a=areaDef(S2.area);return t.id!==G.user&&h&&a&&h.reg===a.reg;});ok(t2,'같은 지역 구단 준비');
+  G.day=dnum(G.year,5,10);const ob=q=>(q.amObs&&q.amObs[t2.id])||0;const before=B.map(ob);S2.rel[t2.id]=85;const e2=schTieDo(S2,t2.id,'p');ok(!e2,'연습경기 실패 '+e2);ok(B.every((q,i)=>Math.abs(ob(q)-Math.min(OBS_MAX,before[i]+.7))<.011||ob(q)>=OBS_MAX),'가까운 학교 연습경기 관찰 '+B.map((q,i)=>(ob(q)-before[i]).toFixed(2)).join(','));
+  ok(schTieCoop(59)===0&&schTieCoop(60)===.1&&schTieCoop(80)===.2,'협조 단계');});
 T('[12-19 출장 체력] 타자 선수 화면은 체력·회복력으로 본 출장 체력을 단계 말로 보이고, 종합 능력(OVR)에는 체력이 들어가지 않는다',()=>{
   const s=globalThis.__src1205k('src/ui/players/09_player_detail.js'); ok(s.includes("body.push(['출장 체력',batPlayWord(p,tv),'t'])")&&s.includes("'풀타임 가능'")&&s.includes("'자주 휴식'"),'출장 체력 단계 말 없음');
   ok(s.includes("'출장 체력':'"),'출장 체력 도움말 없음'); fresh(); const p=Object.values(G.players).find(q=>!q.isP&&q.team!=null); const o=ovr(p); p.r.vit=(p.r.vit||50)+20; ok(ovr(p)===o,'타자 체력이 OVR을 바꿈');
@@ -51036,6 +51065,12 @@ T('[12-18 야인 구직 화면 QA] 면접이 먼저인 제의에는 즉시 수�
 T('[12-18 야인 구직 화면 QA] 일괄 처리 직전이라도 마감일이 지난 공모 제의는 면접 버튼을 띄우지 않는다',()=>{const a=fo87Jobs('status',{day:25,jobs:[{id:'job:1',tid:1,exp:25,ivReq:1}]});ok(a.includes('제의 종료')&&!a.includes('data-a="jobYes"'),'끝난 제안의 면접 버튼이 남음');});
 T('[12-18 야인 구직 화면 QA] 야인 홈은 더 이상 답할 수 없는 만료·전임 단장 제의를 받은 제의로 보여주지 않는다',()=>{const a=fo87Jobs('home',{day:25,unemp:{since:20},jobs:[{id:'expired',tid:1,exp:25},{id:'old',tid:2,exp:30,who:9},{id:'valid',tid:3,exp:30,who:3}],teams:[]});ok(a.includes('valid')&&!a.includes('expired')&&!a.includes('old'),'공개 제의 목록에 만료·전임 제의가 남음');});
 T('[12-18 야인 구직 화면 QA] 이력서의 이전 근무 기록에는 그 당시 구단명을 쓰고 후신 로고를 달지 않는다',()=>{const a=fo87Jobs('resume',{jobs:[],teams:[]});ok(a.includes('옛구단검수')&&!a.includes('새구단검수')&&!a.includes('now-logo'),'경력 줄에 후신 구단명 또는 로고가 붙음');});
+function fo88Fac(x={}){const FACK=['indoor','weight','rehab','lab','fut','dorm'],FACI=Object.fromEntries(FACK.map(k=>[k,{l:k,lv:['기본','1단계','2단계','3단계']}])),mk=(lc,lv)=>({lv,it:Object.fromEntries(FACK.map(k=>[k,lc])),bld:{},hist:[]}),me=mk(1,3),fi=mk(2,3);fi.hist=x.hist||[];if(x.permit)fi.bld.indoor={lv:3,pm:101,done:145};const G={year:2100,day:100,user:0,fac:me,teams:[{id:0,fac:3,fi:{sentinel:true}},{id:1,fac:3,fi:x.missing?null:fi}]};const V={A:{},G,UI:{},FACK,FACI,sum:L=>L.reduce((a,b)=>a+b,0),tname:t=>t===0?'우리':'현재구단검수',tshort:(t,y)=>y===2098?'당시구단검수':t===0?'우리':'현재구단검수',tnick:t=>t.id===0?'우리':'타구단',tfull:()=> '현재구단검수',dobj:d=>({y:d<0?2098:2100}),dmd:d=>'날짜'+d,dmdA:d=>'날짜'+d,facHistLbl:()=> '시설검수',money:n=>Number.isFinite(n)?n+'원':'NaN',esc:String,aiFacAll:()=>{delete G.teams[0].fi;if(!G.teams[1].fi)G.teams[1].fi=fi;},facSt:id=>id===0?me:G.teams[id].fi||fi,facAlloc:t=>({it:fi.it}),facCalcLv:()=>3};const view=new Function(...Object.keys(V),__qc1217Src('src/ui/facilities/59_fac_compare.js')+';return facCompare')(...Object.values(V)),before=JSON.stringify(G),html=view();return {html,same:JSON.stringify(G)===before};}
+T('[12-18 시설 비교 QA] 리그 시설 비교는 오래된 시설 자료를 보고도 저장값을 초기화하거나 지우지 않는다',()=>{const f=fo88Fac({missing:true});ok(f.same&&f.html.includes('타구단'),'조회만 했는데 시설 자료를 편집하거나 경쟁구단을 뺌');});
+T('[12-18 시설 비교 QA] 같은 종합 등급에 서로 다른 세부 합계가 있어도 종합 등급 순위는 공동 순위다',()=>{const f=fo88Fac(),row=f.html.split('<tr class="frk">')[1]?.split('</tr>')[0];ok(row&&row.endsWith('<td>1</td>'),'표에 표시한 종합 등급 동률을 다른 순위로 처리');});
+T('[12-18 시설 비교 QA] 오래된 시설 투자 기록에는 해당 연도의 구단명을 표시한다',()=>{const h=fo88Fac({hist:[{d:-20,k:'indoor',lv:2,c:150}]}).html;ok(h.includes('당시구단검수 · 시설검수')&&!h.includes('현재구단검수 · 시설검수'),'과거 투자 내역이 현재 구단명으로 바뀜');});
+T('[12-18 시설 비교 QA] 아직 인허가 중인 사업을 착공했다거나 공사 중이라고 부르지 않는다',()=>{const h=fo88Fac({permit:true,hist:[{d:100,k:'indoor',lv:3,c:150}]}).html;ok(h.includes('인허가 중')&&!h.includes('3단계 공사 중')&&!h.includes('시설검수 착공'),'실제 착공 전인데 공사 중으로 표시');});
+T('[12-18 시설 비교 QA] 금액이 남지 않은 옛 투자 기록을 NaN으로 표시하지 않는다',()=>{const h=fo88Fac({hist:[{d:-20,k:'indoor',lv:2}]}).html;ok(h.includes('금액 미상')&&!h.includes('NaN'),'금액을 모르는 투자에 NaN 표기');});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
