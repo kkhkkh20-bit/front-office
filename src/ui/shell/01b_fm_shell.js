@@ -28,6 +28,7 @@ const ICO4={f_home:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true
  f_crown:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5 7.5 11 12 4l4.5 7L21 7.5 19.5 17h-15zM4.5 18.5h15V21h-15z"/></svg>',
  f_coins:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="9" cy="6" rx="6" ry="2.6"/><path d="M3 7.8c1 1.4 3.5 2.3 6 2.3s5-.9 6-2.3v2.6c0 1.4-2.7 2.6-6 2.6s-6-1.2-6-2.6zM9 14.6c1.2 0 2.3-.1 3.3-.4V17c-1 .3-2.1.4-3.3.4-3.3 0-6-1.2-6-2.6v-2.6c1 1.4 3.5 2.4 6 2.4Z"/><ellipse cx="17" cy="14" rx="4.5" ry="2"/><path d="M12.5 15.4c.9 1 2.6 1.6 4.5 1.6s3.6-.6 4.5-1.6v2.3c0 1.1-2 2.1-4.5 2.1s-4.5-1-4.5-2.1z"/></svg>',
  f_shield:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2 4 5v6.5c0 5 3.4 8.7 8 10.5 4.6-1.8 8-5.5 8-10.5V5zm0 4.2 1.4 3 3.3.3-2.5 2.2.8 3.2L12 13.2l-3 1.7.8-3.2-2.5-2.2 3.3-.3z"/></svg>',
+ f_cafe:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h13v6a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M16.5 8.2h1.3a3.1 3.1 0 0 1 0 6.2h-1.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 20.2h14v1.8H3z"/></svg>', /* cafe link (monochrome like the other menu icons; the green mark stays in the 정보 card) */
  f_stadium:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2h3v1.6h-3zm13.8 0h3v1.6h-3zM4.4 3.6H5.8V9H4.4zm13.8 0h1.4V9h-1.4z"/><path d="M2 21v-8.4C2 10.6 6.5 9 12 9s10 1.6 10 3.6V21h-6.8v-3.3a3.2 3.2 0 0 0-6.4 0V21z"/></svg>'};
 /* FM처럼 자주 가는 화면을 왼쪽에 바로 둔다(2026-11-04 사용자 결정: 15개 안팎). 'go:탭:하위'는 그 하위 화면으로 바로 간다. */
 const FM_SIDE=[[['tab:home','홈','f_home'],['tab:inbox','소식함','f_mail'],['tab:roster','선수단','f_jersey'],['go:roster:gplan','경기 운영','f_board']], /* owner 12-07: the game plan gets its own main side item */
@@ -68,7 +69,8 @@ function fmSide(unread){ const ic=i=>ICO4[i]||ICO[i]||ICO2[i]||ICO3[i]||''; cons
     }).join('')}</div>`;
   }).join('');
   const hs=hsMode()?(()=>{ const on=UI.tab==='league'&&curSub('league')==='am'&&(UI.it||{}).amhub==='dir'&&!UI.amSch&&UI.amP==null; return `<div class="fms-g fms-hs"><button data-a="hsdGo" data-v="sq" class="${on?'on':''}"${on?' aria-current="page"':''} title="우리 학교 선수단">${ic('f_school')}<span>우리 학교</span></button></div>`; })():''; /* cafe 12-06h3: HS director's own squad one click away */
-  return `<aside class="fmside${SF.on?' fms-fold':''}" aria-label="주 메뉴">${hs}${groups}</aside>`;
+  const cafe=FEEDBACK_URL?`<div class="fms-g fms-cafe"><button data-a="cafeGo" title="공식 카페 — 공략·노하우·건의·버그 제보" aria-label="공식 카페 (새 창) — 공략·노하우·건의·버그 제보">${ic('f_cafe')}<span>공식 카페</span></button></div>`:''; /* owner 12-19: the cafe one click away from any screen, last menu item */
+  return `<aside class="fmside${SF.on?' fms-fold':''}" aria-label="주 메뉴">${hs}${groups}${cafe}</aside>`;
 }
 /* 뒤로·앞으로: 메뉴와 하위 탭 이동을 기억한다(최근 40개) */
 function fmKey(){ if(UI.tab==='club'&&UI.clubInspect!=null)return 'clubInspect:'+UI.clubInspect+':'+(UI.clubInspectTab||'overview'); if(typeof clubExtOn==='function'&&clubExtOn())return 'clubX|'+UI.clubExt+'|'+(UI.clubExtTab||'home'); /* overseas / school club page (16h_club_page.js) */ const t=UI.tab; if(t==='roster'&&(UI.rosterTeam==null||UI.rosterTeam===G.user))return 'roster:'+((UI.it||{}).roster||'list'); /* 12-06: sub-tab in the key so back steps through 선수 명단 > 포지션 진단 */ if(!SUBS[t])return t;

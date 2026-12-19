@@ -52,9 +52,13 @@ function ysQuickItem(p){ if(!p||p.foreign||p.joinY>G.year)return null; let why='
   if(p.faC)return null; if(!ysOk(p))why='연봉 1억 원 이하이고 FA·다년계약이 아닌 선수만 육성선수로 돌릴 수 있습니다.'; else if(ysN(G.user)>=YS_MAX)why=`육성선수는 ${YS_MAX}명까지입니다.`;
   return {a:'ysQuick',v:p.id,l:'육성선수로 전환',off:!!why,title:why||'정식 로스터 밖 육성선수로 돌립니다.'}; }
 /* On a compact full profile, the same jump already lives next to salary. */
-function quickActs(p,hasExtensionButton=false){
+/* cafe 1161: the full profile's compare buttons live in the PC card (pf-fm-pay), hidden at 1099px and below. Same three actions for this row:
+   in the ⋯ menu ('간단히') or as their own ⋯ menu at the end of the row ('모두 보이기'); .pf-cmp-x hides them where the PC card shows (CSS) */
+function pfCmpItems(p){ if(!p||p.lad)return []; const n=(UI.pcmp||[]).length, on=(UI.pcmp||[]).includes(p.id);
+  return [{a:'pcmpTg',v:p.id,l:on?'비교에서 빼기':'비교에 담기',on,cls:'pf-cmp-x'},p.team!==G.user&&!G.unemp&&!p.prospect?{a:'pcmpMine',v:p.id,l:'우리 팀과 비교',title:'우리 팀 같은 포지션 상위 2명과 나란히 봅니다',cls:'pf-cmp-x'}:null,n>=2?{a:'pcmpOpen',v:'',l:`비교 보기 (${n}명)`,cls:'pf-cmp-x'}:null].filter(Boolean); }
+function quickActs(p,hasExtensionButton=false,cmp=false){
   const d=G.draft;
-  if(p.prospect){ const b=[]; if(d&&!d.done&&!G.unemp&&d.picks[d.cur].tid===G.user)b.push(dPickBtn(p,'btn small primary')); b.push(`<button class="btn small" data-a="star" data-v="${p.id}">${(G.shortlist||[]).includes(p.id)?'★ 관심 해제':'☆ 관심'}</button>`); return `<div class="qacts">${b.join('')}</div>`; }
+  if(p.prospect){ const b=[]; if(d&&!d.done&&!G.unemp&&d.picks[d.cur].tid===G.user)b.push(dPickBtn(p,'btn small primary')); b.push(`<button class="btn small" data-a="star" data-v="${p.id}">${(G.shortlist||[]).includes(p.id)?'★ 관심 해제':'☆ 관심'}</button>`); const cm=cmp?pfCmpItems(p):[]; return `<div class="qacts">${b.join('')}${cm.length?moreMenu(cm,{label:'더보기',cls:'mm-fixed pf-cmp-x'}):''}</div>`; }
   let main=null; const M=[];
   if(p.team===G.user&&!G.unemp&&!(p.joinY>G.year)){ /* cafe 12-13: no pro-club authority while out of a job (HS director included) */
     const talk={a:'jump',v:'bond',l:'면담'}, ext=!hasExtensionButton&&canExtend(p)?{a:'jump',v:'ext',l:'연장 협상'}:null;
@@ -76,7 +80,8 @@ function quickActs(p,hasExtensionButton=false){
   }
   const all=actModeAll(); if(!all)M.push({a:'pEditOpen',v:p.id,l:'이름·얼굴 바꾸기'}); /* 간단히 모드 ⋯ 메뉴(모두 보이기는 이름 옆 '고치기') */ const talk=typeof plTalkMenu==='function'?plTalkMenu(p):''; /* 만나기: personal-life talk acts (cafe 디오 12-15), right after 면담 so phones see it without scrolling the row (owner 12-15) */
   const mainTalk=!!main&&main.a==='jump'&&main.v==='bond';
-  const html=actionBar(main,M.filter(x=>x&&x!==main),{label:'더보기',all,cls:'mm-fixed',after:talk,afterIf:mainTalk?null:(x=>x.a==='jump'&&x.v==='bond')})||talk; /* 설정 › 선수 화면 버튼: 모두 보이기(기본)·간단히 */
+  const cm=cmp?pfCmpItems(p):[]; if(!all)M.push(...cm);
+  const html=(actionBar(main,M.filter(x=>x&&x!==main),{label:'더보기',all,cls:'mm-fixed',after:talk,afterIf:mainTalk?null:(x=>x.a==='jump'&&x.v==='bond')})||talk)+(all&&cm.length?moreMenu(cm,{label:'더보기',cls:'mm-fixed pf-cmp-x'}):''); /* 설정 › 선수 화면 버튼: 모두 보이기(기본)·간단히 */
   return html?`<div class="qacts${all?' qacts-all':''}">${html}</div>`:''; }
 
 /* ---------- 아마추어 기록: 학년별 ---------- */

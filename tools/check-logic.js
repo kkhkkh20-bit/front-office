@@ -50338,6 +50338,7 @@ T('[12-19 중계 확대] 3D 중계는 확대·축소 버튼과 두 손가락 확
   const sc=globalThis.__src1205k('src/scene3d/scene.mjs'),ui=globalThis.__src1205k('src/ui/matches/21_cast.js'),css=globalThis.__src1205k('src/css/matches/28_cast_portrait.css');
   ok(/export \{viewZoom,/.test(sc)&&sc.includes('function viewZoom('),'3D 화면 확대 함수 없음');
   ok(ui.includes('data-a="castZoom" data-v="-1"')&&ui.includes('data-a="castZoom" data-v="1"'),'확대·축소 버튼 없음');
+  { const pb=globalThis.__src1205k('src/ui/matches/24_pitch_board.js'); ok(pb.includes('castZoomCtl()')&&!ui.includes('<div class="cs-zoom"')&&css.includes('.md-pitch-dock>.cs-zoom{display:flex}')&&!/\.cs-zoom\{[^}]*position:absolute/.test(css),'확대·축소 버튼이 경기장 위(왼쪽 위)에 있음'); } /* cafe 1160: old = .cs-zoom absolute top-left inside .cs-stage (hidden under the PC score bug, covered the field on phones); new = pitch row next to 투구판 */
   ok(ui.includes('function castPinchBind(')&&ui.includes('touchmove'),'두 손가락 확대 없음');
   ok(typeof castZoomSet!=='function'||(castZoomSet(9,false)===1.6&&castZoomSet(.1,false)===.5),'확대 범위 제한 없음');
   ok(css.includes('.md-field-panel>.cs-cap{margin-right:98px}')&&!css.includes(':is(.cs-cap,.cs-log){padding-right'),'자막 배경이 투구판 밑으로 이어짐');
