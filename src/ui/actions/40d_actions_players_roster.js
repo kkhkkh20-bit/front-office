@@ -138,6 +138,11 @@ Object.assign(A,{
   sp2Up(v){ const p=G.players[+v]; if(!sp2UpOk(p)){ toast('2군 선발 수업 중인 우리 2군 투수만 바꿀 수 있습니다.'); return; } rpSp2End(p); const t=`${p.name}의 2군 선발 수업을 마쳤습니다(이제 ${p.role==='SP'?'선발':'계투'}로 경쟁합니다). `+reqEntry(p.id,true); UI.entMsg={id:p.id,t}; toast(t); save(); if(UI.sheet!=null)renderSheet(); render(); }, /* cafe 12-18 */
   wishTalk(v){ const [id,k]=String(v).split(':'); UI.entMsg={id:+id,t:callWishTalk(+id,k)}; save(); render(); },
   reqDown(v){ UI.entMsg={id:+v,t:reqEntry(+v,false)}; save(); render(); },
+  /* 12-19 player-screen 감독에게 건의: a greyed ask answers with its reason; the rest go through the existing requests */
+  askUp(v){ const it=mgrAskItems(G.players[+v]).find(x=>x.a==='askUp'); if(!it||it.off){ toast(it?it.s:'건의할 수 없는 선수입니다.'); return; } const t=reqEntry(+v,true); UI.entMsg={id:+v,t}; toast(t); save(); render(); },
+  askDown(v){ const it=mgrAskItems(G.players[+v]).find(x=>x.a==='askDown'); if(!it||it.off){ toast(it?it.s:'건의할 수 없는 선수입니다.'); return; } const t=reqEntry(+v,false); UI.entMsg={id:+v,t}; toast(t); save(); render(); },
+  askUse(v){ const it=mgrAskItems(G.players[+v]).find(x=>x.a==='askUse'); if(!it||it.off){ toast(it?it.s:'건의할 수 없는 선수입니다.'); return; } meetOpen('mgr',null,{ask:'use:'+(+v)}); },
+  askFm(v){ const it=mgrAskItems(G.players[+v]).find(x=>x.a==='askFm'); if(!it||it.off){ toast(it?it.s:'건의할 수 없는 선수입니다.'); return; } const r=fmAsk(+v); toast(r.t); save(); render(); },
   toYS(v){ UI.entMsg={id:+v,t:toYS(+v)||'육성선수로 돌렸습니다.'}; save(); render(); },
   fromYS(v){ UI.entMsg={id:+v,t:fromYS(+v)||'정식 선수로 등록했습니다.'}; save(); render(); },
   ysSwapPick(v){ const id=+v; UI.ysSwapFor=UI.ysSwapFor===id?null:id; render(); }, /* cafe 12-17: open/close the formal-player list for a swap */

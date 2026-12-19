@@ -21,6 +21,7 @@ function obAvO(ob,w){
   return {persona:per,pid,team:w.tid??null,age:ob.age,name:ob.name}; }
 function obFrontWhy(o,w=obWhere(o)){
   if(G.unemp||!obMine(o))return '소속 구단 변경';
+  if(w.k==='free'&&obcAway(o))return '야구를 떠나 있음';
   if(!(w.k==='free'&&o.path==='front'||w.k==='front'&&w.tid!==G.user&&o.path!=='media'))return '활동 상태 변경';
   return frtOn()?frtObWhy(o):'';
 }
@@ -37,7 +38,7 @@ function obView(){ obInit(); const t=team(G.user); const RN=[...playerReservedNo
   const discH=dc.length?`<div class="eyebrow" style="margin-top:10px">구단 지정 영구결번</div><p class="small muted">기준에 못 미쳐도 우리 구단에서 ${RET_DISC.ys}시즌 이상 뛴 선수는 구단 재량으로 지정할 수 있습니다(WAR ${+retDiscFloor(RET_DISC.ys,retNoRule()).toFixed(1)} 이상, ${RET_DISC.ysLong}시즌 이상이면 ${+retDiscFloor(RET_DISC.ysLong,retNoRule()).toFixed(1)} 이상). 비용 ${money(RET_DISC.cash)}, ${RET_DISC.win}년에 ${RET_DISC.cap}명까지. 외국인 선수는 우리 구단 ${RET_DISC.fx.ys}시즌 이상, 시즌 평균 WAR ${+retDiscFgnLine(retNoRule(),null).need.toFixed(1)} 이상이면 됩니다(MVP·골든글러브·우승은 최대 ${Math.round(RET_DISC.fx.soft*100)}%까지 완화).</p>${dc.map(({r,i,b,c})=>`<div class="obr"><b class="num">${b.no}</b><span><b>${esc(r.name)}</b><i>${r.pos} · ${r.y}년 은퇴 · ${b.fx?'외국인 · ':''}우리 구단 ${b.ys}시즌 WAR ${(+b.war).toFixed(1)}${b.fx?` (평균 ${(b.war/b.ys).toFixed(1)})`:''}${c.ok?` · ${dg[c.grade]}: ${esc(retDiscFxText(c.grade,indie))}`:` · ${esc(c.why)}`}</i></span><button class="btn small${c.ok&&c.grade!=='weak'?' primary':''}" data-a="retNoDisc" data-v="p${esc(String(r.pid))}" ${c.ok?'':'disabled'}>${c.ok&&c.grade==='weak'&&!indie?'구단주 반대에도 지정':'구단 지정'}</button></div>`).join('')}`:'';
   const mine=G.ob.filter(obMine).map(o=>({o,w:obWhere(o),m:obMineC(o)})).sort((a,b)=>(b.o.retNo?1:0)-(a.o.retNo?1:0)||b.m.war-a.m.war||b.o.war-a.o.war);
   const mgrC=new Set(obMgrCands().map(o=>o.id));
-  const act=(o,w)=>obLateCerOk(o)?`<button class="btn small primary" data-a="obCer" data-v="${esc(String(o.id))}" title="은퇴식을 열지 않고 보낸 선수: 다음 시즌 개막 전까지 같은 비용으로">은퇴식 열기 (${money(obLateCerCost(o))})</button>`:act0(o,w); const act0=(o,w)=>{ if(w.k==='free'||w.k==='wait'&&o.path==='media'){ if(mgrC.has(o.id))return `<button class="btn small primary" data-a="obAct" data-v="${o.id}:mgr">감독 후보로</button>`;
+  const act=(o,w)=>obLateCerOk(o)?`<button class="btn small primary" data-a="obCer" data-v="${esc(String(o.id))}" title="은퇴식을 열지 않고 보낸 선수: 다음 시즌 개막 전까지 같은 비용으로">은퇴식 열기 (${money(obLateCerCost(o))})</button>`:act0(o,w); const act0=(o,w)=>{ if(w.k==='free'||w.k==='wait'&&o.path==='media'){ if(mgrC.has(o.id))return `<button class="btn small primary" data-a="obAct" data-v="${o.id}:mgr">감독 후보로</button>`; if(obcAway(o))return ''; /* away from baseball (33c): no coach/scout/front hire, same lists as AI clubs */
       if(w.k==='free'&&(o.path==='coach'||o.path==='media'&&o.my>=3))return `<button class="btn small primary" data-a="obAct" data-v="${o.id}:coach">코치로 영입</button>`;
       if(w.k==='free'&&o.path==='scout')return `<button class="btn small primary" data-a="obAct" data-v="${o.id}:scout" ${scCount()>=scoutMax()?'disabled':''}>스카우트로 영입</button>`;
       if(w.k==='free'&&o.path==='front')return obFrontButton(o,w); }
@@ -45,10 +46,10 @@ function obView(){ obInit(); const t=team(G.user); const RN=[...playerReservedNo
   const row=({o,w,m})=>`<div class="obc" data-a="person" data-v="ob:${o.id}" role="button" tabindex="0">${obAv(o,w)}<div class="obc-t"><b>${esc(o.name)}${obRetNoText(o)?` <span class="pill acc">${esc(obRetNoText(o))}</span>`:''}${o.hof?' <span class="pill warn">명예의 전당</span>':''}</b>
       <i>${esc(o.pos)} · ${o.retY}년 은퇴 · ${o.age}세 · 우리 구단 ${m.ys}시즌${m.war?` · WAR ${m.war}`:''}</i>
       <span class="obc-w ${w.k}">${esc(w.t)}${w.k==='coach'||w.k==='mgr'?` · 지도자 ${o.cy}년차`:w.k==='scout'||w.k==='front'?` · ${o.sy+o.fy}년차`:''}</span>
-      <em>${OBPATH[o.path]}의 길${o.aim?` · ${o.aim==='mgr'?'감독':'단장'}을 꿈꿈`:''}${o.bond>=20?' · 구단과 각별함':''}</em></div><div class="obc-a">${act(o,w)}</div></div>`;
+      <em>${esc(obcPathLine(o,w))}${o.aim?` · ${o.aim==='mgr'?'감독':'단장'}을 꿈꿈`:''}${o.bond>=20?' · 구단과 각별함':''}</em></div><div class="obc-a">${act(o,w)}</div></div>`;
   const league=G.ob.map(o=>({o,w:obWhere(o)})).filter(x=>(x.w.k==='mgr'||x.w.k==='gm'||x.w.k==='coach')&&x.w.tid!==G.user).sort((a,b)=>({gm:0,mgr:1,coach:2}[a.w.k]-{gm:0,mgr:1,coach:2}[b.w.k])||(obMine(b.o)?1:0)-(obMine(a.o)?1:0));
   return csec('영구결번',wall+candH+discH)
-    +csec(`${tfull(t)} 출신 OB ${mine.length}명`,(mine.length?`<div class="obg">${mine.map(row).join('')}</div>`:'<p class="small muted">아직 기록된 OB가 없습니다.</p>')+`<p class="small muted">은퇴한 선수는 지도자, 스카우트, 프런트, 해설위원의 길을 갑니다. 지도자 경력이 쌓이면 감독 후보가 되고, 프런트·스카우트 경력이 쌓이면 다른 구단 단장이 되기도 합니다. 우리 구단 출신이 다른 구단 단장이 되면 첫 친분이 높게 시작합니다. 은퇴식을 열어 주거나 구단에 남겨 둔 선수는 훗날 돌아올 가능성이 커집니다.</p>`)
+    +csec(`${tfull(t)} 출신 OB ${mine.length}명`,(mine.length?`<div class="obg">${mine.map(row).join('')}</div>`:'<p class="small muted">아직 기록된 OB가 없습니다.</p>')+`<p class="small muted">은퇴한 선수는 지도자, 스카우트, 프런트, 해설위원의 길을 갑니다. 유튜버, 사설 코치·아카데미, 독립·사회인·유소년 지도자가 되거나 야구를 떠나 제2의 직업을 찾는 사람도 있고, 그중 일부는 몇 년 뒤 지도자로 돌아옵니다. 지도자 경력이 쌓이면 감독 후보가 되고, 프런트·스카우트 경력이 쌓이면 다른 구단 단장이 되기도 합니다. 우리 구단 출신이 다른 구단 단장이 되면 첫 친분이 높게 시작합니다. 은퇴식을 열어 주거나 구단에 남겨 둔 선수는 훗날 돌아올 가능성이 커집니다.</p>`)
     +csec('리그의 OB 출신 지도자·단장',league.length?`<div class="obg">${league.slice(0,24).map(({o,w})=>`<div class="obc" data-a="person" data-v="ob:${o.id}" role="button" tabindex="0">${obAv(o,w)}<div class="obc-t"><b>${esc(o.name)}${obMine(o)?' <span class="pill good">우리 구단 출신</span>':''}</b><i>${esc(tshort(o.team))} ${esc(o.pos)} 출신 · 통산 WAR ${o.war}</i><span class="obc-w ${w.k}">${esc(w.t)}</span></div></div>`).join('')}</div>`:'<p class="small muted">아직 없습니다.</p>')+fobSec(); }
 /* foreign OBs back home (35n): coaches, scouts and agents in their own leagues */
 function fobSec(){ const L=(G.fob||[]).slice().sort((a,b)=>(b.t===G.user)-(a.t===G.user)||(!!b.j)-(!!a.j)||b.ry-a.ry||b.w-a.w); if(!L.length)return '';

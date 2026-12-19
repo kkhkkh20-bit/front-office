@@ -51,10 +51,27 @@ function ysQuickItem(p){ if(!p||p.foreign||p.joinY>G.year)return null; let why='
   if(p.ys){ if(G.unemp)why='구단이 없습니다.'; else if(period()==='season'&&G.day<KD(5,1)&&!ysOver())why='육성선수는 5월 1일부터 정식 선수로 등록할 수 있습니다.'; else if(period()==='post'||preSettle())why='포스트시즌과 결산 전에는 정식 선수로 새로 등록할 수 없습니다.'; return {a:'ysQuick',v:p.id,l:'정식 선수로 등록',off:!!why,title:why||(ysSwapOffer(p)?'정식 로스터가 꽉 차 맞바꿀 정식 선수를 고릅니다.':'정식 로스터에 등록합니다.')}; }
   if(p.faC)return null; if(!ysOk(p))why='연봉 1억 원 이하이고 FA·다년계약이 아닌 선수만 육성선수로 돌릴 수 있습니다.'; else if(ysN(G.user)>=YS_MAX)why=`육성선수는 ${YS_MAX}명까지입니다.`;
   return {a:'ysQuick',v:p.id,l:'육성선수로 전환',off:!!why,title:why||'정식 로스터 밖 육성선수로 돌립니다.'}; }
+/* 12-19 (cafe 1163, owner OK): 감독에게 건의 from the player screen. The GM only asks; the 1군 manager decides call-ups, send-downs and use (existing reqEntry and
+   감독실 기용 건의), the 2군 manager decides 2군 use (fmAsk). Only the asks that fit this player are listed; a blocked ask stays greyed with its reason. */
+function mgrAskItems(p){ if(!p||p.team!==G.user||G.unemp||p.prospect||p.joinY>G.year)return []; const m=G.mgr[G.user], id=p.id, L=[];
+  const nm=m?`${m.name} 감독`:'1군 감독';
+  if(entryOn()&&p.e1){ const st=m?entryBtnState(p,false):{on:false,why:'감독이 없습니다.'}; L.push({a:'askDown',v:id,l:'2군 말소 건의',s:st.on?`${nm}이 정합니다 · 거절되면 감독 관계 악화`:st.why,off:!st.on});
+    const no=G.useNo&&G.useNo[id], why=!m?'감독이 없습니다.':useUnavailable(p)||(no&&no.u>G.day&&no.mid===m.id?`최근 거절당했습니다(${dmd(no.u)}부터 다시 건의).`:'');
+    L.push({a:'askUse',v:id,l:'1군 기용 건의',s:why||`감독실에서 이야기합니다 · 지금 ${roleNowTxt(p)}`,off:!!why}); }
+  else { const st=!entryOn()?{on:false,why:'시즌 중에만 1군 엔트리를 바꿀 수 있습니다.'}:m?entryBtnState(p,true):{on:false,why:'감독이 없습니다.'}; let g=null; if(st.on)try{ g=futUpGap(p); }catch(e){}
+    L.push({a:'askUp',v:id,l:'1군 콜업 건의',s:st.on?`${nm}이 정합니다${g!=null?` · 2군 감독 의견: ${g>=-1?'1군 같은 자리와 견줘 손색없음':'1군 같은 자리보다 아직 처짐'}`:''}`:st.why,off:!st.on});
+    const why=fmAskWhy(p); let s=why; if(!why){ const c=coachesOf(G.user).fm, x=fmComp(p), role=x.k==='SP'?'선발':x.k==='RP'?'불펜':'라인업'; s=`${c.name} 2군 감독이 정합니다 · ${x.now?`지금 2군 ${role}에 듦`:x.c?`2군 ${role} 마지막 자리 ${x.c.name}보다 ${x.gap>2?'처짐':x.gap>=-2?'비슷함':'앞섬'}`:`2군 ${role}에 여유 있음`}`; }
+    L.push({a:'askFm',v:id,l:'2군에서 더 기용 건의',s,off:!!why}); }
+  return L; }
+function mgrAskMenu(p){ const L=mgrAskItems(p); return L.length?moreMenu(L.map(x=>({...x,title:x.off?x.s:''})),{label:'감독에게 건의',cls:'mgr-ask mm-fixed',ico:`감독에게 건의 ${MM_CHEV}`}):''; }
 /* On a compact full profile, the same jump already lives next to salary. */
-function quickActs(p,hasExtensionButton=false){
+/* cafe 1161: the full profile's compare buttons live in the PC card (pf-fm-pay), hidden at 1099px and below. Same three actions for this row:
+   in the ⋯ menu ('간단히') or as their own ⋯ menu at the end of the row ('모두 보이기'); .pf-cmp-x hides them where the PC card shows (CSS) */
+function pfCmpItems(p){ if(!p||p.lad)return []; const n=(UI.pcmp||[]).length, on=(UI.pcmp||[]).includes(p.id);
+  return [{a:'pcmpTg',v:p.id,l:on?'비교에서 빼기':'비교에 담기',on,cls:'pf-cmp-x'},p.team!==G.user&&!G.unemp&&!p.prospect?{a:'pcmpMine',v:p.id,l:'우리 팀과 비교',title:'우리 팀 같은 포지션 상위 2명과 나란히 봅니다',cls:'pf-cmp-x'}:null,n>=2?{a:'pcmpOpen',v:'',l:`비교 보기 (${n}명)`,cls:'pf-cmp-x'}:null].filter(Boolean); }
+function quickActs(p,hasExtensionButton=false,cmp=false){
   const d=G.draft;
-  if(p.prospect){ const b=[]; if(d&&!d.done&&!G.unemp&&d.picks[d.cur].tid===G.user)b.push(dPickBtn(p,'btn small primary')); b.push(`<button class="btn small" data-a="star" data-v="${p.id}">${(G.shortlist||[]).includes(p.id)?'★ 관심 해제':'☆ 관심'}</button>`); return `<div class="qacts">${b.join('')}</div>`; }
+  if(p.prospect){ const b=[]; if(d&&!d.done&&!G.unemp&&d.picks[d.cur].tid===G.user)b.push(dPickBtn(p,'btn small primary')); b.push(`<button class="btn small" data-a="star" data-v="${p.id}">${(G.shortlist||[]).includes(p.id)?'★ 관심 해제':'☆ 관심'}</button>`); const cm=cmp?pfCmpItems(p):[]; return `<div class="qacts">${b.join('')}${cm.length?moreMenu(cm,{label:'더보기',cls:'mm-fixed pf-cmp-x'}):''}</div>`; }
   let main=null; const M=[];
   if(p.team===G.user&&!G.unemp&&!(p.joinY>G.year)){ /* cafe 12-13: no pro-club authority while out of a job (HS director included) */
     const talk={a:'jump',v:'bond',l:'면담'}, ext=!hasExtensionButton&&canExtend(p)?{a:'jump',v:'ext',l:'연장 협상'}:null;
@@ -74,9 +91,10 @@ function quickActs(p,hasExtensionButton=false){
   } else if(p.team==null&&!p.foreign&&!p.fdPool&&!(p.joinY>G.year)){ /* 카페 부올 11-26: FA·무소속 국내 선수도 관심 선수로(계약하면 pwatchDaily가 소식함으로 알림) */
     const on=(G.pwatch||[]).includes(p.id); M.push({a:'pwatch',v:p.id,l:on?'관심 해제':'관심 선수',on});
   }
-  const all=actModeAll(); if(!all)M.push({a:'pEditOpen',v:p.id,l:'이름·얼굴 바꾸기'}); /* 간단히 모드 ⋯ 메뉴(모두 보이기는 이름 옆 '고치기') */ const talk=typeof plTalkMenu==='function'?plTalkMenu(p):''; /* 만나기: personal-life talk acts (cafe 디오 12-15), right after 면담 so phones see it without scrolling the row (owner 12-15) */
+  const all=actModeAll(); if(!all)M.push({a:'pEditOpen',v:p.id,l:'이름·얼굴 바꾸기'}); /* 간단히 모드 ⋯ 메뉴(모두 보이기는 이름 옆 '고치기') */ const talk=(typeof plTalkMenu==='function'?plTalkMenu(p):'')+mgrAskMenu(p); /* 만나기: personal-life talk acts (cafe 디오 12-15), right after 면담 so phones see it without scrolling the row (owner 12-15) */
   const mainTalk=!!main&&main.a==='jump'&&main.v==='bond';
-  const html=actionBar(main,M.filter(x=>x&&x!==main),{label:'더보기',all,cls:'mm-fixed',after:talk,afterIf:mainTalk?null:(x=>x.a==='jump'&&x.v==='bond')})||talk; /* 설정 › 선수 화면 버튼: 모두 보이기(기본)·간단히 */
+  const cm=cmp?pfCmpItems(p):[]; if(!all)M.push(...cm);
+  const html=(actionBar(main,M.filter(x=>x&&x!==main),{label:'더보기',all,cls:'mm-fixed',after:talk,afterIf:mainTalk?null:(x=>x.a==='jump'&&x.v==='bond')})||talk)+(all&&cm.length?moreMenu(cm,{label:'더보기',cls:'mm-fixed pf-cmp-x'}):''); /* 설정 › 선수 화면 버튼: 모두 보이기(기본)·간단히 */
   return html?`<div class="qacts${all?' qacts-all':''}">${html}</div>`:''; }
 
 /* ---------- 아마추어 기록: 학년별 ---------- */

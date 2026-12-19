@@ -34,7 +34,11 @@ function ovqRosterContractWhy(e){
 }
 /* A minor contract is approachable only during its persisted club-approved
    opportunity. Views and failed inquiries never roll or extend that window. */
-function ovqRosterWhy(e){const why=ovqRosterContractWhy(e);if(why)return why;if(e.fa||e.ct.y<=0)return '';if(ovrOpportunityActive(e))return '';return e.kop&&G.day>e.kop.end?'원 구단의 해외 이적 검토 기한이 지났습니다. 같은 선수를 계속 관찰하며 다음 기회를 기다리세요.':'지금은 원 구단의 해외 이적 검토 기간이 아닙니다. 구단은 승격 경쟁과 계약 상태를 매주 검토합니다.';}
+function ovqRosterWhy(e){const why=ovqRosterContractWhy(e);if(why)return why;if(e.fa||e.ct.y<=0)return '';if(ovrOpportunityActive(e))return '';return e.kop&&G.day>ovrWinEnd(e)?`원 구단의 해외 이적 검토 기한(${dmd(ovrWinEnd(e))})이 지났습니다. ${ovqNextTxt(e)}`:'지금은 원 구단의 해외 이적 검토 기간이 아닙니다. 구단은 승격 경쟁과 계약 상태를 매주 검토합니다.';}
+/* 12-19: when the club can next reconsider (kop.next), in words a player understands. Pure, no RNG. */
+function ovqNextTxt(e){const n=e?.kop?.next;if(n==null)return '같은 선수를 계속 관찰하며 다음 기회를 기다리세요.';const d=Math.max(n,G.day+1);
+  if(period()==='season'&&d>foreignDL())return '이번 시즌 등록 마감(8월 15일) 안에는 다시 검토하지 않습니다. 겨울 시장(12월 1일)부터 원 구단이 다시 검토할 수 있습니다.';
+  return `원 구단은 ${dmdA(d)}부터 다시 검토할 수 있습니다(승격 경쟁·계약 상태에 따라 매주 판단). 관찰을 이어 가면 소식을 받습니다.`;}
 /* A compact history limit must not erase the only real MLB-contract warning.
    Keep actual career evidence, never infer a missing guarantee/release date. */
 function ovqKeepMlbProof(e,kept){if(WORLD_BUILD||e.lg!=='AAA'||!e.ct?.mi||e.ct.y<=0||e.fa)return;const mlb=l=>(l.l||l.lvl)==='MLB';if(e.L.some(mlb)&&!kept.some(mlb))e.mlbPast=1;}
@@ -229,6 +233,7 @@ function ovsInquire(tid,id){ const t=ovqTarget(id), why=ovqWhy(tid,id); if(!t)re
   wire('외국인',`${tshort(tid)}, ${tag}${p.name}(${ovsLvlL(lv)}) 영입 문의 · 외국인 시장에 나와`,{tid,ref:p.id});
   try{ ovfPush({id:p.id,from:p.fkbo?p.fkbo.from:null},`${tag}${p.name}, ${ovsLvlL(lv)}에서 한국행 추진 · ${tshort(tid)} 영입 문의`,5); }catch(e){}
   if(ovwOn(t.id))ovwMarket(p);
+  if(t.k==='wps')ovrHoldFor(t.w,OVQ_HOLD,p.ovRecruit?.window); /* 12-19: an inquiry keeps the club's consent for talks (every club) */
   return {p,why:''};
   }catch(e){ undo(); return {why:'선수를 시장에 부르는 처리를 마치지 못했습니다. 기록은 바꾸지 않았습니다. 다시 문의해 주세요.'}; }
   finally{ G.nextId=n0; } }
