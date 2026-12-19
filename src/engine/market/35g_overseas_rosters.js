@@ -5,10 +5,10 @@ const OVR={v:2,nid0:3000001,keep:4};
 const OVR_SLOTS=[['C',2],['1B',2],['2B',2],['3B',1],['SS',2],['LF',1],['CF',2],['RF',1],['DH',1],['SP',5],['RP',9]];
 const ovrAll=()=>Array.isArray(G?.ovr?.L)?G.ovr.L:[];
 function ovrGet(id){
-  const S=G?.ovr;if(!S)return null;const L=ovrAll(),A=Array.isArray(S.A)?S.A:[],m=S._m;
-  if(m&&m.L===L&&m.n===L.length&&m.A===A&&m.a===A.length)return m.M.get(String(id))||null;
-  const M=new Map([...A,...L].map(e=>[String(e.i),e]));
-  Object.defineProperty(S,'_m',{value:{L,n:L.length,A,a:A.length,M},enumerable:false,configurable:true,writable:true});
+  const S=G?.ovr;if(!S)return null;const L=ovrAll(),A=Array.isArray(S.A)?S.A:[],AA=Array.isArray(S.AA)?S.AA:[],m=S._m; /* AA: US Double-A (35zm) */
+  if(m&&m.L===L&&m.n===L.length&&m.A===A&&m.a===A.length&&m.AA===AA&&m.aa===AA.length)return m.M.get(String(id))||null;
+  const M=new Map([...A,...AA,...L].map(e=>[String(e.i),e]));
+  Object.defineProperty(S,'_m',{value:{L,n:L.length,A,a:A.length,AA,aa:AA.length,M},enumerable:false,configurable:true,writable:true});
   return M.get(String(id))||null;
 }
 function ovrRoster(lg,c,y=G.year){
@@ -16,10 +16,10 @@ function ovrRoster(lg,c,y=G.year){
   return [...ovrAll(),...(Array.isArray(G?.ovr?.A)?G.ovr.A:[])].filter(e=>(e.L||[]).some(h=>h.y===y&&ovlKey(h.l||h.lvl)===lg&&h.c===c));
 }
 function ovrIds(){
-  return new Set([...Object.keys(G.players||{}),...(G.wps?.L||[]).map(e=>e.i),...(G.ovp?.L||[]).map(e=>e.i),...(G.abroad||[]).map(e=>e.id),...ovrAll().map(e=>e.i),...(G.ovr?.A||[]).map(e=>e.i)].map(String));
+  return new Set([...Object.keys(G.players||{}),...(G.wps?.L||[]).map(e=>e.i),...(G.ovp?.L||[]).map(e=>e.i),...(G.abroad||[]).map(e=>e.id),...ovrAll().map(e=>e.i),...(G.ovr?.A||[]).map(e=>e.i),...(G.ovr?.AA||[]).map(e=>e.i)].map(String));
 }
 function ovrNames(){
-  return new Set([...Object.values(G.players||{}).map(p=>p.name),...(G.wps?.L||[]).map(e=>e.n),...(G.ovp?.L||[]).map(e=>e.n),...(G.abroad||[]).map(e=>e.name),...ovrAll().map(e=>e.n),...(G.ovr?.A||[]).map(e=>e.n)]);
+  return new Set([...Object.values(G.players||{}).map(p=>p.name),...(G.wps?.L||[]).map(e=>e.n),...(G.ovp?.L||[]).map(e=>e.n),...(G.abroad||[]).map(e=>e.name),...ovrAll().map(e=>e.n),...(G.ovr?.A||[]).map(e=>e.n),...(G.ovr?.AA||[]).map(e=>e.n)]);
 }
 const ovrRole=e=>e.P?(e.ro==='SP'?'SP':'RP'):e.ps;
 /* Spotlight removal is not person removal in the complete league model. */

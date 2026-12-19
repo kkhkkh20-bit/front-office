@@ -207,7 +207,7 @@ function ngtLevyRow(X,cc){
 }
 /* 왼쪽 선수 보고서 */
 function ngtReport(N,D,F){ const p=G.players[N.id]; const T=N.T; const b=budget(); let rp=null; try{ rp=scoutReport(p); }catch(e){}
-  const ask=Math.round(termsEq(D,D)); let v=ask, XB=null; if(N.k==='ext'){ try{ const x=extParts(p,T.years||1); v=x.faP??x.expFA; if(x.ytf>0&&x.expFA<v*.9)XB={b:x.expFA,ytf:Math.min(x.ytf,T.years||1),y:T.years||1}; }catch(e){} } /* 12-05b playtest (ovr 63 shown 시장가 1.45억): 시장가 is the FA market price (same mktPrice as FA asks); the reserve-clause blend for pre-FA years is shown apart as the contract basis */ const lo=round5(v*.9), hi=round5(v*1.1); /* 카페 11-21: 다년계약의 '시장 가치'는 요구액(지금 연봉 하한)이 아니라 예상 FA 시장가 ±10% */
+  const ask=Math.round(termsEq(D,D)); let v=ask, XB=null; if(N.k==='ext'){ try{ const x=extParts(p,T.years||1); v=x.faP??x.expFA; if(x.ytf>0&&x.expFA<v*.9)XB={b:x.expFA,ytf:Math.min(x.ytf,T.years||1),y:T.years||1}; if(x.mLo!=null)XB=Object.assign(XB||{},{lo:x.mLo,hi:x.mHi,n:x.mN}); }catch(e){} } /* 12-05b playtest (ovr 63 shown 시장가 1.45억): 시장가 is the FA market price (same mktPrice as FA asks); the reserve-clause blend for pre-FA years is shown apart as the contract basis */ const lo=XB&&XB.lo!=null?XB.lo:round5(v*.9), hi=XB&&XB.hi!=null?XB.hi:round5(v*1.1); /* 12-19: extension = the agent's market range (extRange) */ /* 카페 11-21: 다년계약의 '시장 가치'는 요구액(지금 연봉 하한)이 아니라 예상 FA 시장가 ±10% */
   const stars=`<div class="ng-st"><span><i>현재</i>${rp?(()=>{ try{ return currentAbilityStars(rp); }catch(e){ return '-'; } })():'-'}</span><span><i>잠재</i>${potChipP(p)||'-'}</span></div>`;
   const tot=(T.bonus||0)+T.annual*(T.years||1); const capAvg=T.annual+Math.round((T.bonus||0)/(T.years||1));
   if(N.k==='sal'){ const sb=salBasis(p); const d=T.annual-p.sal; const cc=ngtCapC(N); return `<aside class="ng-rep"><div class="ng-sum">
@@ -219,7 +219,7 @@ function ngtReport(N,D,F){ const p=G.players[N.id]; const T=N.T; const b=budget(
   const [s0]=ngtSeasons(N); const PX=F?F.PX:N.k==='ret'&&!p.foreign?postCapOut(G.user,s0):null; const EX=!F&&N.k==='ext'&&!p.foreign?extCapPay(G.user,p.id,capAvg,s0,s0===sponSeason()?faOpenBids(G.user):[]):null; /* 12-17: the same projection as the extension approval (extCapCheck) */ const W=F?.counted??(EX?{tot:EX.tot,cap:capOf(s0),s:s0}:capPayWith(G.user,p.id,p.foreign?null:capAvg,s0)); const over=W.tot-W.cap;
   const cc=(F?F.W.tot>F.W.cap:over>0)?ngtCapC(N):null; const X=over>0?capTaxEst(over,G.user,s0):null;
   return `<aside class="ng-rep"><div class="ng-sum">
-    <div><i>시장 가치(운영팀 추정)</i><b class="num">연 ${money(lo)}~${money(hi)}</b><em>${N.k==='fa'?`${p.faGrade}등급 FA · 관심 구단 ${Object.keys(G.fa.ai[p.id]||{}).length}곳`:`예상 FA 시장가 기준${ask>hi?' · 요구는 지금 연봉 기준이라 더 높습니다':''}${XB?` · 이 계약 기준액 연 ${money(XB.b)}(${XB.ytf>=XB.y?'계약 기간 전체가 FA 전이라 보류권 연봉 기준':`FA 전 ${XB.ytf}시즌은 보류권 연봉 기준`})`:''}`}</em></div>
+    <div><i>${N.k==='ext'&&XB&&XB.lo!=null?`에이전트가 보는 시장 평가 ${hiI(EXT_RANGE_HELP)}`:'시장 가치(운영팀 추정)'}</i><b class="num">연 ${money(lo)}~${money(hi)}</b><em>${N.k==='fa'?`${p.faGrade}등급 FA · 관심 구단 ${Object.keys(G.fa.ai[p.id]||{}).length}곳`:`${XB&&XB.lo!=null?(XB.n>=2?`비슷한 값을 낼 구단 ${XB.n}곳`:'경쟁 구단 적음'):'예상 FA 시장가 기준'}${ask>hi?' · 요구는 지금 연봉 기준이라 더 높습니다':''}${XB&&XB.b!=null?` · 이 계약 기준액 연 ${money(XB.b)}(${XB.ytf>=XB.y?'계약 기간 전체가 FA 전이라 보류권 연봉 기준':`FA 전 ${XB.ytf}시즌은 보류권 연봉 기준`})`:''}`}</em></div>
     <div><i>지금 연봉 · 계약</i><b class="num">${money(p.faPrevSal&&N.k==='fa'?p.faPrevSal:p.sal)}</b><em>${N.k==='fa'?`원소속 ${esc(tshort(p.faFrom))}`:esc(ctText(p))}</em></div>${stars}
     <div><i>적용 시즌 · 보장 총액</i><b class="num">${ngtSeasons(N).join('~')} · ${money(tot)}</b><em>${T.opt?`옵션 포함 최대 ${money(tot+T.opt*(T.years||1))}`:'옵션 없음'}</em></div>
     ${ngtCashRow(T,s0,p.foreign?null:capAvg)}
@@ -248,9 +248,10 @@ function ngtPlayer(N,D){ const p=G.players[N.id]; if(!p)return ''; try{ initPers
     <dl class="ng-pl-d"><div><dt>현재 · 잠재</dt><dd>${rchipRep(rp)}</dd></div>${sty?`<div><dt>유형</dt><dd>${esc(sty)}</dd></div>`:''}<div><dt>원하는 조건</dt><dd>${esc(want)}</dd></div><div><dt>지금 계약</dt><dd>${money(p.sal)} · ${esc(ctText(p))}</dd></div></dl>
     <h4>성격 · 기분</h4><dl class="ng-pl-d">${r('pro','성실함')}${r('amb','야망')}${r('loy','충성')}${r('temp','기질')}<div><dt>지금 기분</dt><dd class="${mor>=55?'good':mor<40?'bad':''}">${ml}</dd></div></dl>
     ${inj?`<p class="small warn">최근 2시즌 부상 ${inj}번</p>`:''}<p class="small muted">성격은 스카우트·코치가 파악한 만큼만 보입니다. 충성이 높으면 우리 구단에 남는 쪽을, 야망이 높으면 돈과 우승을 더 봅니다.</p></section>`; }
+const EXT_RANGE_HELP='에이전트가 FA 시장에서 받을 수 있다고 보는 연봉 범위입니다. 하단은 시장이 차가울 때, 상단은 여러 구단이 경쟁 입찰할 때의 값입니다. 비슷한 값을 낼 구단이 많고 FA가 멀수록 범위가 넓어집니다. 시장 평가를 원하는 젊은 선수는 상단 쪽을, 보장을 원하는 베테랑은 하단 쪽이나 그 아래를 요구합니다.';
 function ngtExtBasis(p,years){
   const x=extParts(p,years), m=Math.round((x.mkt-1)*100);
-  const market=x.faP??x.expFA, fl=extFloor(p,years), d=ngtExtDem(p,years);
+  const market=x.faP??x.expFA, fl=extFloor(p,years), d=ngtExtDem(p,years), rg=x.mLo!=null?`시장 평가 연 <b>${money(x.mLo)}~${money(x.mHi)}</b>`:`예상 FA 시장가 연 <b>${money(market)}</b>`;
   // Service years affect the offer, not the player's estimated FA price.
   const base=x.ytf>0&&market!==x.expFA?` · 이 계약 기준액 연 <b>${money(x.expFA)}</b>`:'';
   let minimum='';
@@ -262,7 +263,7 @@ function ngtExtBasis(p,years){
     minimum=`<p class="small">${years}년 하한 연 <b>${money(fl)}</b> = 지금 연봉 ${money(p.sal)}${cut} · 요구액은 이 하한을 기준으로 합니다.</p>`;
   }
   return `<div class="ng-why"><span class="eyebrow">요구액 근거 · 전력분석팀</span>
-    <p class="small">${x.ytf?`FA까지 ${x.ytf}시즌`:'지금 FA 자격'} · FA 시장 분위기 <b>${faMktLabel(x.mkt)}</b>(${m>=0?'+':''}${m}%) · 예상 FA 시장가 연 <b>${money(market)}</b>${base}</p>
+    <p class="small">${x.ytf?`FA까지 ${x.ytf}시즌`:'지금 FA 자격'} · FA 시장 분위기 <b>${faMktLabel(x.mkt)}</b>(${m>=0?'+':''}${m}%) · ${rg}${base}</p>
     <p class="small muted keep">${x.why.map(esc).join(' · ')}</p>${minimum}</div>`;
 }
 function ngtSheet(){ const N=UI.ngt; const p=G.players[N.id]; if(!p)return ''; const D=ngtDemand(N); const T=N.T;

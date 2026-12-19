@@ -56,6 +56,14 @@ const OUT=process.env.LP1218_OUT||path.join(os.tmpdir(),'league-parity-1218');
    {const ok=pl.tip.includes('(국내 ')&&pl.tip.includes('외국인 등록 5명')&&pl.sw<=width+1&&(width<1100||pl.sh<=height+1);if(!ok)fails++;console.log((ok?'PASS ':'FAIL ')+width+' desk players tab rule help · '+pl.tip.slice(0,60)+'… · scroll '+pl.sw+'x'+pl.sh);}
    await page.evaluate(()=>{const h=[...document.querySelectorAll('.ovgm-detail .hi-i')].pop();h&&h.click();});
    await page.screenshot({path:path.join(OUT,'desk-players-'+width+'.png')});
+   /* 4b (12-19): the Double-A section under the Triple-A club page's roster tab, once the US season has started */
+   const aa=await page.evaluate(()=>{DEMO.on=false;withRng(121901,()=>{buildWorld({lite:true});claimTeam(6);});ovlInit();wpsMigrate();ovsWorldStart();G.tut={done:true,step:99};G.medSet=true;G.evs=[];G.stops=[];UI.title=false;UI.trimHidden=true;
+     G.gmP={name:'김해외',age:40,ay0:G.year};G.startY=G.year;G.day=ovgWin()[0]-1;ovgDaily();G.day=ovusStart(G.year)-1;ovgDaily();G.day=ovgmBounds('MLB')[0];ovgDaily();render(); /* a new G resets the page state on its first render */
+     UI.tab='club';UI.clubInspect=null;UI.clubExt='ovs:AAA:2';UI.clubExtTab='roster';render();
+     const s=document.querySelector('.ov-aa-roster');s&&s.scrollIntoView({block:'start'});
+     return {want:ovusAAClub(2).length,n:s?s.querySelectorAll('tbody tr').length:0,tip:s?.querySelector('.hi-i')?.getAttribute('data-tip')||'',sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,tw:s?s.querySelector('.tw').scrollWidth-s.querySelector('.tw').clientWidth:-1};});
+   {const ok=aa.n>=20&&aa.n===aa.want&&aa.tip.includes('더블A')&&aa.sw<=width+1&&(width<1100||aa.sh<=height+1);if(!ok)fails++;console.log((ok?'PASS ':'FAIL ')+width+' Triple-A page Double-A section · rows '+aa.n+' · scroll '+aa.sw+'x'+aa.sh+' · table overflow '+aa.tw+' · Double-A people '+aa.want);}
+   await page.screenshot({path:path.join(OUT,'aa-'+width+'.png')});
    if(errors.length){fails++;console.error('FAIL '+width+' page errors: '+errors.slice(0,3).join(' | '));}
    await ctx.close();
   }

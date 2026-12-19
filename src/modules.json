@@ -202,6 +202,7 @@
       "src/engine/market/35zj_ovs_legend.js",
       "src/engine/market/35zk_ovs_link.js",
       "src/engine/market/35zl_us_roster.js",
+      "src/engine/market/35zm_us_aa.js",
       "src/engine/staff/36_relations.js",
       "src/engine/finance/37_stadium.js",
       "src/engine/finance/37b_stadium_expand.js",

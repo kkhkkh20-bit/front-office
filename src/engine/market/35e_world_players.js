@@ -10,7 +10,7 @@ const WPS={v:1,nid0:2000001,keep:4,evMax:40,cap:7,
   n:{MLB:[4,6],AAA:[3,5],NPB:[4,5],CPBL:[3,5],LMB:[3,4]}, /* 구단당 주목 선수 수 */
   star:{MLB:.8,AAA:.45,NPB:.7,CPBL:.6,LMB:.55}}; /* 구단마다 간판 선수가 있을 확률 */
 const WPS_LGS=['MLB','AAA','NPB','CPBL','LMB'];
-const WPS_LV={MLB:'MLB',AAA:'트리플A',NPB:'NPB',CPBL:'CPBL',LMB:'멕시코리그'}; /* 기록 수준(해외 시즌 줄의 lvl과 같은 말) */
+const WPS_LV={MLB:'MLB',AAA:'트리플A',NPB:'NPB',CPBL:'CPBL',LMB:'멕시코리그',AA:'더블A'}; /* AA: US Double-A people (G.ovr.AA, 35zm), never a WPS_LGS league */ /* 기록 수준(해외 시즌 줄의 lvl과 같은 말) */
 /* 국적 분포(o: 출신 지역 열쇠, FN 이름표. mx는 중남미 이름에 멕시코 국적) */
 const WPS_NAT={MLB:{us:58,la:22,ve:8,jp:7,au:2,tw:3},AAA:{us:62,la:26,ve:10,au:2},NPB:{jp:88,us:8,la:4},CPBL:{tw:86,us:8,la:6},LMB:{mx:66,us:20,ve:9,la:5}};
 const WPS_REG={us:'us',la:'la',ve:'la',mx:'la',jp:'jp',tw:'tw',au:'au'}; /* 출신 → 해외 스카우트 지역(IREG) */
@@ -43,7 +43,7 @@ function wpsCt(e){ const o=wpsOvr(e), lg=e.lg;
   if(lg==='CPBL')return {y:ri(1,3),amt:Math.round(clamp((o-40)*5+N(0,6),6,90))};
   return {y:ri(1,2),amt:Math.round(clamp((o-40)*4+N(0,5),4,60))}; }
 /* 한 시즌 기록: 그 리그 수준(ovsAdj)·리그 환경 편차(lgEnv)·자리(주전/백업)·부상으로 못 뛴 몫(av) */
-const WPS_GF={MLB:1,AAA:.93,NPB:.88,CPBL:.75,LMB:.56}; /* 리그 경기 수 비(162·150·143·120·90경기) */
+const WPS_GF={MLB:1,AAA:.93,NPB:.88,CPBL:.75,LMB:.56,AA:.85}; /* 리그 경기 수 비(162·150·143·120·90경기) */
 function wpsLine(e,y,av){ const lv=WPS_LV[e.lg], A=ovsAdj(lv), env=N(0,lgEnv(lv)??2), fr=wpsFr(e); if(av<1){ fr.r={}; for(const k in e.r)fr.r[k]=clamp(e.r[k]-2.5,20,80); } /* 다친 시즌은 덜 뛰고 뛸 때도 몸이 무겁다 */ const sp=fr.isP&&isSPr(fr), dp=e.dp, full=dp!=null?dp===0:e.t==='s'||ovr(fr)>=wpsSt(e.lg)-wpsSd(e.lg)*.3; /* dp: 깊은 리그 보충 선수단의 자리(0 주전 · 1 백업·불펜 · 2 유망주, 35g ovrDepth). 주목 선수(G.wps)에는 없다 */
   const n0=fr.isP?(sp?(full?ri(470,600):dp===2?ri(60,180):dp===1?ri(180,330):ri(250,420)):(full?ri(165,215):dp===2?ri(40,100):dp===1?ri(90,150):ri(100,165))):(full?ri(500,660):dp===2?ri(60,200):dp===1?ri(150,330):ri(240,450)); const n=Math.max(0,Math.round(n0*av*WPS_GF[e.lg]));
   const h=fr.isP?simPit(fr,n,A[1]+env*1.6):simBat(fr,n,A[0]+env); h.lvl=lv; h.g=n?(fr.isP?Math.max(1,Math.round(n/(sp?17.5:3.2))):Math.max(1,Math.round(n/4.1))):0;

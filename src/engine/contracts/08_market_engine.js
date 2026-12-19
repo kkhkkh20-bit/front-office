@@ -48,7 +48,9 @@ function mktBid(t,p,fa,mood){ let w=Math.min(salCeil(),mktWTP(t,p,undefined,mood
    종합 55와 62의 요구액이 같았다(PR #261 검사 [커뮤니티 11-08]: main에서는 능력표 묶음이 가려 주던 문제). 값을 자르는 상한 때문이 아니다 */
 function mktSig(p){ return ovr(p)+'|'+p.age+'|'+p.pos+'|'+(p.role||'')+'|'+((p.hist&&p.hist.length)||0)+'|'+(p.team??'n')+'|'+(p.faFrom??''); }
 function mktPrice(p){ const k=mktKey(); if(_mkP.k!==k||_mkP.g!==G)_mkP={k,g:G,m:{}}; const s=mktSig(p), c=_mkP.m[p.id]; if(c&&c.s===s)return c.v; if(c&&p.team!=null&&_mkD.k===k&&_mkD.m)delete _mkD.m[p.team]; /* 그 선수 상태가 바뀌었으면 소속 구단 주전 구성(mktDepth)도 다시 본다 */
-  const fa=p.team==null&&p.faFrom!=null, v=mktClear(mktBids(p,fa),fa?mktSupply(p):1); _mkP.m[p.id]={s,v}; return v; }
+  const fa=p.team==null&&p.faFrom!=null, L=mktBids(p,fa), v=mktClear(L,fa?mktSupply(p):1); _mkP.m[p.id]={s,v,n:L.filter(x=>x>=v*.85).length}; return v; }
+/* 12-19: clubs bidding near the price (within 15% of it, own club included). More of them = more room for a bidding war above the price */
+function mktComp(p){ mktPrice(p); const c=_mkP.m[p.id]; return c&&c.n!=null?c.n:1; }
 /* Preview a return negotiation without opening (or tagging the cache of) a new FA market. */
 function mktPricePreview(p){
   const fa=p.team==null&&p.faFrom!=null;

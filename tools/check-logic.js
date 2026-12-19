@@ -353,7 +353,7 @@ T('[구단주 11-19 시장가] FA 요구액은 수요·공급 청산값(비슷�
   const r0=__rngCalls(); for(const q of L){ faAsk(q); mktPrice(q); } for(const q of domestic(G.user).slice(0,10)){ extDemand(q,4); } ok(__rngCalls()===r0,'시장가 계산이 본게임 난수를 씀 '+(__rngCalls()-r0)); });
 T('[구단주 11-19 시장가] 초특급 비FA 다년계약 요구는 시장 분위기를 두 번 곱하지 않고 FA 시장가의 110%·리그 상한 25%를 넘지 않는다(상한 330억 과열 시장에서 연 120억을 부르던 문제)',()=>{ fresh(); const s=sponSeason(); G.capY=G.capY||{}; G.capY[s]=33000; G.capY[G.year]=33000; G.faMkt=G.faMkt||{}; G.faMkt[G.year]=1.18;
   const p=domestic(G.user).filter(q=>!q.foreign).sort((a,b)=>ovr(b)-ovr(a))[0]; p.age=29; p.svc=faSvc(p)-1; p.pot=Math.max(p.pot||0,ovr(p)); for(const k in p.r)p.r[k]=Math.max(p.r[k],92); ok(ovr(p)>=65,'준비 실패: 초특급 아님 '+ovr(p));
-  const x=extParts(p,4); ok(x.elite&&x.disc===1.04,'초특급 웃돈에 분위기를 또 더함 '+x.disc); const d=extDemand(p,4), fa=faAsk(p).annual; ok(d<=Math.round(Math.max(MIN_SAL,fa)*1.1)+5,'초특급 요구가 FA 시장가의 110%를 넘음 '+d+' / '+fa); ok(extDemandAll(p,4,G.user)<=Math.max(extFloor(p),salCeil()),'에이전트 웃돈까지 넣은 요구가 리그 상한 25% 초과');
+  const x=extParts(p,4); const d=extDemand(p,4), fa=faAsk(p).annual; /* old->new 12-19 risk preference: the extension ask is a point inside the agent's market range (no separate elite premium x1.04); the cap is the range top instead of 110% of the FA ask. The mood is still applied once: the ask target never passes the range top */ ok(x.mHi>0&&x.tgt<=x.hiB+5&&x.lim<=Math.max(x.mHi,Math.round(Math.max(MIN_SAL,fa)*1.1))+5,'초특급 요구 목표가 시장 평가 상단을 넘음 '+[x.tgt,x.hiB,x.lim,x.mHi].join('/')); ok(d<=Math.max(x.mHi,Math.round(Math.max(MIN_SAL,fa)*1.1))+5,'초특급 요구가 시장 평가 상단을 넘음 '+d+' / '+fa+' / '+x.mHi); ok(extDemandAll(p,4,G.user)<=Math.max(extFloor(p),salCeil()),'에이전트 웃돈까지 넣은 요구가 리그 상한 25% 초과');
   ok(d<=salCeil()&&d/33000<=.25,'요구가 상한의 25% 초과 '+d); const off=round5(p.sal*.9); ok(salAsk(p,off)<=Math.max(off,faAsk(p).annual),'연봉 협상 요구가 시장가를 넘음'); });
 T('[구단주 11-19 FA 신청 미루기] 본인 성적이 떨어진 해에만 가끔 미룬다(젊을수록 더, 35세부터는 안 미룸). 보통 성적이면 시장 분위기·자리 경쟁과 상관없이 그대로 신청, 난수는 그대로',()=>{ fresh(); const all=Object.values(G.players).filter(p=>p.team!=null&&!(p.joinY>G.year)&&!p.foreign); const r0=__rngCalls(); const had=!!(G.faMkt&&G.faMkt[G.year]!=null); const ctx=faDeclPrep(all); ok(__rngCalls()===r0,'신청 판단 준비가 본게임 난수를 씀'); ok(!!(G.faMkt&&G.faMkt[G.year]!=null)===had,'올해 분위기를 미리 정해 버림');
   const ids=Object.keys(ctx.m).map(Number); ok(ids.length>=5,'준비 실패: 자격 후보 부족 '+ids.length); const p=G.players[ids[0]];
@@ -9849,7 +9849,7 @@ T('[계약 1단계] 화면에 보인 역제안은 그대로 다시 내면 받아
     const T=CT1_T(p,k); const r=faNegotiate(p.id,{terms:T,lock}); if(r.st!=='counter'){ ok(r.st==='wait'||r.st==='no','예상 밖 결과 '+r.st+' '+r.msg); continue; }
     const c=negOf(p.id).counter; for(const f of lock)ok(c.terms[f]===T[f],'잠근 '+f+'가 바뀜'); const r2=faNegotiate(p.id,{terms:{...c.terms}}); ok(r2.st==='wait'||p.team===G.user,'보여 준 역제안을 그대로 냈는데 받지 않음('+st+'): '+r2.st+' '+r2.msg); }
   ok(n>=5,'준비 실패');
-  const e=domestic(G.user).filter(q=>canExtend(q)&&hasAgent(q)&&!agExtTestMarket(q)&&extDemandAll(q,Math.max(3,extMinY(q)))>=300).sort((a,b)=>a.sal-b.sal); let done=0;
+  const e=domestic(G.user).filter(q=>canExtend(q)&&hasAgent(q)&&!agExtTestMarket(q)&&extDemandAll(q,Math.max(3,extMinY(q)))>=300&&extFloor(q,Math.max(3,extMinY(q)))<=extDemandAll(q,Math.max(3,extMinY(q)))*.9).sort((a,b)=>a.sal-b.sal); /* old->new 12-19: a security-seeker's ask can sit on his salary floor, where 94% is a floor cut and not a counter; this checks counters, so it takes players whose floor is below 90% of the ask */ let done=0;
   for(const p of e.slice(0,6)){ const y=Math.max(3,extMinY(p)); const d=(c=>c?round5(extDemandAll(p,y)*(1+c)):extDemandAll(p,y))(postCost(p,y,0).c); /* old→new: 12-17 (61p) the shown demand adds the posting-clause premium for overseas-minded players, as offerExtension0 does */ const D=termsDemand(p,'ext',{annual:d,years:y}); const T={...D,role:null}; delete T.ov; T.annual=round5(Math.max(MIN_SAL,(d*.94)/termsMul(T,D)-(T.bonus||0)*CT_BON/y));
     const r=offerExtension(p.id,0,y,false,T,['bonus']); if(r.st==='owner'||r.ok)continue; ok(r.st==='counter','다년계약 준비 실패: '+r.st+' '+r.msg); const c=p.extCounter; ok(c.terms.bonus===T.bonus,'잠근 계약금이 바뀜');
     const r2=offerExtension(p.id,0,y,false,{...c.terms}); ok(r2.ok,'다년계약 역제안을 그대로 냈는데 받지 않음: '+r2.st+' '+r2.msg); done++; }
@@ -9994,9 +9994,9 @@ T('[계약 2단계] AI 비FA 다년계약(연장): 사용자와 같은 판정(ex
     const map={counter:'counter',no:'no',ok:'ok',market:'market',min:'no',cut:'no'}; ok(r.st===map[J.st]||(J.st==='ok'&&r.ok),'사용자 판정과 공통 판정이 다름 k='+k+': '+r.st+'/'+J.st); if(r.ok)break; }
   const t=G.teams.find(x=>x.id!==G.user); const C=domestic(t.id).filter(x=>!x.foreign&&!x.ys&&!x.faC&&!x.ext&&!x.extNext&&x.age<=33); ok(C.length,'준비 실패');
   let tried=0; for(const q of C.slice(0,10)){ const yy=Math.max(3,extMinY(q)); const r=aiExtNeg(q,t,yy,99999); if(!r)continue; tried++; const dd=extDemandAll(q,yy,t.id); ok(r.ctr?r.a>=dd&&hasAgent(q):extJudge(q,r.a,yy,t.id,false).st==='ok','AI가 공통 판정을 통과하지 않은 금액으로 계약: '+r.a+'/'+dd);
-    ok(r.a<=round5(extDemand(q,yy)*(hasAgent(q)?agExtMul(q,t.id):1)*1.05*1.03)+5,'AI가 낼 수 있는 한도를 넘김'); }
+    ok(r.a<=round5(aiExtPay(q,t,yy)*(1+postCost(q,yy,aiPostClauseN(q,t,yy)).c)*aiExtStarMul(t,q))+5,'AI가 낼 수 있는 한도를 넘김'); } /* old->new 12-19: the club's ceiling is aiExtPay (young core up to the top of the market range, 31+ at most the middle) instead of the ask x 1.05 x 1.03 */
   ok(tried>0,'준비 실패: AI 연장 합의 없음');
-  const m=C.find(x=>hasAgent(x)); ok(m,'준비 실패: 에이전트 있는 AI 선수 없음'); const ag=agentOf(m); ag.mem={}; ag.rels={}; m.svc=faSvc(m)-1; m.r&&Object.keys(m.r).forEach(k=>m.r[k]=Math.max(m.r[k],70)); ag.style='auction'; const yy=Math.max(3,extMinY(m));
+  const m=C.find(x=>hasAgent(x)); ok(m,'준비 실패: 에이전트 있는 AI 선수 없음'); const ag=agentOf(m); ag.mem={}; ag.rels={}; m.svc=faSvc(m)-1; m.r&&Object.keys(m.r).forEach(k=>m.r[k]=Math.max(m.r[k],70)); ag.style='auction'; m.age=27; m.inj=0; initPers(m); m.pers.amb=14; m.pers.loy=8; /* old->new 12-19: only a young market-seeker tests the market (risk preference); an older player wants the guarantee */ const yy=Math.max(3,extMinY(m));
   ok(agExtTestMarket(m,t.id),'준비 실패: 시장 평가 대상 아님'); const room=Math.max(0,round5(extDemandAll(m,yy,t.id)*.9)-m.sal); const r=aiExtNeg(m,t,yy,room); ok(r===null,'한도가 모자란데 시장 평가 대어를 묶음'); ok(ag.mem[t.id]&&ag.mem[t.id][1]==='fold','접은 협상을 기억하지 않음'); });
 T('[제보 11-17 다년 감액] 4억 비FA 선수에게 3,500만 원 다년계약은 거절하고, 한도 안 제안은 평소대로 판단하며, 연봉 협상·AI 구단과 같은 하한을 쓴다',()=>{ fresh(); const p=domestic(G.user).find(x=>canExtend(x)&&!x.faC&&!x.ext&&!x.foreign); ok(p,'준비 실패');
   p.sal=400; ok(!salReset(p),'준비 실패: 계약 끝난 선수'); ok(salCutFloor(p)===240&&salCutFloor(p,true)===240,'감액 한도가 40%(다년도 같음)가 아님: '+salCutFloor(p)+'/'+salCutFloor(p,true));
@@ -10009,7 +10009,7 @@ T('[제보 11-17 다년 감액] 4억 비FA 선수에게 3,500만 원 다년계�
   const fit=extCutFit({years:3,bonus:0,annual:100,opt:500},240,3,[]); ok(fit.annual>=240,'역제안이 감액 한도를 지키지 않음'); ok(extCutFit({years:3,bonus:0,annual:100},240,3,['annual','bonus'])===null,'다 잠갔는데 한도 아래 역제안을 만듦'); });
 T('[제보 11-17 다년 감액] 같은 총액이면 짧고 높은 연봉을 더 잘 받아들인다(젊은 선수) · 보장 할인(구단주 11-21)이 근거에 나오고, 30대 중반·부상·하락세는 더 깎는다',()=>{ fresh(); const p=domestic(G.user).find(x=>canExtend(x)&&x.age<=27&&!x.faC); ok(p,'준비 실패');
   const tot=round5(extDemandAll(p,4)*4); const r=y=>(tot/y)/extDemandAll(p,y); ok(r(3)>r(5),'젊은 선수가 같은 총액에서 긴 계약을 더 좋게 봄: 3년 '+r(3).toFixed(3)+' / 5년 '+r(5).toFixed(3));
-  const x=extParts(p,4); ok(!x.why.some(w=>w.includes('깎아 줌'))&&x.why[0].includes('4년 보장이면')&&x.why[0].includes('2.7%'),'보장 할인 근거가 없음: '+x.why.join('·')); /* 구단주 11-21: 젊은 선수도 보장 1년마다 2.7% 할인(예전 11-17: 할인 없음 '깎아 주지 않습니다') */
+  const x=extParts(p,4); ok(!x.why.some(w=>w.includes('깎아 줌'))&&x.why[0].startsWith('4년')&&(x.yadj<.995?x.why[0].includes('덜 받아도'):x.yadj>1.005?x.why[0].includes('더 원합니다'):x.why[0].includes('조정 없음'))&&!x.why[0].includes(' 0% '),'보장 기간 근거가 실제 조정과 다름: '+x.yadj+' '+x.why.join('·')); /* old->new 12-19: a young player's guarantee adjustment follows his risk preference (market-seekers want more per year for a long deal), and the reason states that adjustment; before: 구단주 11-21 young 2.7% per year */
   const o=domestic(G.user).find(x=>canExtend(x)&&x.age>=30&&!x.faC); if(o){ const a0=o.age, i0=o.inj; o.age=35; o.inj=.3; const xs=extParts(o,3); ok(xs.why.some(w=>w.includes('30대 중반'))&&xs.why.some(w=>w.includes('부상')),'30대 중반·부상 이력 예외가 없음'); ok(extDemandAll(o,3)>=salCutFloor(o,true),'예외도 감액 한도 아래로 내려감'); o.age=a0; o.inj=i0; } });
 T('[다년 실제화] 비FA 다년 계약금 없음·연 연봉 하락 다년 거절·기간 늘면 요구 총액 증가·AI 제안 규칙 동일',()=>{ fresh(); const p=domestic(G.user).find(x=>canExtend(x)&&!x.faC&&!x.ext&&x.age<=30&&x.sal>=100); ok(p,'준비 실패');
   ok(termsDemand(p,'ext',{annual:500,years:4}).bonus===0,'비FA 다년 요구에 계약금이 있음'); ok(extFloor(p)===p.sal,'젊은 선수 다년 하한이 지금 연봉이 아님: '+extFloor(p));
@@ -12211,7 +12211,7 @@ T('[카페 11-21 은퇴 권유] 36세 이상 우리 선수만 은퇴를 권할 �
   }finally{ retSugP=P0; }
   G.rolled=G.year-1; G.day=KD(11,1); const id=a.id; offseason(); ok(!G.players[id]||G.players[id].team==null,'은퇴 예고 선수가 시즌 뒤 은퇴하지 않음'); });
 T('[카페 11-21 비FA 다년 연봉] 25.35억 선수: 모든 나이가 보장 기간이 길수록 낮게 받고(4년 8~10%·6년 13~15%·10년 22~25%, 30대·부상·성격은 더), 최대 10년·할인 28% 상한, 너무 낮으면 거절, 난수 없이 AI와 같은 하한',()=>{ fresh();
-  const p=domestic(G.user).filter(x=>canExtend(x)&&!x.faC&&!x.ext&&!x.isP).sort((a,b)=>ovr(b)-ovr(a))[0]; ok(p,'준비 실패');
+  const p=domestic(G.user).filter(x=>canExtend(x)&&!x.faC&&!x.ext&&!x.isP).sort((a,b)=>ovr(b)-ovr(a))[0]; ok(p,'준비 실패'); const o0=ovr(p); setOvr(p,70); /* old->new 12-19: the non-FA floor is capped at the agent's market-range top; at 70 OVR that top (36억) sits above 25.35억, so the guarantee-discount ladder below is the same rule as before */
   const set=(q,age,sal)=>{ q.age=age; q.sal=sal; q.svc=faSvc(q)-1; q.agId=null; q.inj=.05; q.hist=[]; q.mor=60; initPers(q); q.pers.loy=10; q.pers.amb=12; delete q.extNg; delete q.extCounter; delete q.extLast; };
   set(p,34,2535); ok(canExtend(p)&&!salReset(p),'준비 실패: 다년 대상 아님');
   const w34=extWill(p,4).w; /* old->new: the 34-year-old floor follows the reserve-clause cut limit instead of anchoring the old contract at 25.35억. */
@@ -12225,6 +12225,7 @@ T('[카페 11-21 비FA 다년 연봉] 25.35억 선수: 모든 나이가 보장 �
   ok(g4>=round5(2535*.9)&&g4<=round5(2535*.92),'25세 4년 할인이 8~10% 밖: '+g4); ok(g6>=round5(2535*.85)&&g6<=round5(2535*.87),'25세 6년 할인이 13~15% 밖: '+g6); ok(g10>=round5(2535*.75)&&g10<=round5(2535*.78),'25세 10년 할인이 22~25% 밖: '+g10); ok(g4>f4&&g10>f10,'젊은 선수가 33세보다 더 깎아 줌: '+g4+'/'+f4);
   y.age=31; const f31=extFloor(y,4); ok(f31<g4&&f31===f4&&extWill(y,4).w<w34,'31~33세 할인이 25세·34세 사이가 아님: '+[g4,f31,f4].join('/'));
   const z=JSON.parse(JSON.stringify(p)); z.inj=.3; ok(extFloor(z,4)<f4,'부상 이력이 있어도 더 깎지 않음: '+extFloor(z,4)+'/'+f4); z.inj=.05; z.pers.loy=18; ok(extFloor(z,4)<f4,'구단 애착이 커도 더 깎지 않음');
+  { const cp=JSON.parse(JSON.stringify(p)); setOvr(cp,o0); const ch=extParts(cp,1).mHi; ok(ch<2535&&extFloor(cp,1)===ch&&extFloor(cp,4)<=ch,'12-19: 시장 평가 상단보다 높은 연봉 바닥: '+[ch,extFloor(cp,1),extFloor(cp,4)].join('/')); }
   WORLD_BUILD++; try{ ok(extFloor(p,4)===2535,'새 게임 세계 만들기 중에도 할인(새 게임 세계가 main과 달라짐)'); } finally{ WORLD_BUILD--; }
   const far=offerExtension(p.id,1500,4); ok(!far.ok&&far.cut,'너무 낮은 다년(연 15억)을 받음: '+far.st+' '+far.msg);
   delete p.extNg; const two=offerExtension(p.id,2385,2); ok(!two.ok&&two.cut&&two.msg.includes('2년'),'2년이면 23.85억은 할인 범위 밖인데 다르게 판단: '+two.st+' '+two.msg);
@@ -13102,10 +13103,10 @@ T('[카페 11-25 비FA 다년 유망주] 잠재력 큰 유망주는 10년을 최
   set(p,21,ovr(p)+4,2,MIN_SAL); ok(extDemandAll(p,10)<=MIN_SAL*1.5&&extDemandAll(p,10)*4<=d10,'잠재력 낮은 유망주의 10년 요구가 비싸짐: '+extDemandAll(p,10)+'/'+d10);
   set(p,19,ovr(p)+35,1,MIN_SAL); WORLD_BUILD++; try{ ok(extParts(p,10).fut===0,'새 게임 세계 만들기 중에도 성장 몫(새 게임 세계가 main과 달라짐)'); } finally{ WORLD_BUILD--; }
   const s=domestic(G.user).filter(o=>canExtend(o)&&o!==p&&!o.faC&&!o.ext&&!o.isP).sort((a,b)=>ovr(b)-ovr(a))[0]; ok(s,'준비 실패: 스타');
-  const starSalary=3000; set(s,25,ovr(s),faSvc(s)-1,starSalary); /* The established star already earns a market-level salary. */
+  const starSalary=3000; set(s,25,ovr(s),faSvc(s)-1,starSalary); /* The established star already earns a market-level salary. */ s.pers.loy=18; /* old->new 12-19: a near-FA 25-year-old may now hold out for the market whatever the money; a very loyal star is the owner's exception, so the guarantee discount below is still what decides */
   ok(extPotSelf(s)===s.pot&&extParts(s,10).fut===0&&extFloor(s,10)===round5(starSalary*(1-extWill(s,10).w)),'자리 잡은 스타(잠재력=능력)의 10년 보장 할인이 바뀜'); ok(__rngState()===r0,'다년 요구 계산이 난수를 씀');
   delete p.extNg; const ok10=offerExtension(p.id,d10,10); ok(ok10.ok,'성장 몫까지 맞춘 유망주 10년을 거절: '+ok10.st+' '+ok10.msg);
-  const c=relCost(p); ok(c.tot>=Math.round(d10*9*REL_FUT),'유망주 장기계약을 방출해도 남은 보장액이 남지 않음: '+c.tot+'/'+d10); delete s.extNg; const sn=postClauseNs(s,10), sf=extFloor(s,10); /* 12-17: a posting-eligible star prices the posting winters a 10-year deal blocks (61p); the clause from the first one isolates the guarantee discount checked here */ const rs=offerExtension(s.id,sf,10,false,sn.length?{years:10,annual:sf,bonus:0,opt:0,role:null,ntc:false,pm:{po:sn[0]}}:null); ok(rs.ok,'스타의 10년 보장 할인 하한 제안을 거절(구단주 11-21): '+rs.st+' '+rs.msg); });
+  const c=relCost(p); ok(c.tot>=Math.round(d10*9*REL_FUT),'유망주 장기계약을 방출해도 남은 보장액이 남지 않음: '+c.tot+'/'+d10); delete s.extNg; const sn=postClauseNs(s,10), sf=extFloor(s,10); /* 12-17: a posting-eligible star prices the posting winters a 10-year deal blocks (61p); the clause from the first one isolates the guarantee discount checked here */ const sd=Math.max(sf,extJudge(s,sf,10,G.user,false,undefined,sn.length?sn[0]:0).d); /* old->new 12-19: a 25-year-old star asks near the top of his market range; the guarantee discount still sets the floor checked above, so the offer is his ask, never below that floor */ ok(sd>=sf&&sd<=Math.max(sf,round5(extParts(s,10).mHi*1.3)),'스타 요구가 하한 아래거나 시장 평가 상단을 크게 넘음: '+sd+'/'+sf); const rs=offerExtension(s.id,sd,10,false,sn.length?{years:10,annual:sd,bonus:0,opt:0,role:null,ntc:false,pm:{po:sn[0]}}:null); ok(rs.ok,'스타의 10년 보장 할인 하한 이상 요구 제안을 거절(구단주 11-21): '+rs.st+' '+rs.msg); });
 T('[검토 11-24 선수단 기금] 기금 쓰임새를 정하기 전에 단장이 다른 구단으로 옮기면 옛 구단(AI)이 같은 규칙으로 정해 닫고, 오래 안 닫힌 기금도 시즌 결산에서 닫는다(난수 없음)',()=>{ fresh(); const U=G.user, y=G.year, op=G.teams.find(t=>t.id!==U).id; G.deleg={};
   G.fineF={}; G.fineF[U]={y,fund:600,n:4,tot:{late:4},byM:{},log:[]}; const e=evNew('fineFund','기금','x',FINE_USE.map(([l,fx])=>({l,fx})),{data:{tid:U,y,fund:600,n:4},def:0,exp:7}); ok(!e.done,'준비 실패: 결정이 바로 끝남');
   ok(__src1122('src/engine/career/27_other_gms.js').includes("e.k==='fineFund'")&&__src1122('src/engine/career/27_other_gms.js').includes('fineFundAway('),'이직 처리에서 기금 결정을 넘기지 않음');
@@ -19147,7 +19148,8 @@ T('[12-08i 노장 연봉] 시장 지불 의사 38억에도 하락세 노장의 �
     ok(faFinalSnapshot(q,{round:1},G.day).bids.length===0,'최종 입찰에 평가액 초과 AI 입찰이 남음');
     const small={...p,id:3,age:34,sal:90,svc:3,faC:false,r:ratings(35),pot:35,hist:[]};
     G.players[small.id]=small; mktPrice=()=>30;
-    ok(extDemandAll(small,8,0)===65,'34세 저연봉 장기계약의 기존 하한을 인상하지 않음');
+    { const c=extParts(small,8).mHi, fl=Math.min(65,Math.max(Math.max(MIN_SAL,minSalOf(ctSeason())),c)), d=extDemandAll(small,8,0); /* old->new 12-19: the non-FA floor (65) is capped at the agent's market-range top, so a 34-year-old paid above his market (0.3억) no longer asks 65; it is still never raised above 65 */
+    ok(extFloor(small,8)===fl&&d>=fl&&d<=65,'34세 저연봉 장기계약의 기존 하한을 인상하지 않음 '+[extFloor(small,8),fl,c,d].join('/')); }
   }finally{ G=world; mktPrice=market; }
 });
 T('[12-07 지명권 트레이드] 구단당 최대 3장과 후순위 지명권 가치',()=>{ fresh(); const t=G.teams.find(t=>t.id!==G.user), p=domestic(G.user).filter(p=>!p.ys).sort((a,b)=>ovr(a)-ovr(b))[0]; const picks=pkHeld(t.id).filter(k=>pkParse(k).rd>=2&&pkParse(k).o===t.id); ok(picks.length===10,'2~11라운드'); ok(!evalTrade(t.id,[p.id],[],0,{get:picks}).ok,'묶음 거절'); ok(!!pkCheck(t.id,[p.id],[],{get:picks}),'공통 제한'); ok(picks.every((k,i)=>pkVal(t,k)>0&&(i===0||pkVal(t,picks[i-1])>pkVal(t,k))),'라운드별 가치'); const fair=domestic(G.user).filter(p=>!p.ys&&!p.foreign).some(p=>evalTrade(t.id,[p.id],[],0,{get:[picks[0]]}).ok); ok(fair,'공정한 단일 지명권 거래'); });
@@ -24773,7 +24775,8 @@ T('[ovs-league1-1212 해외 리그] 5개 리그 경기 합과 타자·투수 기
   ovsPlateFixture();const state=__rngState(), calls=__rngCalls(), [a,b]=[ovusStart(G.year),ovgmBounds('NPB')[1]], old=JSON.stringify(G.ovr.L[0].L);
   for(let day=a-1;day<=b;day++){G.day=day;ovgDaily();}
   /* old→new (12-19 미국 현역 명단): big leaguers now move between MLB and Triple-A during the season (35zl); a finished stint is kept in e.L, so count it with the current one. */
-  const all=[...G.ovr.L,...G.wps.L].flatMap(p=>[p.cu,...(p.L||[]).filter(l=>l.y===G.year&&l.sim&&l.stint!=null&&l.stint!==p.cu?.stint)]).concat(G.abroad.map(p=>p.plate),G.ovp.L.map(p=>p.plate),(G.fmarket||[]).map(id=>G.players[id]?.ovPlateLive)).filter(p=>p?.sim);
+  /* old→new (12-19 미국 더블A): a Triple-A player sent down to Double-A keeps his finished Triple-A stint in e.L while he lives in G.ovr.AA, so count those people too. */
+  const all=[...G.ovr.L,...G.wps.L,...(G.ovr.AA||[])].flatMap(p=>[p.cu,...(p.L||[]).filter(l=>l.y===G.year&&l.sim&&l.stint!=null&&l.stint!==p.cu?.stint)]).concat(G.abroad.map(p=>p.plate),G.ovp.L.map(p=>p.plate),(G.fmarket||[]).map(id=>G.players[id]?.ovPlateLive)).filter(p=>p?.sim);
   for(const lg of OVL_LGS){
     const gm=G.ovl[lg].cur.gm;
     /* old→new: include draws, pitcher batting lines and unearned automatic runners. */
@@ -26773,7 +26776,7 @@ T('[delegate-fa-1213] 주축의 실제 AI 다년 협상을 운영팀이 실행�
   const p=domestic(t.id).find(q=>!q.ys&&!q.isP&&!q.prospect);
   p.age=26; p.svc=faSvc(p); p.sal=300; p.faC=false; p.ext=false; p.mor=80; delete p.extNext;
   for(const k of ['con','pow','eye','spd','def','vit'])p.r[k]=58;
-  p.pot=ovr(p); t.plan={k:'win',y:G.year};
+  p.pot=ovr(p); t.plan={k:'win',y:G.year}; initPers(p); p.pers.loy=18; p.pers.amb=10; /* old->new 12-19: a 26-year-old a winter from FA may hold out for the market whatever the money (owner rule, same for delegated talks); a very loyal core player is the exception, so the real AI negotiation still runs */
   for(const q of domestic(t.id))if(q!==p)q.sal=MIN_SAL;
   const n=__rngCalls(), r=__rngState();
   ok(delegatedExtensions([p],new Set([p.id])).size===0&&!p.extNext,'직접 협상 덮어씀');
@@ -49872,6 +49875,76 @@ T('[12-18 public club finance snapshots] 옛 관중 자료에 누계가 없으�
 T('[12-18 public club finance snapshots] 구단 요약은 없는 결산 수입을 0원으로 표시하지 않지만 실제 0원은 유지한다',()=>{const src=__fnSrc1122('src/ui/finance/35_club.js','clubProfileOverview'),T={city:'도시',owner:'plain'},S={day:50,user:2,sea:{att:{1:{n:2}}},clubT:{}};let fins=[];const f=eval('const G=S,team=()=>T,ownershipView=()=>null,clubProfileFact=(l,v)=>l+":"+(v??"기록 없음")+":",clubProfileFinances=()=>fins,capInfo=()=>({pay:0,cap:0}),csec=(l,v)=>l+v,esc=String,clubFameH=()=>"",clubPrestige=()=>0,modeLabel=()=>"",OWNER={},money=v=>String(v)+"원",sum=L=>L.reduce((n,v)=>n+v,0),clubProfileFinanceHistory=()=>"",emptyState=String,FACKA=[],FACI={},BUS=[],ownershipCard=()=>"",clubLoreView=()=>"",uniRow=()=>"",STAD_NM={},STAD_BUILT={},STAD_CAP={1:1000},STAD_ITEMS=[],PRICE=[],stadPower=v=>v??2,stadXpSeats=(s,d)=>d>=80?100:d>=40?-100:0;'+src+';clubProfileOverview');fins=[{y:2026,fin:{exp:[]}}];const h=f(1,false);ok(h.includes('결산 수입:기록 없음')&&h.includes('결산 지출:0원'),'보관되지 않은 결산 수입을 실제 0원과 같이 표시');});
 T('[12-18 public club finance snapshots] 연도별 결산 표에서도 미보관 수입과 계정이 있는 실제 0원을 구분한다',()=>{const src=__fnSrc1122('src/ui/finance/35_club.js','clubProfileFinanceHistory'),S={};const f=eval('const G=S,esc=String,money=v=>String(v)+"원",sum=L=>L.reduce((n,v)=>n+v,0);'+src+';clubProfileFinanceHistory');const h=f([{y:2026,d:null,fin:{exp:[],net:5,cash:10}}],1);ok(h.includes('<td>기록 없음</td><td>0원</td><td>5원</td>'),'연도별 표가 수입 미보관을 지출 0원과 같은 숫자로 표시');});
 T('[12-18 public club finance snapshots] 같은 해 마지막 장부가 더 완전하면 빠진 항목만 읽고 연도나 실제 보관값을 중복시키지 않는다',()=>{const src=__fnSrc1122('src/ui/finance/35_club.js','clubProfileFinances'),S={history:[{y:2026,fins:{1:{exp:[],net:0}}}],last:{y:2026,d:25,fins:{1:{inc:[],cash:25}}}};const f=eval('const G=S;'+src+';clubProfileFinances');const before=JSON.stringify(S),R=f(1);ok(R.length===1&&R[0].d===25&&R[0].fin.inc?.length===0&&R[0].fin.cash===25&&R[0].fin.net===0&&R[0].fin.exp.length===0&&JSON.stringify(S)===before,'동일 시즌의 상세 보충을 무시하거나 원래 있던 장부까지 덮음');});
+T('[12-19 미국 더블A] 새 세계에는 더블A가 없고, 미국 시즌 첫날 조직마다 28명을 해시로 만들며 주 난수는 그대로, 트리플A보다 약함',()=>{
+  __seed(1219);DEMO.on=false;buildWorld({lite:true});claimTeam(6);
+  ok(!Array.isArray(G.ovr?.AA),'새 세계에는 더블A 없음');
+  ovgmFixture();G.day=ovusStart(G.year)-1;ovgDaily();
+  const calls=__rngCalls(),st=__rngState(),[a]=ovgmBounds('MLB');G.day=a;ovgDaily();
+  const AA=ovusAA();
+  ok(AA.length===OVL_C.MLB.length*OVUS_AA.n-ovrAll().filter(e=>e.lg==='AAA'&&(e.moves||[]).some(m=>m.from==='AA')).length+AA.filter(e=>e.aaF!=null).length,'조직마다 28명(승강 반영) '+AA.length);
+  ok(OVL_C.MLB.every((_,c)=>ovusAAClub(c).length>=20),'모든 조직에 더블A');
+  ok(__rngCalls()===calls&&__rngState()===st,'주 난수 그대로');
+  const av=L=>L.reduce((s,e)=>s+wpsOvr(e),0)/L.length,aaa=ovrAll().filter(e=>e.lg==='AAA');
+  ok(av(AA)<av(aaa)&&AA.every(e=>(e.aaF!=null||e.a<=26)&&e.lg==='AA'),'더블A 평균 능력 '+av(AA).toFixed(1)+' < 트리플A '+av(aaa).toFixed(1));
+  ok(ovrGet(AA[0].i)===AA[0]&&!ovrAll().includes(AA[0]),'선수 조회는 되지만 해외 명단 순회에는 없음');
+  const snap=JSON.stringify(G.ovr.AA);delete G.ovr.AA;delete G.ovr.aaY;ovusAABuild();
+  const ids=new Set(AA.map(e=>e.n));ok(ovusAABuild()===0&&G.ovr.AA.length===OVL_C.MLB.length*OVUS_AA.n,'한 번만 생성');
+  ok(snap.length>0&&G.ovr.AA.filter(e=>ids.has(e.n)).length>AA.length*.8,'같은 해시면 같은 선수');
+});
+T('[12-19 미국 더블A] 트리플A가 28명보다 적으면 더블A에서 승격, 30명을 넘으면 40인 밖 27세 이하를 강등',()=>{
+  ovgmFixture();G.day=ovusStart(G.year)-1;ovgDaily();const y=G.year,[a]=ovgmBounds('MLB');G.day=a;ovgDaily();
+  const c=3,pool=()=>ovsPlateGroups('AAA',y)[c]||[],calls=__rngCalls();
+  ok(pool().length>=OVUS_AA.lo,'개막일 트리플A '+pool().length);
+  for(const p of pool().filter(p=>!r40On40(p.e)&&!p.e.usDown).slice(0,pool().length-OVUS_AA.lo+3))ovusAADown(p.e,c,'시험');
+  const short=pool().length;ok(short<OVUS_AA.lo,'모자란 트리플A '+short);
+  G.day=a+1;ovgDaily();
+  const up=pool().filter(p=>(p.e.moves||[]).some(m=>m.d===a+1&&m.from==='AA'&&/더블A에서 트리플A 승격/.test(m.why)));
+  ok(pool().length>=OVUS_AA.lo&&up.length===pool().length-short,'더블A 승격 '+up.length);
+  ok(up.every(p=>p.e.lg==='AAA'&&p.e.cu&&!ovusAA().includes(p.e)),'승격 선수는 트리플A 기록 시작');
+  for(const e of ovusAAClub(c).slice(0,6))ovusAAUp(e,c,'시험');
+  const over=pool().length;ok(over>OVUS_AA.hi,'넘치는 트리플A '+over);
+  G.day=a+2;ovgDaily();
+  const down=ovusAAClub(c).filter(e=>(e.moves||[]).some(m=>m.d===a+2&&m.to==='AA'));
+  ok(pool().length<over&&down.length>0&&down.every(e=>e.a<=OVUS_AA.young&&e.r40==null&&e.aaF!=null),'40인 밖 유망주 강등 '+down.length);
+  ok(ovgmSlot('AAA',c).log.some(l=>l.d===a+2&&/더블A 강등/.test(l.t)),'단장실 기록');
+  ok(__rngCalls()===calls,'주 난수 그대로');
+});
+T('[12-19 미국 더블A] 사용자 조직도 같은 규칙, 우선 기용 선수는 남고 트리플A 구단 화면에 더블A 선수단',()=>{
+  ovgmFixture();G.day=ovusStart(G.year)-1;ovgDaily();ok(ovgmTake('MLB',2)==='','취임');
+  const y=G.year,[a]=ovgmBounds('MLB');G.day=a;ovgDaily();
+  const c=2,o=ovgmSlot('AAA',c),pool=()=>ovsPlateGroups('AAA',y)[c]||[];
+  ok(o&&ovgmSlot('MLB',c).user&&!o.user,'사용자 조직 · 트리플A는 같은 규칙');
+  const young=pool().filter(p=>!r40On40(p.e)&&p.e.a<=OVUS_AA.young&&!p.p).sort((x,z)=>ovgmClubValue(x.e,o)-ovgmClubValue(z.e,o));
+  ok(young.length>0,'유망주 '+young.length);
+  o.focus=o.focus||{};o.focus.bat=young[0].id;
+  for(const e of ovusAAClub(c).filter(e=>!e.P).slice(0,8))ovusAAUp(e,c,'시험');
+  G.day=a+1;ovgDaily();
+  ok(pool().some(p=>p.id===young[0].id),'우선 기용 선수는 남음 · '+pool().length);
+  const f=eval('const esc=String,POSK={},hiI=t=>"<i>"+t+"</i>",lineTxt=()=>"기록";'+__fnSrc1122('src/ui/league/16e_overseas_cards.js','ovClubAAH')+';ovClubAAH'),h=f(c);
+  ok(h.includes('더블A 선수단')&&h.includes(ovusAAClub(c)[0].n)&&h.includes('class="tw"')&&!h.includes('KBO'),'더블A 섹션');
+  const src=__fnSrc1122('src/ui/league/16e_overseas_cards.js','ovClubPageBody');ok(src.includes("lg==='AAA'&&y===G.year?ovClubAAH(c)"),'트리플A 선수단 탭');
+});
+T('[12-19 미국 더블A] 정규시즌 뒤 더블A에서 시즌을 마친 선수만 더블A 기록, 새해에는 나이·계약·방출·충원',()=>{
+  ovgmFixture();G.day=ovusStart(G.year)-1;ovgDaily();const y=G.year,[a,b]=ovgmBounds('MLB');G.day=a;ovgDaily();
+  const calls=__rngCalls(),stay=ovusAA().filter(e=>e.aaF==null),moved=ovusAA().filter(e=>e.aaF!=null);
+  G.day=b+1;ovusSeasonRecall();
+  ok(stay.length>500&&stay.every(e=>(e.L||[]).some(l=>l.y===y&&l.lvl==='더블A'&&(e.P?l.outs>=0:l.pa>=0))),'더블A 기록 '+stay.length);
+  ok(moved.every(e=>!(e.L||[]).some(l=>l.y===y&&l.lvl==='더블A')),'중간에 내려온 선수는 제외 '+moved.length);
+  const snap=JSON.stringify(G.ovr.AA);ok(ovusAALines(y)===0&&JSON.stringify(G.ovr.AA)===snap,'시즌마다 한 번');
+  const age=new Map(ovusAA().map(e=>[e.i,e.a]));G.year++;const n=ovusAAYear();
+  ok(n>0&&ovusAA().every(e=>!age.has(e.i)||e.a===age.get(e.i)+1),'나이 +1 · 방출 '+n);
+  ok(OVL_C.MLB.every((_,c)=>ovusAAClub(c).length===OVUS_AA.n)&&ovusAA().every(e=>e.a<30),'조직마다 28명 충원');
+  ok(ovusAAYear()===0&&__rngCalls()===calls,'한 해 한 번·주 난수 그대로');
+  G.year--;
+});
+const extRk1219=(age,o)=>{ const P=Object.values(G.players).filter(q=>q.team!=null&&q.team!==G.user&&!q.foreign&&!q.ys&&!q.prospect&&!q.isP&&ovr(q)>=54).sort((a,b)=>a.id-b.id); const p=P[(o&&o.k)||0]; ok(p,'준비 선수 없음'); p.age=age; p.pot=ovr(p); p.sal=Math.max(MIN_SAL,minSalOf(ctSeason())); p.mor=60; initPers(p); p.pers.amb=(o&&o.amb)||11; p.pers.loy=(o&&o.loy)||10; p.inj=0; if(!(o&&o.ag))delete p.agId; p.svc=faSvc(p)-((o&&o.ytf)||0); p.faC=false; p.ext=false; delete p.extNext; delete p.extY; return p; };
+T('[12-19 다년 위험 선호] 같은 선수면 젊을 때는 시장 평가 이상, 나이 들면 시장 평가 아래를 요구한다(4년)',()=>{ fresh(); faMktNow(); const n=__rngCalls(); const y=extRk1219(27), ry=extDemandAll(y,4)/extParts(y,4).faP; const o=extRk1219(33), ro=extDemandAll(o,4)/extParts(o,4).faP; ok(ry>=1&&ro<=.95&&ry>ro,'젊은 '+ry.toFixed(2)+' / 베테랑 '+ro.toFixed(2)); ok(__rngCalls()===n,'요구 계산이 난수를 씀'); });
+T('[12-19 다년 위험 선호] 야망 큰 젊은 선수는 FA 직전 요구보다 많이 줘도 연장을 자주 거절한다',()=>{ fresh(); let mk=0, N=0; for(let k=0;k<30;k++){ let p=null; try{ p=extRk1219(26,{k,amb:18,loy:6}); }catch(e){ break; } const d=extDemandAll(p,4,p.team); const j=extJudge(p,round5(d*1.1),4,p.team); N++; if(j.st==='market')mk++; } ok(N>=10&&mk/N>=.15,'시장 보자 거절 '+mk+'/'+N); });
+T('[12-19 다년 위험 선호] 베테랑은 긴 계약에 연평균을 낮추고, 젊은 선수는 긴 계약에 연평균을 더 받으려 한다',()=>{ fresh(); const o=extRk1219(33,{loy:13}), o1=extDemandAll(o,1), o4=extDemandAll(o,4); const y=extRk1219(27,{amb:14}), y1=extDemandAll(y,1), y4=extDemandAll(y,4); ok(o4<o1*.95,'베테랑 1년 '+o1+' 4년 '+o4); ok(y4>=y1,'젊은 1년 '+y1+' 4년 '+y4); });
+T('[12-19 다년 위험 선호] 26세 이상은 잠재력이 남아도 성장 몫이 거의 없다',()=>{ fresh(); const p=extRk1219(27,{ytf:2}); p.pot=ovr(p)+8; const f=extParts(p,5).fut; ok(f<=5,'27세 성장 몫 '+f); });
+T('[12-19 다년 위험 선호] 지금 연봉 바닥이 시장 평가 상단을 넘지 않는다',()=>{ fresh(); const p=extRk1219(28,{ytf:1}); const x0=extParts(p,4); p.sal=round5(Math.max(x0.faP||0,MIN_SAL)*3+500); const x=extParts(p,4), fl=extFloor(p,4); ok(x.mHi!=null&&fl<=x.mHi,'바닥 '+fl+' 상단 '+x.mHi); ok(extDemandAll(p,4,p.team)<=Math.max(x.mHi,x.lim)+5,'요구가 상단 위 '+extDemandAll(p,4,p.team)); });
+T('[12-19 다년 위험 선호] AI가 연장 대상을 고를 때 보는 값이 사용자 협상 화면 값과 같다',()=>{ fresh(); const P=Object.values(G.players).filter(q=>q.team!=null&&q.team!==G.user&&!q.foreign&&!q.ys&&!q.faC&&ovr(q)>=50).slice(0,40); ok(P.length>=10,'준비'); let bad=0; for(const p of P)for(const y of [2,4]){ if(aiExtAsk(p,y,p.team)!==round5(Math.min(salCeil(),extDemandAll(p,y,p.team))))bad++; } ok(bad===0,'다른 값 '+bad); });
+T('[12-19 다년 위험 선호] 시장을 원하는 선수가 거절하면 AI 구단이 돈을 더 줘도 계약이 생기지 않는다',()=>{ fresh(); let p=null; for(let k=0;k<40&&!p;k++){ let q=null; try{ q=extRk1219(25,{k,amb:20,loy:3}); }catch(e){ break; } if(agExtTestMarket(q,q.team)&&extMktHold(q))p=q; } ok(p,'거절하는 선수 없음'); const t=team(p.team); const r=aiExtNeg(p,t,4,99999,null); ok(!r&&!p.extNext,'강제로 계약됨 '+JSON.stringify(r)); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
