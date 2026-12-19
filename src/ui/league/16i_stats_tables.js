@@ -169,12 +169,12 @@ function stxDisplay(v,fmt){
   if(fmt==='r1')return v.toFixed(1);
   return fmt==='int'?String(Math.round(v)):String(v);
 }
+const stxHas=v=>typeof v==='string'||Number.isFinite(v);
 function stxSortRows(rows,k,dir){
   return rows.slice().sort((a,b)=>{
-    const x=a[k],y=b[k];
-    if(x==null||y==null)return Number(x==null)-Number(y==null);
-    const order=typeof x==='string'?x.localeCompare(y,'ko'):x-y;
-    return dir*order||a.name.localeCompare(b.name,'ko')||a.id-b.id;
+    const x=a[k],y=b[k],hx=stxHas(x),hy=stxHas(y);
+    const order=hx&&hy?dir*(typeof x==='string'?x.localeCompare(y,'ko'):x-y):Number(hy)-Number(hx);
+    return order||a.name.localeCompare(b.name,'ko')||a.id-b.id;
   });
 }
 /* 12-18: rank by the current sort column (1,2,2,4). league = the unfiltered league rows (same tab/qualifier), so a club filter keeps league ranks;
@@ -185,11 +185,11 @@ function stxCmp(x,y){
 }
 function stxRanked(rows,league,k,dir){
   const better=(a,b)=>dir*stxCmp(a,b)<0;
-  const vals=league.filter(r=>r[k]!=null).map(r=>r[k]).sort((a,b)=>dir*stxCmp(a,b));
-  const own=new Map(league.filter(r=>r[k]!=null).map(r=>[r.id,r[k]]));
+  const vals=league.filter(r=>stxHas(r[k])).map(r=>r[k]).sort((a,b)=>dir*stxCmp(a,b));
+  const own=new Map(league.filter(r=>stxHas(r[k])).map(r=>[r.id,r[k]]));
   return stxSortRows(rows,k,dir).map(r=>{
     const v=r[k];
-    if(v==null)return {...r,rank:null};
+    if(!stxHas(v))return {...r,rank:null};
     let lo=0,hi=vals.length;
     while(lo<hi){ const m=(lo+hi)>>1; if(better(vals[m],v))lo=m+1; else hi=m; }
     return {...r,rank:1+lo-(own.has(r.id)&&better(own.get(r.id),v)?1:0)};
@@ -232,7 +232,7 @@ function stxModel(sources,y,lvl,tab,side,tid,qual,dpos){
     const values=tab==='bat'?stxBat(h,league,chosen,parks):tab==='pit'?stxArm(h,league):tab==='def'?stxField(h,dpos):
       tab==='run'?stxRunning(h,league):stxPitch(stxLedger(p,y,lvl,tid,lines),names);
     if(!values)continue;
-    rows.push(Object.assign({id:p.id,name:p.name,club,me:G.user!=null&&clubs.includes(G.user)},values));
+    rows.push(Object.assign({id:p.id,name:p.name,club,me:!G.unemp&&G.user!=null&&clubs.includes(G.user)},values));
   }
   const extra=names.flatMap(n=>[['usage:'+n,n+' 비율','pct'],['speed:'+n,n+' 평균 구속','velo']]);
   return {rows,league,cols:STX_COLS[tab].concat(extra),clubs:[...new Set(S.flatMap(({p,lines})=>lines.map(h=>stxLineTeam(p,h,lvl))))].filter(t=>t!=null).sort((a,b)=>(a===FL_SM)-(b===FL_SM)||a-b)};
@@ -241,9 +241,10 @@ function stxTable(tab,cols,rows,league=rows,rankTip=''){
   const available=[['club','구단','club'],...cols], id='stats:'+tab+(tab==='pitch'?':'+(UI.stx?.side==='bat'?'bat':'pit'):''), defaults=available.map(c=>c[0]);
   const control=rcolControl(id,available,defaults,'선수 이름');
   cols=rcolResolve(id,available,defaults).map(k=>available.find(c=>c[0]===k));
-  const state=UI.ls?.[tab]||{k:STX_DEFAULT[tab],dir:STX_LOW.has(STX_DEFAULT[tab])?1:-1};
-  const all=[['name','선수'],...cols];
-  const k=all.some(c=>c[0]===state.k)?state.k:STX_DEFAULT[tab];
+  const requested=UI.ls?.[tab],all=[['name','선수'],...cols];
+  const visible=k=>all.some(c=>c[0]===k);
+  const k=visible(requested?.k)?requested.k:visible(STX_DEFAULT[tab])?STX_DEFAULT[tab]:'name';
+  const state={dir:requested?.k===k&&(requested.dir===1||requested.dir===-1)?requested.dir:STX_LOW.has(k)?1:-1};
   const sorted=stxRanked(rows,league,k,state.dir);
   const heads=`<th scope="col" class="stx-rank"><span aria-label="순위">#</span>${rankTip?hiI(rankTip):''}</th>`+all.map(([key,label])=>`<th scope="col"${key===k?` aria-sort="${state.dir>0?'ascending':'descending'}"`:''}>
     <button type="button" data-a="stxSort" data-v="${esc(key)}">${esc(label)}${key===k?(state.dir>0?' ▲':' ▼'):''}</button></th>`).join('');
