@@ -3382,7 +3382,7 @@ T('[국가대표] 실제 대회(11-12): 소집일에 대진·상대국 명단, �
   const kr=Object.keys(T.st).filter(k=>String(+k)===k); /* 정규식 역슬래시는 점검기 템플릿에서 사라진다 */ ok(kr.length>=15,'한국 선수 대회 기록 '+kr.length+'명'); ok(kr.some(k=>{ const c=G.players[+k].ntcr; return c&&((c.b&&c.b.g>0)||(c.p&&c.p.g>0)); }),'선수 통산 국가대표 기록(p.ntcr)');
   ok((G.ntArc||[]).some(x=>x.k==='p12'&&x.y===2027&&x.res===N.res&&x.ros.length===N.ids.length),'대회 기록실(명단·성적)');
   ok(!Object.values(G.players).some(p=>p.ntTmp),'경기용 임시 선수가 남지 않음');
-  const jp=T.sq.JP.map(ntFindPl); ok(jp.length===26&&jp.every(Boolean),'상대국 명단 26명은 명부 선수(카드)'); ok(jp.some(pl=>pl.cs&&pl.cs.g>0),'상대국 선수 대표 통산 기록'); });
+  const jp=T.sq.JP.map(ntFindPl); /* 12-19: opponent rosters now 24 like Korea's (old 26) */ ok(jp.length===24&&jp.every(Boolean),'상대국 명단 24명은 명부 선수(카드)'); ok(jp.some(pl=>pl.cs&&pl.cs.g>0),'상대국 선수 대표 통산 기록'); });
 T('[국가대표] 상대국 명부: 해마다 나이·성장·은퇴가 반영되고, 프리미어12·올림픽에는 메이저리거가 나오지 않는다',()=>{ fresh(); G.year=2027; const W=ntWorld(); const jp=ntNation('JP'), us=ntNation('US');
   ok(jp.p.length===46&&us.p.length===52,'일본·미국 깊은 명부'); ok(us.p.filter(x=>x.lv==='MLB').length===34,'미국 메이저리거 34명'); ok(jp.p.every(x=>x.c),'일본 선수 소속 구단');
   const a=jp.p.find(x=>x.a<=28), a0=a.a, id=a.i; G.year=2030; ntWorld(); const b=ntFindPl(id); ok(b&&b.a===a0+3,'같은 선수가 3년 뒤 3살 더 많음'); ok(ntNation('JP').p.length===46,'은퇴만큼 신인 보충');
@@ -50206,21 +50206,24 @@ T('[12-19 해외 시상] 기록실: 통산 이정표·명예의 전당은 기준
   ovawHof('MLB',y); ok(G.ovaw.hof.MLB.length===1,'같은 선수를 두 번 헌액');
   ok(ovawCarTop('MLB','h',2).map(x=>x.id).join(',')==='L2,L1','통산 안타 순위'); });
 T('[12-19 대표팀 상대국] 일본·미국 대표는 해외 리그 실제 선수 중 그 나라 국적에서 능력순으로 뽑고, 프리미어12에는 빅리거가 없다(난수 없음)',()=>{ const x=ntMk(); const T0=x.T;
-  for(const c of ['JP','US']){ const L=(T0.sq[c]||[]).map(ntFindPl).filter(Boolean); ok(L.length===26,c+' 명단 '+L.length); const W=L.filter(p=>p.w); ok(W.length>=20,c+' 실제 선수 '+W.length);
+  for(const c of ['JP','US']){ const L=(T0.sq[c]||[]).map(ntFindPl).filter(Boolean); ok(L.length===24,c+' 명단 '+L.length); /* old 26 -> new 24: Korea's squad (NT_SLOTS) for every country, 12-19 parity */ const W=L.filter(p=>p.w); ok(W.length>=20,c+' 실제 선수 '+W.length);
     const na=NTN[c].n; ok(W.every(p=>{ const e=wpsGet(p.w); return e&&e.na===na&&e.lg!=='MLB'&&!e.ret; }),c+' 국적·리그 조건');
     ok(W.every(p=>String(p.i).replace(/[0-9]+$/,'')===c),c+' 대회 기록 키의 나라'); }
   const jp=(T0.sq.JP||[]).map(ntFindPl).filter(p=>p&&p.w).map(p=>wpsGet(p.w).lg); ok(jp.includes('NPB'),'일본은 일본 리그 선수 '+jp.join(','));
   const us=(T0.sq.US||[]).map(ntFindPl).filter(p=>p&&p.w).map(p=>wpsGet(p.w).lg); ok(us.includes('AAA'),'미국은 트리플A 선수 '+us.join(','));
-  const pool=ntLinkPool('JP','p12'), P=pool.filter(e=>e.P).sort((a,b)=>ntLinkSc(b)-ntLinkSc(a)||a.i-b.i).slice(0,13).map(e=>'JP'+e.i), got=(T0.sq.JP||[]).filter(id=>{ const p=ntFindPl(id); return p&&p.P&&p.w; });
-  ok(JSON.stringify(P.slice(0,got.length))===JSON.stringify(got),'투수 13명은 능력·성적 순');
+  /* old: the top 13 arms by ntLinkSc -> new (12-19): 11 arms by the strength they bring to a tournament game (ntLinkSc - ntLgCutLg), at most NT_SP_MAX starters before relievers run out */
+  const pool=ntLinkPool('JP','p12'), srt=pool.filter(e=>e.P).sort((a,b)=>(ntLinkSc(b)-ntLgCutLg(b.lg))-(ntLinkSc(a)-ntLgCutLg(a.lg))||a.i-b.i); let spn=0; const pk=new Set();
+  for(const pass of [0,1])for(const e of srt){ if(pk.size>=11||pk.has(e))continue; if(e.ro==='SP'){ if(!pass&&spn>=NT_SP_MAX)continue; spn++; } pk.add(e); }
+  const P=srt.filter(e=>pk.has(e)).map(e=>'JP'+e.i), got=(T0.sq.JP||[]).filter(id=>{ const p=ntFindPl(id); return p&&p.P&&p.w; });
+  ok(got.length===11&&JSON.stringify(P)===JSON.stringify(got),'투수 11명은 대회 전력·성적 순, 선발형은 7명까지');
   const wbc=ntLinkPool('JP','wbc'); ok(wbc.some(e=>e.lg==='MLB'),'WBC에는 미국에서 뛰는 일본 선수도');
   const r0=__rngCalls(), s0=__rngState(); ntPickSquad('JP','wbc'); ntPickSquad('US','p12'); ok(__rngCalls()===r0&&__rngState()===s0,'실제 선수 고르기가 메인 난수를 씀');
   const wb=WORLD_BUILD; WORLD_BUILD=1; let n=-1; try{ n=ntLinkPool('JP','wbc').length; }finally{ WORLD_BUILD=wb; } ok(n===0,'새 게임 만들기 중에는 끔');
-  ok(ntPickSquad('CUB','wbc').n===0&&ntPickSquad('CUB','wbc').ids.length===26,'리그 선수가 없는 나라는 예전 명부'); });
-T('[12-19 대표팀 상대국] 리그 선수가 모자라면 생성 선수로 26명을 채운다(투수 13·포수 2·야수 11)',()=>{ const x=ntMk(); const keep=[]; let k=0;
+  ok(ntPickSquad('CUB','wbc').n===0&&ntPickSquad('CUB','wbc').ids.length===24,'리그 선수가 없는 나라는 예전 명부'); }); /* old 26 -> new 24 (12-19 parity) */
+T('[12-19 대표팀 상대국] 리그 선수가 모자라면 생성 선수로 24명을 채운다(투수 11·포수 2·야수 11)',()=>{ /* old 26 (13 arms) -> new 24 (11 arms): Korea's squad for every country, 12-19 parity */ const x=ntMk(); const keep=[]; let k=0;
   for(const e of [...(G.wps?.L||[]),...ovrAll()]){ if(e.na!=='일본')continue; if(e.P&&k<3&&!e.ret&&!e.out&&e.lg!=='MLB'&&!ntLinkHurt(e)){ k++; continue; } keep.push(e); e.na='시험국'; }
-  try{ const s=ntPickSquad('JP','p12'); const L=s.ids.map(ntFindPl); ok(L.length===26&&L.every(Boolean),'26명 '+L.length); ok(s.n===3&&L.filter(p=>p.w).length===3,'실제 선수 '+s.n);
-    ok(L.filter(p=>p.P).length===13&&L.filter(p=>!p.P&&p.pos==='C').length>=2,'투수·포수 자리'); ok(L.filter(p=>!p.w).length===23&&L.filter(p=>!p.w).every(p=>/^JP[0-9]+$/.test(p.i)),'생성 선수로 채움'); }
+  try{ const s=ntPickSquad('JP','p12'); const L=s.ids.map(ntFindPl); ok(L.length===24&&L.every(Boolean),'24명 '+L.length); ok(s.n===3&&L.filter(p=>p.w).length===3,'실제 선수 '+s.n);
+    ok(L.filter(p=>p.P).length===11&&L.filter(p=>!p.P&&p.pos==='C').length>=2,'투수·포수 자리'); ok(L.filter(p=>!p.w).length===21&&L.filter(p=>!p.w).every(p=>/^JP[0-9]+$/.test(p.i)),'생성 선수로 채움'); }
   finally{ for(const e of keep)e.na='일본'; } });
 T('[12-19 대표팀 상대국] 대회 부상은 그 선수의 해외 리그 부상 기간으로 남고(같은 위험 식), 다친 선수는 다음 소집에서 빠진다',()=>{ const x=ntMk(); const id=(x.T.sq.JP||[]).find(i=>{ const p=ntFindPl(i); return p&&p.w&&!p.P; }); const pl=ntFindPl(id), e=wpsGet(pl.w);
   ok(e&&!ntLinkHurt(e),'시작은 건강'); NT_TMP=[]; const p=ntTmpP(pl.i,{isP:false,pos:pl.pos,age:pl.a,r:pl.r,name:pl.nm,w:pl.w}); ok(p.ntW===pl.w,'임시 선수가 원래 선수를 안다');
@@ -50293,6 +50296,32 @@ T('[12-18 former club emphasis] 사임 후 올해 MVP 레이스에서 직전 구
 T('[12-18 former club emphasis] 옛 구단 더비 우승자는 우승 표시만 남기고 우리 구단 강조를 제거한다',()=>{const h=historicalHome70(false).asgEventCard({hrd:{w:6,L:[[6,'더비선수',1,8,7]]}},2030);ok(h.includes('asg-hr win"')&&h.includes('우승')&&!h.includes('asg-hr win me'),'옛 구단 더비는 우승과 현 소속 강조를 혼동');});
 T('[12-18 former club emphasis] 사임 뒤 더비 우승은 현재 구단 소속 강조가 없지만 재직 중에는 유지한다',()=>{const o={hrd:{w:6,L:[[6,'더비선수',1,8,7]]}}, a=historicalHome70(false).asgEventCard(o,2032), b=historicalHome70(true).asgEventCard(o,2032);ok(a.includes('asg-hr win me')&&b.includes('asg-hr win"'),'직전 구단의 우승자 강조가 사임 이후에도 남음');});
 T('[12-18 former club emphasis] 옛 올스타 베스트12는 스타 표시를 유지하되 현 구단 강조를 붙이지 않는다',()=>{const o={teams:{나눔:[{id:6,name:'올스타선수',slot:'SP',t:1,starter:true}],드림:[]}}, f=historicalHome70(false),a=f.asgHubRoster(o,2030),b=f.asgHubRoster(o,2032);ok(a.includes('class="b12"')&&!a.includes('b12 me')&&b.includes('b12 me'),'옛 베스트12를 현 구단 선수처럼 강조');});
+/* 12-19 national-team win rates (tools/measure-nt-winrate-1219.cjs measures whole tournaments over 6 seeds x 2 seasons) */
+const ntWr1219=(x,c,n)=>{ const T=x.T, N=x.N, d=G.day+1, kr=(N.ids||[]).map(id=>G.players[id]).filter(Boolean); let w=0,m=0;
+  for(let i=0;i<n;i++){ for(const p of kr){ p.fat=0; p.injOut=0; } T.ps={}; const home=i%2===0, g={st:'G',g:'X',d,h:home?'KR':c,a:home?c:'KR'};
+    withRng(rngHash('nt-wr-1219',c,i),()=>ntPlayGame(T,g,N,d)); if(!g.done||g.ff)continue; m++; if(g.win===(home?'h':'a'))w++; }
+  return m?w/m:-1; };
+T('[12-19 대표 승률] 한국 대표의 한일전·한미전·한대만전 승률이 실제 국제대회 흐름 범위 안(넉넉한 범위, 주 난수 무사용)',()=>{ const x=ntMk(); const r0=__rngCalls(), s0=__rngState();
+  const jp=ntWr1219(x,'JP',60), us=ntWr1219(x,'US',60), tw=ntWr1219(x,'TW',60);
+  /* Aces only, in the new-game fixture (its Japan side is about 68.5, later seasons 71-72; the multi-season tournament figures are in the measuring tool).
+     Old engine here: Japan .18, US .35, Taiwan .65 (Japan's NPB stars brought the full 13-point league gap into simGame); now about .53, .50, .67 */
+  ok(jp>=.28&&jp<=.75,'한일전 '+jp.toFixed(2)); ok(us>=.2&&us<=.8,'한미전 '+us.toFixed(2)); ok(tw>=.4&&tw<=.9,'한대만전 '+tw.toFixed(2)); });
+T('[12-19 대표 승률] 상대국도 한국과 같은 24명(투수 11·선발형 7명까지·포수 2)이고, 대회 경기에는 어느 나라든 소속 구단 코치·분석팀 효과가 없다',()=>{ const x=ntMk();
+  const K=(x.N.ids||[]).map(id=>G.players[id]).filter(Boolean); ok(K.length===24&&K.filter(p=>p.isP).length===11,'한국 '+K.length);
+  for(const c of ['JP','US','TW','CUB','DOM']){ const L=(x.T.sq[c]||[]).map(ntFindPl).filter(Boolean), P=L.filter(p=>p.P);
+    ok(L.length===24&&P.length===11,c+' 명단 '+L.length+'/'+P.length); ok(L.filter(p=>!p.P&&p.pos==='C').length>=2,c+' 포수'); if(c==='JP'||c==='US')ok(P.filter(p=>p.sp).length<=NT_SP_MAX,c+' 선발형 '+P.filter(p=>p.sp).length); }
+  const o=sideAna, o2=coachDefenseV; let n=0; sideAna=(M,t)=>{ n++; return o(M,t); }; coachDefenseV=t=>{ if(t!=null&&!String(t).startsWith('nt:'))n++; return o2(t); };
+  try{ const g={st:'G',g:'X',d:G.day+1,h:'KR',a:'JP'}; withRng(rngHash('nt-neut-1219'),()=>ntPlayGame(x.T,g,x.N,g.d)); ok(g.done&&!g.ff,'경기'); ok(n===0,'소속 구단 코치·분석 효과 '+n+'회'); ok(SIM_NEUT===0,'대회 경기 뒤에도 켜져 있음'); }
+  finally{ sideAna=o; coachDefenseV=o2; }
+  ok(__p2s1203('src/engine/league/84b_nt_tour.js','function ntPlayGame','function ntTourDay').includes('neutral:true'),'대회 경기 neutral'); });
+T('[12-19 대표 승률] 해외 리그 실제 선수는 대회 경기에 리그 수준 차의 절반(NT_LG_K)만 가져오고, 생성 선수·한국 선수는 그대로',()=>{ const x=ntMk(); const k=NT_LG_K;
+  for(const lg of ['MLB','AAA','NPB','CPBL'])ok(Math.abs(ntLgCutLg(lg)-(wpsSt(lg)-52)*(1-k))<.051,lg+' '+ntLgCutLg(lg));
+  const jp=(x.T.sq.JP||[]).map(ntFindPl).find(p=>p&&p.w&&!p.P); ok(jp,'일본 실제 선수'); const pen=ntPenOf(x.T,'JP',jp); ok(Math.abs(pen-((x.T.pw&&x.T.pw.JP||0)+ntLgCutLg(jp.lv)))<1e-9,'일본 대회 감소 '+pen);
+  const tmp=ntRosterObjs(x.T,'JP',x.N).find(p=>p.ntKey===jp.i); ok(tmp&&Math.abs(tmp.r.con-clamp(jp.r[0]-pen,20,80))<1e-9,'경기용 능력 '+(tmp&&tmp.r.con)); for(const id of NT_TMP)delete G.players[id]; NT_TMP=[];
+  const cu=(x.T.sq.CUB||[]).map(ntFindPl).find(Boolean); ok(cu&&!cu.w&&ntPenOf(x.T,'CUB',cu)===(x.T.pen.CUB||0),'생성 선수 그대로');
+  /* selection by the strength brought to the game: a fringe big-leaguer does not displace a star of the home league */
+  const W=ntPickSquad('JP','wbc').ids.map(ntFindPl).filter(p=>p&&p.w), v=p=>ntPlO(p)-ntLgCutLg(p.lv); const ins=W.filter(p=>p.P&&!p.sp).map(v), outs=ntLinkPool('JP','wbc').filter(e=>e.P&&e.ro!=='SP'&&!W.some(p=>p.w===e.i)).map(e=>wpsOvr(e)-ntLgCutLg(e.lg));
+  ok(W.filter(p=>p.P).length===11&&ins.length>0&&(!outs.length||Math.max(...outs)<=Math.min(...ins)+4.02),'WBC 일본 구원은 대회 전력 순(성적 가산 ±2)'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
