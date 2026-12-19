@@ -20,7 +20,7 @@ const schRelLbl=v=>v>=75?'형님 동생':v>=60?'가까움':v>=40?'안면 있음'
 /* shared coach pool (91d_coach_pool): after the original pick (same RNG draws), an untied pick gives way to a pool person */
 function schNewCoach(S,seed,skip){ const c=schNewCoach0(S,seed,skip); return seed?c:cpHsSwap(S,c); }
 function schNewCoach0(S,seed,skip){ let ob=null;
-  try{ const L=G.ob&&!S.fill?G.ob.filter(o=>o.id!==skip&&o.age>=33&&o.age<=64&&o.path!=='media'&&obWhere(o).k==='free'&&!Object.values(G.schools||{}).some(x=>x.coach&&x.coach.ob===o.id)):[]; ob=L.find(o=>o.school===S.n&&!(seed&&o.schH))||L.find(o=>o.area===S.area&&!(seed&&o.areaH))||(!seed&&L.length&&R()<.85?pick(L):null); }catch(e){}
+  try{ const L=G.ob&&!S.fill?G.ob.filter(o=>o.id!==skip&&o.age>=33&&o.age<=64&&o.path!=='media'&&obWhere(o).k==='free'&&!obcAway(o)&&!Object.values(G.schools||{}).some(x=>x.coach&&x.coach.ob===o.id)):[]; ob=L.find(o=>o.school===S.n&&!(seed&&o.schH))||L.find(o=>o.area===S.area&&!(seed&&o.areaH))||(!seed&&L.length&&R()<.85?pick(L):null); }catch(e){}
   if(ob){ ob.alt={k:'hs',t:`${S.n} 감독`}; (ob.log=ob.log||[]).push({y:G.year,t:`${S.n} 감독 부임`});
     return {id:'h'+ob.id,name:ob.name,age:ob.age,sty:HS_STY[Math.floor(u01('hsty',ob.id)*4)],rep:Math.round(clamp(40+ob.fame/3+N(0,6),30,92)),ob:ob.id,from:ob.team,car:`전 ${tshort(ob.team)} ${ob.pos} · 통산 ${ob.seasons}시즌 WAR ${ob.war}`,alma:ob.school===S.n,y0:G.year}; }
   return schGenCoach(S); }
