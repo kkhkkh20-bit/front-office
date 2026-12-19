@@ -92,7 +92,7 @@ Object.assign(A,{
   setHosp(v){ const L=setHospital(v); if(L&&L.length)note('의무',`재활 중인 선수 남은 기간: ${L.join(', ')}`); save(); render(); },
   medOk(){ G.medSet=true; save(); render(); },
   talk(v){ const [id,k]=v.split(':'); const r=talk(+id,k); UI.talkMsg={id:+id,msg:r.msg,d:r.d||0,ext:!!r.ext}; save(); render(); },
-  ovsSet(v){ const [id,k]=v.split(':'); UI.devOk=false; UI.devMsg=setOvs(+id,k||null); save(); if(UI.sheet!=null)renderSheet(); render(); },
+  ovsSet(v){ const [id,k,sd]=v.split(':'); UI.devOk=false; UI.devMsg=setOvs(+id,k||null,sd||(UI.ovsSd&&UI.ovsSd[id])||undefined); save(); if(UI.sheet!=null)renderSheet(); render(); },
   fallSet(v){ UI.devMsg=setFall(v||null); save(); render(); },
   fallGo(){ UI.it=Object.assign(UI.it||{},{devv:'ovs',ovsMode:'support'}); closeSheets(); A.go('staff:dev'); }, /* 소식·안내의 '가을 교육리그 신청하기': 육성 > 해외연수 > 교육리그·지원으로 바로 */
   listP(v){ listPlayer(+v); save(); render(); },

@@ -50756,6 +50756,31 @@ T('[12-18 선수 화면 일관성] 같은 자리의 1군 비교 대상이 있을
   ok(pfQaAsk1218(fm,[{rate:70}]).s.includes('아직 처짐')&&pfQaAsk1218(fm,[{rate:54}]).s.includes('손색없음'),'비교가 가능한 때는 두 의견을 그대로 표시'); });
 T('[12-18 선수 화면 일관성] PC 보조 비교 메뉴는 본문에 비교 버튼이 있는 경우만 숨긴다',()=>{const css=__qc1217Src('src/css/players/22_full_player_profile.css');
   ok(!css.includes('#sheet .pf-cmp-x{display:none')&&css.includes('.pf-screen:has(.pf-fm-pay) .pf-cmp-x{display:none'),'아마추어 또는 기록 탭에도 PC 비교 숨김 규칙 적용'); });
+T('[12-19 이도류 해외 연수] 타자로 보내면 타자 능력만 바뀌고 투수 능력은 그대로, 고른 쪽과 관계없이 본게임 난수 수가 같고, 옛 예약(방향 없음)은 예전 결과 (cafe 1167)',()=>{ fresh(); G.day=KD(9,2);
+  const p=domestic(G.user).find(x=>x.isP&&x.age<=25&&!x.foreign&&!x.tw&&!x.mil); ok(p,'준비: 25세 이하 국내 투수'); TW1127(p,{m:'two',v:50,pot:70}); p.tw.m='two'; p.injOut=0; delete p.ovsPot; delete p.gy; p.pot=Math.max(p.pot,ovr(p)+6); p.inj=.15;
+  const O={l:'검수',inj:0,form:0,big:1,good:0,P:['stf','ctl'],B:['con','pow']};
+  const snap=JSON.stringify(p), put=()=>{ for(const k of Object.keys(p))delete p[k]; Object.assign(p,JSON.parse(snap)); };
+  const s0=__rngState(), c0=__rngCalls();
+  const run=sd=>{ put(); __rngRestore(s0,c0); const c=__rngCalls(); const r=sd===0?ovsRoll(p,O,60):ovsRoll(p,O,60,sd); return {n:__rngCalls()-c,r,P:{...p.r},B:{...p.tw.r},pot:p.pot,potB:p.tw.pot,op:p.ovsPot,opB:p.tw.ovsPot,h:p.ovsH[p.ovsH.length-1]}; };
+  const P0=JSON.parse(snap).r, B0=JSON.parse(snap).tw.r, pot0=JSON.parse(snap).pot, potB0=JSON.parse(snap).tw.pot;
+  const b=run('B');
+  ok(b.P.stf===P0.stf&&b.P.ctl===P0.ctl&&b.P.sta===P0.sta,'타자로 보냈는데 투수 능력이 바뀜 '+JSON.stringify([P0,b.P]));
+  ok(b.B.con>B0.con||b.B.pow>B0.pow,'타자로 보냈는데 타자 능력이 오르지 않음 '+JSON.stringify([B0,b.B]));
+  ok(b.pot===pot0&&b.potB>=potB0&&b.opB===G.year&&!b.op,'잠재력 1회 상승이 타자 쪽에 붙지 않음 '+[pot0,b.pot,potB0,b.potB,b.op,b.opB]);
+  ok(b.h&&b.h.s==='B'&&Object.keys(b.h.before).join()==='con,pow'&&b.r.sw==='타자','기록에 타자 쪽 표시가 없음 '+JSON.stringify(b.h));
+  const a=run('P'), o=run(0);
+  ok(a.n===b.n&&o.n===b.n&&b.n>0,'고른 쪽에 따라 본게임 난수 수가 다름 '+[a.n,b.n,o.n]);
+  ok(JSON.stringify([o.P,o.B,o.pot,o.potB])===JSON.stringify([a.P,a.B,a.pot,a.potB])&&a.B.con===B0.con&&a.P.stf+a.P.ctl>P0.stf+P0.ctl,'방향 없는 옛 예약 결과가 등록 쪽(투수) 결과와 다름');
+  put(); __rngRestore(s0,c0);
+  /* 예약에 방향을 저장하고 결과 처리에 넘긴다. 방향만 바꾸면 예약은 그대로 */
+  G.ovs=[]; G.spend.dev=0; const k=Object.keys(OVS).find(z=>ovsOpen(z)&&!ovsEntryWhy(p,z,G.user,[])); ok(k,'준비: 열린 연수');
+  ok(!setOvs(p.id,k,'B'),'타자로 신청 실패'); ok(G.ovs.length===1&&G.ovs[0].side==='B','예약에 방향이 저장되지 않음 '+JSON.stringify(G.ovs));
+  const spent=G.spend.dev; ok(!setOvs(p.id,k,'P')&&G.ovs.length===1&&G.ovs[0].side==='P'&&G.spend.dev===spent,'방향만 바꿨는데 예약·비용이 바뀜');
+  const q=domestic(G.user).find(x=>!x.tw&&x.id!==p.id&&ovsElig(x,k)); if(q){ setOvs(q.id,k,'B'); const e=G.ovs.find(x=>x.pid===q.id); ok(!e||e.side==null,'이도류가 아닌 선수 예약에 방향이 붙음'); }
+  const old=ovsRoll; const seen={}; ovsRoll=(pp,oo,cc,sd)=>{ seen[pp.id]=sd; return {t:'flat',k:'stf',txt:'검수'}; }; try{ G.ovs[0].side='B'; G.ovs[0].go=1; ovsFin(k); }finally{ ovsRoll=old; } ok(seen[p.id]==='B','결과 처리에 고른 방향이 넘어가지 않음 '+JSON.stringify(seen));
+  /* AI: 잠재력과 현재 능력 차가 큰 쪽 */
+  put(); p.pot=ovr(p)+1; p.tw.pot=ovr({isP:false,r:p.tw.r})+8; ok(ovsSideAuto(p)==='B','AI가 여지가 큰 타자 쪽을 고르지 않음'); p.pot=ovr(p)+9; ok(ovsSideAuto(p)==='P','AI가 여지가 큰 투수 쪽을 고르지 않음');
+  p.tw.m='one'; ok(ovsSideOf(p,'B')==='P'&&ovsSideAuto(p)==='P','이도류가 아닌 선수가 반대쪽으로 감'); put(); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
