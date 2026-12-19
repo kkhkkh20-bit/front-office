@@ -50545,6 +50545,48 @@ T('[12-18 japan farm safety bundle] 일본 2군 끝내기는 필요한 한 점�
 T('[12-18 japan farm safety bundle] 1군 등록 기록은 이적 뒤 같은 선수라도 떠난 구단과 새 구단 양쪽에 남는다',()=>{const src=__p2s1203('src/engine/market/35zo_jp_farm.js','function ovjfRegCount','/* After the regular');const J={y:2031,reg:[0,0],off:[0,0]},G={year:2031,ovr:{jf:J}};eval('const ovjfOn=()=>true,OVL_C={NPB:[{},{}]},OVJF={lg:"JF"},wpsGet=()=>({lg:"NPB",c:1});'+src+';ovjfRegCount([21],[21],{21:0},{21:1});');ok(J.off[0]===1&&J.reg[1]===1&&!J.off[1]&&!J.reg[0],'이적으로 환승 시 등록 또는 원소속 말소 누락');});
 T('[12-18 japan farm safety bundle] 일정 건너뛰기 뒤 빠진 일본 경기를 먼저 완료하고 2군 기록을 닫는다',()=>{const farm=__p2s1203('src/engine/market/35zo_jp_farm.js','function ovjfTick','/* Farm table');const daily=__p2s1203('src/engine/market/35k_ovs_games.js','function ovgDaily','/* 남은 경기일');const logs=[];eval('const WORLD_BUILD=0,G={year:2031,day:300,ovr:{JF:[],jf:{}},ovl:{NPB:{cur:{y:2031,gm:{rules:1}}}}},OVL_LGS=["NPB"],ovgmLive=()=>true,ovjfOn=()=>true,ovjfBuild=()=>0,ovjfYear=()=>0,ovjfSeasonEnd=()=>{logs.push("archive");return 0;},ovjdTick=()=>{logs.push("draft");return 0;},ovgmPrepare=()=>{ovjfTick();return true;},ovgmThrough=()=>{logs.push("replay");return 0;},ovgmPostThrough=()=>0;'+farm+daily+';ovgDaily();logs.push("winter");delete G.ovl.NPB.cur;ovgDaily();');ok(logs.join(',')==='replay,archive,draft,winter,archive,draft','미완료 경기보다 기록 보관·지명이 먼저 발생: '+logs);});
 T('[12-18 japan farm safety bundle] 지난 시즌 2군 순위는 선택한 연도로 읽고 현재 선수단을 끼워 넣지 않는다',()=>{const src=__p2s1203('src/ui/league/16e_overseas_cards.js','function ovClubJFH','/* 4b');const G={year:2032,ovr:{jf:{y:2032,reg:[5],off:[0],sw:[0]}}};const read=[];const h=eval('const esc=String,ovjfOn=()=>true,ovjfDiv=()=>0,ovjfDivName=()=>"이스턴",ovjfTable=(k,y)=>{read.push(y);return [{c:0,w:y===2031?68:30,l:30,t:0,pct:.55}];},ovjfClub=()=>[{i:20,ik:0,n:"현재선수"}],ovjfLines=()=>[],ovqTeamBtn=()=>"",ovlNm=()=>"",fmt3=String,hiI=()=>"",ovjfUpper=()=>[],ovjpAbroad=()=>0,ovjfIkN=()=>0,OVJP_ORG=70,POSK={},OV_JF_HELP="";'+src+';ovClubJFH(0,2031)');ok(read.join()==='2031'&&h.includes('68')&&!h.includes('현재선수')&&!h.includes('올해 1군 등록'),'선택한 과거 순위 대신 현재 2군을 그림');});
+globalThis.OVH1219=(extra)=>{ const N0=ovlNmOf(null,'NPB',0), N1=ovlNmOf(null,'NPB',1), M0=ovlNmOf(null,'MLB',0);
+  return b=>{ b['구단 연도 성적']=[RS_YEAR_H.slice(),[1992,'부산 자이언츠','',1,80,45,1,1,'우승'],[1992,'대전 이글스','빙그레 독수리',2,78,47,1,2,'준우승']];
+    b.포스트시즌=[RS_PS_H.slice(),[1992,'한국시리즈','부산 자이언츠','대전 이글스',4,1,0]];
+    if(extra){ b['구단 연도 성적'].push([2015,N0,'',1,88,52,3,1,'우승','NPB'],[2015,N1,'',2,80,60,3,2,'준우승','NPB'],[2014,M0,'',3,90,72,0,'','']);
+      b.포스트시즌.push([2015,OVL_PS.NPB,N0,N1,4,1,0,'NPB']); b.구단연혁=[RS_STORY_H.slice(),[3,1998,'첫 우승','우승','','MLB'],[M0,1990,'새 구장 개장','','','']]; if(extra.call)extra(b); } }; };
+T('[12-19 해외 구단 연혁] 1. 구단 연도 성적·포스트시즌·구단연혁의 해외 구단 행(리그 칸 또는 구단명 자동 인식)이 해외 리그 연도·구단 기록으로 나오고, 국내 결과는 해외 행이 없을 때와 같다',()=>{
+  const r0=YB1218(OVH1219(false)); ok(!r0.errors.length&&!G.rosterSet.ovh,'해외 행 없는 파일은 해외 기록을 만들지 않음 '+r0.errors);
+  const dom0=JSON.stringify([leagueYears().filter(e=>!e.h),G.rosterSet.yrs,G.rosterSet.psr,G.rosterSet.titles||null,G.rosterSet.heritage||null]);
+  const r=YB1218(OVH1219(true)); ok(!r.errors.length,'가져오기 오류 '+r.errors);
+  const dom1=JSON.stringify([leagueYears().filter(e=>!e.h),G.rosterSet.yrs,G.rosterSet.psr,G.rosterSet.titles||null,G.rosterSet.heritage||null]);
+  ok(dom0===dom1,'국내 결과가 해외 행 때문에 바뀜');
+  const H=G.rosterSet.ovh; ok(H&&H.yrs.length===3&&H.psr.length===1&&H.ev.length===2&&r.ovN===6,'해외 기록 저장 '+JSON.stringify(H)+' '+r.ovN);
+  const s=JSON.stringify(G), rng=__rngCalls(), Y=ovlFileYears('NPB'), y15=Y.find(e=>e.y===2015);
+  ok(y15&&y15.ch.c===0&&y15.ru.c===1&&y15.order.length===2&&y15.order[0].w===88&&y15.series.length===1&&y15.series[0].f&&y15.series[0].ww===4,'NPB 2015 연도 기록 '+JSON.stringify(y15));
+  const m0=ovlClubFile('MLB',0); ok(m0.years.length===1&&m0.years[0].y===2014&&m0.years[0].rk===3&&m0.years[0].w===90&&m0.ev.length===1&&m0.ev[0].text==='새 구장 개장','리그 칸 없이 구단명으로 MLB 인식 '+JSON.stringify(m0));
+  const m2=ovlClubFile('MLB',2); ok(m2.ev.length===1&&m2.ev[0].y===1998&&m2.ev[0].kind==='ch'&&m2.titles.join()==='1998','구단 번호 3 = MLB 세 번째 구단 연혁·우승 '+JSON.stringify(m2));
+  ok(ovlFileYears('MLB').find(e=>e.y===1998).ch.c===2,'우승 연도가 리그 역대 우승에');
+  ok(ovlClubFile('NPB',0).titles.join()==='2015'&&ovlClubFile('NPB',1).years[0].ru,'구단 우승·준우승');
+  ok(JSON.stringify(G)===s&&__rngCalls()===rng,'읽기 전용·난수 없음'); });
+T('[12-19 해외 구단 연혁] 2. 모르는 리그는 건너뛰고 찾지 못한 해외 구단은 이름으로만 남기며 줄 번호를 붙여 경고만 한다(가져오기는 막지 않음)',()=>{
+  const r=YB1218(OVH1219(b=>{ b['구단 연도 성적'].push([2016,'없는 구단','',1,90,50,0,1,'','MLB'],[2016,'어느 구단','',1,'','','','','','화성리그']); b.구단연혁.push([99,1999,'모르는 구단 연혁','','','NPB']); }));
+  ok(!r.errors.length,'막힘 '+r.errors);
+  ok(r.notes.some(x=>x.includes('구단 연도 성적 7행')&&x.includes('없는 구단')),'찾지 못한 구단 경고 '+r.notes.join('/'));
+  ok(r.notes.some(x=>x.includes('구단 연도 성적 8행')&&x.includes('모르는 리그')),'모르는 리그 경고');
+  ok(r.notes.some(x=>x.includes('구단연혁 4행')),'구단연혁 모르는 구단 경고');
+  const e=ovlFileYears('MLB').find(e=>e.y===2016); ok(e&&e.order.length===1&&e.order[0].c==null&&e.order[0].club==='없는 구단','모르는 구단은 리그 기록에 이름으로만 '+JSON.stringify(e));
+  ok(!G.rosterSet.ovh.yrs.some(x=>x.club==='어느 구단')&&G.rosterSet.ovh.ev.length===2,'모르는 리그·구단 연혁은 저장 안 함'); });
+T('[12-19 해외 구단 연혁] 3. 시트는 시작 전 연도만: 게임이 가진 시즌(지난 시즌 등)은 저장된 기록이 우선하고, 시작 연도 행은 국내와 같은 오류다',()=>{
+  const r=YB1218(OVH1219(b=>{ b['구단 연도 성적'].push([2026,ovlNmOf(null,'NPB',5),'',1,100,40,3,1,'우승','NPB']); }));
+  ok(!r.errors.length,'가져오기 '+r.errors); withRng(9,()=>ovlInit()); ok((G.ovl&&G.ovl.NPB&&G.ovl.NPB.h||[]).some(h=>h.y===2026),'준비: 2026 해외 시즌이 저장되어 있음');
+  ok(G.rosterSet.ovh.yrs.some(x=>x.y===2026)&&!ovlFileYears('NPB').some(e=>e.y===2026)&&!ovlClubFile('NPB',5).years.length,'저장된 시즌이 시트보다 우선');
+  const r2=YB1218(OVH1219(b=>{ b['구단 연도 성적'].push([2027,ovlNmOf(null,'NPB',5),'',1,100,40,3,1,'','NPB']); }));
+  ok(r2.errors.some(x=>x.includes('구단 연도 성적 7행')&&x.includes('시작 시즌 전')),'시작 연도 행 '+r2.errors);
+  fresh(); ok(!G.rosterSet||!G.rosterSet.ovh,'새 게임에는 해외 시트 기록 없음'); ok(ovlFileYears('MLB').length===0&&ovlClubFile('NPB',0).years.length===0,'새 게임: 빈 결과'); });
+T('[12-19 해외 구단 연혁] 4. 내보내기에 리그 칸과 해외 구단 행이 실리고 다시 가져오면 같다. 빈 양식 설명에 해외 구단 예시',()=>{
+  YB1218(OVH1219(true)); const before=JSON.stringify(G.rosterSet.ovh), dom=JSON.stringify(leagueYears().filter(e=>!e.h));
+  const copy=rosterSetWorkbook('연습','',2027,{studio:true}), Y=copy['구단 연도 성적'], P=copy.포스트시즌, S=copy.구단연혁;
+  ok(Y[0].includes('리그')&&P[0].includes('리그')&&S[0].includes('리그'),'제목 행에 리그');
+  ok(Y.some(r=>r[0]===2015&&r[r.length-1]==='NPB')&&P.some(r=>r[r.length-1]==='NPB')&&S.some(r=>r[0]===3&&r[r.length-1]==='MLB'),'해외 행 내보내기');
+  G=structuredClone(globalThis.__yb1218w); worldReset(); let r; withRng(85,()=>{ patchStartingStaff(); r=rosterSetApply(copy); });
+  ok(!r.errors.length&&JSON.stringify(G.rosterSet.ovh)===before&&JSON.stringify(leagueYears().filter(e=>!e.h))===dom,'왕복 '+r.errors);
+  const t=rosterSetTemplate(2027); ok(t['구단 연도 성적'][0].includes('리그')&&t.설명.some(x=>x[1]==='해외 구단 예시'&&x[0]==='구단 연도 성적')&&t.설명.some(x=>x[0]==='구단연혁'&&x[1]==='해외 구단 예시'),'빈 양식 설명'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
