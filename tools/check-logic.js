@@ -51059,7 +51059,7 @@ T('[12-18 퓨처스 기록 일관성] 사임 뒤 옛 구단 2군 감독과 다�
 T('[12-18 퓨처스 기록 일관성] 일부 부문만 보관된 시즌도 남아 있는 두 구단 기록을 복원한다',()=>{const W=qaFarmWorld1218({rows:[{p:{id:1,isP:false},ts:[0,1]}]}),F=qaFarmArchive1218(W),S={y:2029,H:{lead:{hr:[[1,"당시이름",0,3]]}}},o=F.flhLeaders(S);ok(o.hr[0][3]===3&&(o.hr[0][4]||[]).length===2,'일부 보관 순위에서 실제 이적 전후 구단 기록 누락');ok(Array.isArray(o.era)&&S.H.lead.hr[0].length===4,'보관 원본 변경 또는 누락 부문 보충 실패');});
 T('[12-18 퓨처스 기록 일관성] 지난 시즌 개인 순위는 저장한 당시 이름을 유지한다',()=>{const W=qaFarmWorld1218({players:{1:{id:1,name:'현재이름'},2:{id:2,name:'현재둘'}}}),F=qaFarmArchive1218(W),S={y:2029,me:0,H:{tm:{},lead:{hr:[[1,'당시이름',0,3],[2,'당시둘',0,2]],era:[]}}};const a=F.flhLeadCard(S,3,false);ok(a.includes('당시이름')&&a.includes('당시둘')&&!a.includes('현재이름')&&!a.includes('현재둘'),'과거 순위의 첫 선수 또는 나머지 선수가 현재 이름으로 바뀜');});
 T('[12-18 퓨처스 기록 일관성] 오래된 경기 박스스코어의 선수 이름은 당시 저장본을 따른다',()=>{const W=qaFarmWorld1218({players:{1:{id:1,name:'현재이름'}}}),F=qaFarmArchive1218(W),x={h:0,a:1,hs:4,as:2,box:{h:{bat:[[1,'C',3,1,1,0,0,0,0,'당시이름']],pit:[]},a:{bat:[],pit:[[1,3,0,0,0,0,0,12,'당시이름']]}}};const b=F.flBox(x,{y:2029});ok(b.includes('data-v="1"')&&(b.split('당시이름').length-1)===2&&!b.includes('현재이름'),'옛 기록 이름 또는 선수 링크 사라짐');ok(F.flBox(x,{y:2030}).includes('현재이름'),'올해 박스스코어 이름 반영 변경');});
-function fo85Report(){const binds={G,lrPosRanks,lrProj,lrProspects,lrFarm,LR_KEYS,LR_AGE,LR_FARM,lg2Split:()=>false,avg,fmt3,clamp,tshort,dv:n=>String(n),esc:String,SLOTS_S:Object.fromEntries(LR_KEYS.map(k=>[k,k])),badge:()=>'',hiI:t=>'<i>'+t+'</i>',lrRankCol:()=>'',posLabel:()=>'',rchipG:n=>String(n),rcol:()=>''};return new Function(...Object.keys(binds),__qc1217Src('src/ui/league/45d_league_report.js')+';return lrView')(...Object.values(binds))();}
+function fo85Report(){const binds={G,lrPosRanks,lrProj,lrProspects,lrFarm,avImg:()=>'',LR_KEYS,LR_AGE,LR_FARM,lg2Split:()=>false,avg,fmt3,clamp,tshort,dv:n=>String(n),esc:String,SLOTS_S:Object.fromEntries(LR_KEYS.map(k=>[k,k])),badge:()=>'',hiI:t=>'<i>'+t+'</i>',lrRankCol:()=>'',posLabel:()=>'',rchipG:n=>String(n),rcol:()=>''};return new Function(...Object.keys(binds),__qc1217Src('src/ui/league/45d_league_report.js')+';return lrView')(...Object.values(binds))();}
 function fo85Fresh(){__seed(85019);buildWorld({lite:true});claimTeam(6);return G.user;}
 T('[12-18 리그 화면 QA] 구단 수와 구버전 일정에 맞는 정규시즌 경기 수로 승패를 예상한다',()=>{fo85Fresh();G.teams.push({...G.teams[0],id:10},{...G.teams[1],id:11});G.day=G.cal.open+1;G.cal.lv=0;const u=G.user;G.sea.rec[u]={w:4,l:2,t:1};_lrC={k:null};const row=lrProj().rows.find(r=>r.tid===u);ok(seasonG()===132&&Math.abs(row.pw+row.pl+row.t-132)<1e-6,'구버전 12구단 132경기 대신 '+(row.pw+row.pl+row.t)+'경기');G.cal.lv=1;_lrC={k:null};const next=lrProj().rows.find(r=>r.tid===u);ok(seasonG()===143&&Math.abs(next.pw+next.pl+next.t-143)<1e-6,'현행 12구단 143경기 대신 '+(next.pw+next.pl+next.t)+'경기');});
 T('[12-18 리그 화면 QA] 리그 예상 순위에서 이미 치른 무승부를 숨기지 않는다',()=>{const u=fo85Fresh();G.day=G.cal.open+1;G.sea.rec[u]={w:3,l:2,t:2};const h=fo85Report(),x=h.split('<div class="lr-row').find(x=>x.includes(' me')&&x.includes('lr-now'));ok(x&&/승 [0-9]+패 2무/.test(x)&&x.includes('3-2-2'),'예상 성적 또는 현재 기록에 무승부 누락');});
@@ -51505,6 +51505,30 @@ T('[12-19 리그별 레전드 보호] 미국 리그 큰 보장 계약 합의 문
   ok(ovnTerms(t(line),'MLB').endsWith(' · 트레이드 거부권'),'미국 상위 연봉 계약 '+ovnTerms(t(line),'MLB'));
   ok(!ovnTerms(t(line-1),'MLB').includes('거부권')&&!ovnTerms(t(line),'NPB').includes('거부권'),'기준 아래·일본은 없음');
   OVLEG_OFF=1; try{ ok(!ovnTerms(t(line),'MLB').includes('거부권'),'보호를 끄면 없음'); } finally { OVLEG_OFF=0; }
+});
+function __regionFanQa103(UI={},view={tot:100000,prev:10000,sido:[{k:'서울',v:100000,p:10000}],city:{}}){
+  const C={G:{user:0,teams:[{id:0,city:'서울'}]},UI,team:()=>({city:'서울'}),fmView:()=>view,fmSido:()=> '서울',FM_TILE:{서울:[1,1],강원:[2,1]},tshort:()=>"검수구단",hiI:()=>'',esc:String};
+  return new Function(...Object.keys(C),__src1122('src/ui/league/37f_fan_map.js')+';return fmMapView')(...Object.values(C))();
+}
+T('[12-18 지역 팬 화면 QA] 팬 자료가 없는 시도도 지도에서 눌렀다면 그 지역의 빈 상태를 표시한다',()=>{
+  const h=__regionFanQa103({fanMapR:'강원'});
+  ok(h.includes('data-v="강원" style="grid-column:3;grid-row:2" aria-pressed="true"')&&h.includes('강원 도시별'),'선택한 지역이 자동으로 서울로 돌아감');
+});
+T('[12-18 지역 팬 화면 QA] 실제 팬이 0명인 지역은 지도에서 팬 없음과 같은 색으로 표시한다',()=>{
+  const h=__regionFanQa103({}, {tot:100000,sido:[{k:'서울',v:100000},{k:'강원',v:0}],city:{}});
+  ok(/class="fm-tile lv0" data-a="fanMapR" data-v="강원"/.test(h),'팬이 0명인데 최소 보라색으로 채움');
+});
+T('[12-18 지역 팬 화면 QA] 0은 아니지만 매우 적은 팬 비중을 0.0%로 표시하지 않는다',()=>{
+  const h=__regionFanQa103({}, {tot:100000,sido:[{k:'서울',v:99999},{k:'강원',v:1}],city:{}});
+  ok(/data-v="강원"[^>]*title="강원 1명 · &lt;0.1%"/.test(h),'실제 팬의 비중을 0.0%로 표시');
+});
+T('[12-18 지역 팬 화면 QA] 전년 자료가 없는 도시의 현재 팬 수 전부를 증가량으로 표시하지 않는다',()=>{
+  const h=__regionFanQa103({}, {tot:100000,prev:10000,sido:[{k:'서울',v:100000,p:10000}],city:{서울시:{sido:'서울',v:65,p:null,s:.2},성북구:{sido:'서울',v:75,p:0,s:.2}}});
+  ok(!h.includes('+65')&&h.includes('+75')&&h.includes('>–</td>'),'자료 없음과 전년 팬 0명을 구분하지 않음');
+});
+T('[12-18 지역 팬 화면 QA] 지역 순위에서도 키보드로 시도를 선택할 수 있다',()=>{
+  const h=__regionFanQa103();
+  ok(h.includes('<th scope="row"><button type="button" class="lnk" data-a="fanMapR" data-v="서울" aria-pressed="true">서울</button></th>'),'지역 순위 항목이 키보드 버튼이 아님');
 });
 `;
 async function main(){
