@@ -83,6 +83,7 @@ Object.assign(A,{
   ratScale(v){ G.cfg=G.cfg||{}; G.cfg.scale=v==='2080'?'2080':'100'; save(); render(); if(UI.sheet!=null)try{ renderSheet(); }catch(e){} }, /* 능력치 표기 */
   obCer(v){ const ob=obOf(v); if(!ob)return; const r=obLateCer(ob.id); save(); toast(r); render(); },
   obAct(v){ const [id,k]=v.split(':'); const ob=obOf(id); if(!ob)return;
+    if(k!=='mgr'&&obcAway(ob)){ toast('야구를 떠나 있어 지금은 영입할 수 없습니다.',{error:true}); render(); return; } /* 33c: same pool rule as AI clubs */
     if(k==='front'){
       const why=obFrontWhy(ob);
       if(why){ toast('프런트에 영입할 수 없습니다. '+why,{error:true}); render(); return; }
