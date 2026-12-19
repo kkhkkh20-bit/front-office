@@ -21,7 +21,8 @@
 .l6-tbl tbody tr:nth-child(even) td{background:rgba(255,255,255,.03)}
 .l6-tbl tr.me td{background:color-mix(in srgb,var(--good) 12%,transparent)}
 .th-s{border:0;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0;white-space:nowrap}
-.lnk{border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;text-decoration:underline dotted;text-align:left}
+/* cafe 12-19 (1164): scoped to ladder tables; the bare .lnk rule leaked dotted underlines onto every name link in the game */
+.l6-tbl .lnk{border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;text-decoration:underline dotted;text-align:left}
 .l6-nmc{display:flex;gap:var(--space-1);align-items:center;min-width:0}
 .l6-tbl .good{color:var(--good)}.l6-tbl .bad{color:var(--bad)}
 .l6-dts{white-space:nowrap}

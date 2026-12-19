@@ -50602,6 +50602,9 @@ T('[12-19 해외 구단 연혁] 4. 내보내기에 리그 칸과 해외 구단 �
   G=structuredClone(globalThis.__yb1218w); worldReset(); let r; withRng(85,()=>{ patchStartingStaff(); r=rosterSetApply(copy); });
   ok(!r.errors.length&&JSON.stringify(G.rosterSet.ovh)===before&&JSON.stringify(leagueYears().filter(e=>!e.h))===dom,'왕복 '+r.errors);
   const t=rosterSetTemplate(2027); ok(t['구단 연도 성적'][0].includes('리그')&&t.설명.some(x=>x[1]==='해외 구단 예시'&&x[0]==='구단 연도 성적')&&t.설명.some(x=>x[0]==='구단연혁'&&x[1]==='해외 구단 예시'),'빈 양식 설명'); });
+T('[12-19 이름 점선] 래더 CSS의 이름 링크 점선 밑줄은 래더 표 안에만 적용된다(게임 전체 이름에 번지지 않음)',()=>{
+  const css=globalThis.__src1205k('src/css/uladder/09_lad6.css'); const bare=css.split('}').map(x=>x.trim()).filter(x=>x.startsWith('.lnk{')||x.split(String.fromCharCode(10)).some(l=>l.trim().startsWith('.lnk{'))).length; ok(bare===0&&css.includes('.l6-tbl .lnk{'),'범위 없는 .lnk 규칙이 남아 모든 이름에 점선이 생김');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
