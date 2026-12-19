@@ -25,7 +25,7 @@ function rsExtraRows(book,k,max,required,res,visit){
   }
   for(let i=1;i<sh.length;i++){
     const r=sh[i];if(!Array.isArray(r)||!r.some(v=>exlText(v)))continue;
-    visit(col=>exlText(r[h.indexOf(col)]),msg=>res.errors.push(k+' '+(i+1)+'행: '+msg));
+    visit(col=>exlText(r[h.indexOf(col)]),msg=>res.errors.push(k+' '+(i+1)+'행: '+msg),i+1);
   }
 }
 function rsApplyPicks(book,res,live=false){

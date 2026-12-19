@@ -1,7 +1,7 @@
 /* Optional pre-career club events and people. A maker supplies the history for
    a slot as a unit. No simulated careers, staff, achievements or GM retirements
    are created. Only explicit retired numbers constrain the jersey allocator. */
-const RS_STORY_H=['구단 번호','연도','내용','우승 구분','당시 구단'];
+const RS_STORY_H=['구단 번호','연도','내용','우승 구분','당시 구단','리그'];
 // 인물 id (cafe 12-16) is last so older files keep their layout. It names a preset club figure (CLUB_LORE).
 const RS_ICON_ID='인물 id';
 const RS_ICON_H=['구단 번호','이름','포지션','활동 기간','소개','등번호','영구결번','결번 연도','구분','교류',RS_ICON_ID];
@@ -34,8 +34,9 @@ function rsLorePresetOf(id){
 }
 function rsHeritageBook(g,empty=false){
   const z=g?.rosterSet?.heritage, out={};
-  if(empty||z?.events?.length)out.구단연혁=[RS_STORY_H.slice(),...(z?.events||[]).map(e=>
-    [e.tid??'',e.y,e.text,RS_STORY_TITLES[e.kind]||'',e.club])];
+  const ov=rsOvBookRows(g,'ev');
+  if(empty||z?.events?.length||ov.length)out.구단연혁=[RS_STORY_H.slice(),...(z?.events||[]).map(e=>
+    [e.tid??'',e.y,e.text,RS_STORY_TITLES[e.kind]||'',e.club]),...ov];
   const preset=(g?.teams||[]).flatMap(t=>rsLorePreset(g,t.id).map(p=>
     [t.id,p.name,p.pos||'',p.career||'',p.summary||'',p.no??'',p.retiredNo?'예':'',p.ry??'',RS_ICON_TIERS[p.tier]||'',p.meet?'예':'',p.id]));
   if(empty||z?.people?.length||preset.length)out.구단인물=[RS_ICON_H.slice(),...(z?.people||[]).map(p=>
@@ -54,7 +55,11 @@ function rsHeritageRead(book,names,set,res,part=null,live=false){
   const titles=set.season.titles;
   for(const [k,list] of Object.entries(titles))for(const y of list)crowns.set(y,+k);
   if(set.champ!=null)crowns.set(start-1,set.champ);
-  rsExtraRows(book,'구단연혁',3000,['구단 번호','연도','내용'],res,(get,fail)=>{
+  rsExtraRows(book,'구단연혁',3000,['구단 번호','연도','내용'],res,(get,fail,line)=>{
+    /* 12-19: overseas club history (22vo) */
+    const side=rsOvSide(book,get,'구단연혁',line,res,x=>{ const t=rsHeritageId(x,names); return Number.isInteger(t)&&!!G.teams[t]; },['구단 번호']);
+    if(side===null)return;
+    if(side)return part!=null?rsOvNote(res,'구단연혁',line,'담당 구단 파일에서는 해외 구단 연혁을 건너뜁니다.'):rsOvStoryRow(book,side,get,fail,line,res,start);
     const v=get('구단 번호'),tid=v?rsHeritageId(v,names):null, y=get('연도'), club=get('당시 구단'), desc=get('내용'), label=get('우승 구분');
     if(v?!valid(tid):!club||!label||part!=null)return fail('구단 번호를 확인하세요. 계승 구단이 없는 과거 우승은 번호를 비우고 당시 구단과 우승 구분을 입력하세요.');
     if(!year(y))return fail('시작 시즌 전의 연도를 입력하세요.');
@@ -114,6 +119,7 @@ function rsHeritageRead(book,names,set,res,part=null,live=false){
     people.push({tid,id:'lore:rs:'+tid+':'+rngHash('rsLore',key),name,pos,career,summary,no:no?+no:null,retiredNo:yes(flag),ry:ry?+ry:null,tier,meet:yes(allow)});
   }
   if(res.errors.length)return;
+  rsOvCommit(res,live);
   if(presetEdits.size)rsLoreEditApply(presetEdits,res,live);
   if(!people.length&&!events.length)return;
   if(live){

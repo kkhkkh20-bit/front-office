@@ -117,6 +117,7 @@
       "src/engine/players/22t_roster_history.js",
       "src/engine/players/22u_roster_heritage.js",
       "src/engine/players/22v_roster_years.js",
+      "src/engine/players/22vo_roster_ovs_years.js",
       "src/engine/players/22j_editor_quick.js",
       "src/engine/players/22k_editor_world.js",
       "src/engine/players/22j_photo_bulk.js",
