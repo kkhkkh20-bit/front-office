@@ -50,6 +50,8 @@ function ovlegNtcLine(){
   const k=Math.max(1,Math.floor(a.length*OVLEG.ntcTop));
   return C.ntc=Math.max(OVLEG.ntcMin,a.length?a[Math.min(a.length,k)-1]:0);
 }
+/* does a new guaranteed deal of `amt` in league lg carry the no-trade clause (US style, top-salary line) */
+const ovlegNtcFor=(lg,amt)=>!OVLEG_OFF&&!WORLD_BUILD&&!!G.ovr&&ovlegStyle(lg)==='us'&&(amt||0)>=ovlegNtcLine();
 /* regular-starter level of a league today: the top OVLEG.jpTop of its active organization players by rating.
    12-18: the fixed league line (wpsSt) moves from the start-world scale to the raised scale after the first preseason,
    which left 2 of 47 raised stars in Japan; a share of the league stays steady across seasons. */

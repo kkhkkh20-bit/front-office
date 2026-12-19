@@ -315,7 +315,7 @@ function ovxJpComp(e,p,c,players){
   const rank=mates.filter(x=>(x.ct?.amt||0)>p.amt).length+1,grade=rank<=3?'A':rank<=10?'B':'C';
   if(grade==='C'){ovxLog({k:'일본 FA 보상 없음',id:e.i,n:e.n,from:p.c,c,grade});return;}
   const roster=players.filter(x=>x!==e&&x.lg==='NPB'&&x.c===c&&!x.fa&&!x.dfa&&!x.ret&&!x.out).sort((a,b)=>r40Score(b)-r40Score(a)||a.i-b.i);
-  const open=roster.slice(28).filter(x=>ovxJapanese(x)&&x.ogLock!==G.year&&!ovgmDomesticHold(x)&&!ovrOpportunityActive(x));
+  const open=roster.slice(28).filter(x=>ovxJapanese(x)&&x.ogLock!==G.year&&!ovgmDomesticHold(x)&&!ovrOpportunityActive(x)&&!ovlegKeep(x)); /* 35zj: a raised star is always on the protected list */
   const best=open[0],med=mates.map(r40Score).sort((a,b)=>a-b)[Math.floor(mates.length/2)]??0;
   const take=!!best&&r40Score(best)>=med;
   const money=Math.round(p.amt*(take?(grade==='A'?.5:.4):(grade==='A'?.75:.6)));
