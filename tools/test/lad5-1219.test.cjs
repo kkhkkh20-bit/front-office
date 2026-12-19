@@ -66,7 +66,7 @@ dbTest('[12-19 래더 v5] 주간 마감: 다음 주 첫 요청이 지난주 1위
   const before = new Map(sq(S.DB, 'SELECT player_id, score FROM l5_rate').map(r => [r.player_id, r.score]));
   const wk = L.l5Week(S.clock.now), top = (await S.J('GET', '/api/v1/l5/board')).top; assert.equal(top[0].pub, pubOf(S.DB, a.id));
   S.clock.now = L.l5WeekRange(wk + 1).start + 1000;
-  const bd = await S.J('GET', '/api/v1/l5/board'); assert.equal(bd.week, wk + 1); assert.equal(bd.top.length, 0, '새 주는 도전 기록부터');
+  const bd = await S.J('GET', '/api/v1/l5/board'); assert.equal(bd.week, wk + 1); assert.equal(bd.top.length, 3, '새 주도 등록 덱 전체(old 0 -> new 3: 12-19 순위표는 경기 안 한 덱도 0승 0패로 나온다)'); assert.ok(bd.top.every(r => r.w + r.l + r.t === 0), '새 주는 0승 0패'); assert.equal(bd.n, 0, '우승 후보(이번 주 1경기 이상)는 아직 0');
   assert.equal(bd.champ.pub, pubOf(S.DB, a.id)); assert.equal(bd.champ.name, '도전팀'); assert.equal(bd.champ.nickname, '도전자');
   const h = await S.J('GET', '/api/v1/l5/hist'); assert.equal(h.champs.length, 1); assert.deepEqual([h.champs[0].w, h.champs[0].l], [2, 0]);
   const wk10 = await S.J('GET', '/api/v1/l5/hist?week=' + wk); assert.equal(wk10.top.length, 3, '그 주 경기한 덱만 순위(v6: 방어 경기도 셈, 예전 2 -> 3)'); 
@@ -117,9 +117,9 @@ dbTest('[12-19 래더 v5] 옛 단계 덱 옮기기: 덱마다 1000+25×단계로
   for (const [m, p] of [['PUT', '/api/ladder/deck'], ['PUT', '/api/ladder/tier'], ['DELETE', '/api/ladder/deck/w0000000000000001']]) { const r = await S.H(m, p, { wid: 'w0000000000000001', tier: 0, e: deck() }); assert.equal(r.status, 410, m + ' ' + p); }
   assert.equal(kv.size, 0);
 });
-test('[12-19 래더 v5] 스키마: migrations/0013_lad5.sql + 0014_lad6.sql이 worker/v1/lad5.js L5_SQL과 같다', async () => {
+test('[12-19 래더 v5] 스키마: migrations/0013_lad5.sql + 0014_lad6.sql + 0015_lad6_board.sql이 worker/v1/lad5.js L5_SQL과 같다', async () => {
   const fs = require('node:fs'), { L5_SQL } = await import(path.join(root, 'worker/v1/lad5.js'));
-  const body = ['0013_lad5.sql', '0014_lad6.sql'].flatMap(f => fs.readFileSync(path.join(root, 'migrations', f), 'utf8').split('\n').filter(l => l && !l.startsWith('--')));
+  const body = ['0013_lad5.sql', '0014_lad6.sql', '0015_lad6_board.sql'].flatMap(f => fs.readFileSync(path.join(root, 'migrations', f), 'utf8').split('\n').filter(l => l && !l.startsWith('--')));
   assert.deepEqual(body, L5_SQL.map(q => q.replace(/\n\s+/g, ' ') + ';'));
 });
 /* ---- v6 (owner 12-19): server matching, ladder plan, replays, defence games on the board ---- */
@@ -183,4 +183,29 @@ dbTest('[12-19 래더 v6] 방어만 한 덱도 주간 상위 10에 들고, 내 �
   assert.deepEqual([me.sides.att.n, me.sides.def.n, me.sides.def.w, me.sides.def.l], [0, 2, 2, 0]); assert.ok(me.sides.def.d > 0, '방어 점수 변동 합');
   assert.deepEqual([me.away.n, me.away.w, me.away.l], [2, 2, 0]); assert.equal(me.away.d, me.sides.def.d);
   assert.equal(me.games.filter(g => g.role === 'b').length, 2); assert.ok(me.games.every(g => g.id > 0), '방어 경기도 다시 보기 번호');
+});
+/* ---- 12-19 순위표 (owner "쭉 떠야지 1위부터", "본인 순위 쪽"): every registered deck, 50 a page; the title still needs a game this week ---- */
+dbTest('[12-19 래더 순위] 이번 주 순위는 경기 안 한 덱까지 점수순 1위부터 50개씩 쪽으로 나오고, 내 순위는 그 표의 순위이며, 우승은 1경기 이상 덱만', async () => {
+  const S = await setup(), L = await C, P = [];
+  for (let i = 0; i < 56; i++) { const p = await S.mk('단장' + i, 10 + i); assert.equal((await S.put(p, deck('덱' + i)))._s, 200); P.push(p); }
+  /* scores: deck i = 2000 - 10 i (deck 0 top), deck 7 ties deck 6 (older row first), deck 55 hidden */
+  P.forEach((p, i) => S.DB._sqlite.prepare('UPDATE l5_rate SET score = ? WHERE player_id = ?').run(i === 7 ? 2000 - 60 : 2000 - 10 * i, p.id));
+  S.DB._sqlite.prepare('UPDATE players SET hidden = 1 WHERE id = ?').run(P[55].id);
+  const order = sq(S.DB, 'SELECT r.pub FROM l5_rate r JOIN players p ON p.id = r.player_id WHERE p.hidden = 0 ORDER BY r.score DESC, r.created ASC, r.player_id ASC').map(r => r.pub);
+  assert.equal(order.length, 55);
+  const b1 = await S.J('GET', '/api/v1/l5/board'); secretsOut(b1, P, '순위표 1쪽');
+  assert.deepEqual([b1.total, b1.page, b1.pages, b1.per, b1.top.length], [55, 1, 2, 50, 50], '등록 덱 전체를 50개씩');
+  assert.deepEqual(b1.top.map(r => r.pub), order.slice(0, 50)); assert.deepEqual(b1.top.map(r => r.rank), order.slice(0, 50).map((_, i) => i + 1));
+  assert.ok(b1.top.every(r => r.w === 0 && r.l === 0 && r.t === 0), '경기 안 한 덱도 0승 0패로'); assert.equal(b1.n, 0, '우승 후보는 아직 없음');
+  assert.ok(!b1.top.some(r => r.pub === pubOf(S.DB, P[55].id)), '숨긴 덱은 빠짐');
+  const b2 = await S.J('GET', '/api/v1/l5/board?page=2'); assert.deepEqual(b2.top.map(r => r.rank), [51, 52, 53, 54, 55]); assert.deepEqual(b2.top.map(r => r.pub), order.slice(50));
+  assert.equal((await S.J('GET', '/api/v1/l5/board?page=99')).page, 2, '없는 쪽은 마지막 쪽으로');
+  const low = P[53], me = await S.J('GET', '/api/v1/l5/me', null, low.A); secretsOut(me, P, '내 덱');
+  assert.equal(me.rank, order.indexOf(me.pub) + 1, '내 순위 = 표의 순위'); assert.ok(me.rank > 50);
+  /* the top deck never plays; deck 3 wins one game -> the week's title goes to a deck with a game this week */
+  await play(S, P[3], pubOf(S.DB, P[54].id), 5, 0);
+  const wk = L.l5Week(S.clock.now); assert.equal((await S.J('GET', '/api/v1/l5/board')).n, 2, '우승 후보 = 이번 주 경기한 덱(공격·방어)');
+  S.clock.now = L.l5WeekRange(wk + 1).start + 1000;
+  const nb = await S.J('GET', '/api/v1/l5/board'); assert.equal(nb.champ.pub, pubOf(S.DB, P[3].id), '0경기 1위 덱이 우승하지 않음');
+  assert.equal(nb.total, 55, '새 주에도 전체 덱');
 });

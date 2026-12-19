@@ -55,13 +55,13 @@ function loyWait(s){ return !!s&&((s.folM&&G.year-s.folM.y<=CLAN_WAIT)||(s.gmFol
 /* 감독을 기다리는 사단 코치(코치 시장에 남은 사람만) */
 function clanFol(m){ if(!m||!m.id)return []; return (G.cmarket||[]).filter(c=>c.folM&&c.folM.id===m.id&&G.year-c.folM.y<=CLAN_WAIT&&(c.age||0)<STAFF_RET_AGE); }
 /* 선임 때 데려올 사단: 기다리는 사람이 있으면 그 사람들, 없으면 예전처럼(이름난 감독은 새 사단) */
-function mgrClanFor(n){ const F=clanFol(n); if(F.length)return F; return n.ob||n.inner?[]:mkClan(n); }
+function mgrClanFor(n){ const F=clanFol(n); if(F.length)return F; if(n&&n.ovm)return n.clan||[]; /* 12-19: an overseas manager brings the coaches he asked for (89f) */ return n.ob||n.inner?[]:mkClan(n); }
 /* 후보 카드·선임 직전: 시장을 떠난 사람은 빼고 기다리는 사람을 더한다 */
 function clanNow(m){ const F=clanFol(m); return F.concat((m.clan||[]).filter(c=>!c.folM&&!F.some(f=>f.role===c.role))); }
 const CLAN_WHY={fire:'경질된',resign:'물러난',expire:'계약이 끝난',retire:'은퇴한',move:'떠난'};
 function clanLeave(m,tid,why){ tid=tid??G.user; if(!m||!m.id||!G.coach||!G.coach[tid])return []; const C=G.coach[tid], out=[], L=[]; const wait=!m.interim&&!m.act&&(m.age||0)<STAFF_RET_AGE-2&&why!=='retire';
   for(const k of CKEYS){ const c=C[k]; if(!c||c.clan!==m.id||staffPending(c))continue; stAttr(c); const v=clanBond(c,m,tid); let loy=20; try{ loy=coachLoyalty(c,tid); }catch(e){}
-    const p=clamp(.45+v/100-(loy-20)/250,.2,.85); if(R()>=p)continue;
+    const p=clamp(.45+v/100-(loy-20)/250+(c.ovc?.3:0),.2,c.ovc?.95:.85); if(R()>=p)continue; /* 12-19: an overseas clan coach came for this manager and usually leaves with him (89f) */
     C[k]=null; const pay=coachPaySev(tid,c); c.yrs=0; c.from=tid; c.fromY=G.year; delete c.um; delete c.clanSep;
     if(wait&&R()<clamp(.6+v/200,.3,.9))c.folM={id:m.id,y:G.year}; else { c.clan=null; delete c.folM; }
     (G.cmarket=G.cmarket||[]).push(c); staffHistory('coach',c,'계약 종료',tid,`${m.name} 감독 퇴임에 따른 사단 동반 퇴임`); if(tid===ME())try{ interimLeft(c); }catch(e){}

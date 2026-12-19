@@ -108,10 +108,15 @@ function legPresSync(quiet){ if(G&&G.boss)for(const k of Object.keys(G.boss))try
 function legWins5(){ const H=(G.history||[]).filter(h=>h.order&&h.order[0]&&h.order[0].w!=null); const W=[];
   for(const t of G.teams)for(let i=0;i+5<=H.length;i++){ const S=H.slice(i,i+5); if(S[4].y-S[0].y!==4||finClubEra(t.id,S[0].y)!==finClubEra(t.id,S[4].y))continue; let w=0,l=0,c=0; for(const h of S){ const o=h.order.find(o=>o.tid===t.id); if(!o){ w=-1; break; } w+=o.w||0; l+=o.l||0; if(h.champ===t.id)c++; } if(w>=0)W.push({t:t.id,y0:S[0].y,y1:S[4].y,w,l,c}); }
   const sc=x=>x.c*1000+legPct(x); W.sort((a,b)=>sc(b)-sc(a)); const pick=[]; for(const x of W)if(!pick.some(p=>p.t===x.t&&p.y1>=x.y0&&x.y1>=p.y0))pick.push(x);
-  const gmOf5=x=>{ const r=legRec().L.find(r=>r.t===x.t&&r.y0<=x.y0+2&&r.y1>=x.y0+2); return r?r.n:null; }; /* 가운데 해 단장 */
+  const D=legRec().L;
+  const gmOf5=x=>{ const y=x.y0+2, rows=D.filter(r=>r.t===x.t&&r.y0<=y&&r.y1>=y);
+    // A part-season stint can cover the same calendar year as its successor.
+    const r=rows.find(r=>r.ys?.includes(y))||rows.filter(r=>!Array.isArray(r.ys)&&r.s>0).sort((a,b)=>b.y0-a.y0||b.y1-a.y1)[0];
+    return r?legPersonName(r.k,r.n):null;
+  };
   for(const x of pick){ x.gm=gmOf5(x); x.sc=sc(x); }
   const S=((G.myC&&G.myC.seas)||[]).filter(s=>!s.part).slice().sort((a,b)=>a.y-b.y); let me=null;
-  for(let i=0;i+5<=S.length;i++){ const Q=S.slice(i,i+5); if(Q[4].y-Q[0].y!==4||Q.some(s=>s.tid!==Q[0].tid))continue; const x={t:Q[0].tid,y0:Q[0].y,y1:Q[4].y,w:sum(Q.map(s=>s.w)),l:sum(Q.map(s=>s.l)),c:Q.filter(s=>s.ch===1).length}; x.sc=sc(x); if(!me||x.sc>me.sc)me=x; }
+  for(let i=0;i+5<=S.length;i++){ const Q=S.slice(i,i+5); if(Q[4].y-Q[0].y!==4||Q.some((s,j)=>s.tid!==Q[0].tid||s.y!==Q[0].y+j)||finClubEra(Q[0].tid,Q[0].y)!==finClubEra(Q[0].tid,Q[4].y))continue; const x={t:Q[0].tid,y0:Q[0].y,y1:Q[4].y,w:sum(Q.map(s=>s.w)),l:sum(Q.map(s=>s.l)),c:Q.filter(s=>s.ch===1).length}; x.sc=sc(x); if(!me||x.sc>me.sc)me=x; }
   if(me){ me.gm=legMeName(); me.rk=W.filter(p=>sc(p)>me.sc).length+1; }
   return {top:pick,me}; }
 /* 사람별 합계(단장 명예의 전당) */
@@ -124,7 +129,7 @@ function legPeople(){ const M=new Map(); for(const x of legRec().L){ let p=M.get
   /* 단장이 바뀐 날 경기 전에 재임 구간을 끊는다(사용자 결정은 날 사이에, AI 경질은 그날 일일 처리에서 일어난다) */
   wrap('psDayCore',null,()=>legTrack());
   wrap('switchTeam',()=>legTrack(),function(tid){legEnsure();if(myCOver()){const g=team(tid)?.gm;if(g&&!g.interim){const F=G.gmLegFinish?.y===G.year?G.gmLegFinish:(G.gmLegFinish={y:G.year,by:{}});legTrack();const st=G.gmSt?.[tid],from=st&&st.k===g.id?st:null;if(!F.by[tid])F.by[tid]={k:g.id,n:g.name,endD:G.day,w:from?.w0||0,l:from?.l0||0,ties:from?.t0||0};}}});
-  wrap('archPlayer',(r,a)=>{const p=a[0],x=p&&G.arch?.[p.id];if(x&&p.fr)x.fr={...p.fr};if(x)meTradeAgeMigrate();});
+  wrap('archPlayer',(r,a)=>{const p=a[0],x=p&&G.arch?.[p.id];if(x&&p.fr){ if(WORLD_BUILD)x.fr={...p.fr}; else x.franchise={...p.fr}; }if(x)meTradeAgeMigrate();});
   /* 맡은 구단을 떠나는 모든 길(이직·사임·경질·계약 만료·세대 교체)이 지나는 곳 */
   wrap('myCClose',(r,a,b)=>{if(b?.tid!=null){const D=legEnsure();for(const x of D.L)if(x.k===b.k&&x.t===b.tid&&!x.endD)x.endD=G.day;legHonor(b.tid,b.k,b.n);legPresVoid(b.tid,b.k);legPresEnd(b.tid,true);}},()=>{legEnsure();const tid=G.myC&&G.myC.tid,J=G.gmJoin;if(tid!=null&&myCOver()&&!(J&&J.y===G.year&&J.tid===tid&&J.psDone)){const F=G.gmLegFinish?.y===G.year?G.gmLegFinish:(G.gmLegFinish={y:G.year,by:{}});if(!F.by[tid])F.by[tid]={k:legMeK(),n:legMeName(),u:1,w:J?.w||0,l:J?.l||0,ties:J?.t||0,endD:G.day};else if(F.by[tid].k===legMeK())F.by[tid].endD=G.day;}return {tid,k:legMeK(),n:legMeName()};});
 })();

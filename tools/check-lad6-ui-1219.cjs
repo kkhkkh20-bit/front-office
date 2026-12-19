@@ -48,6 +48,10 @@ const DAY = 864e5;
     for (let k = 0; k < 3; k++) for (let i = 0; i < 14; i++) await game(others[i], k * 14 + i);
     clock.t = Date.now() - 600e3;
     for (let k = 0; k < 2; k++) for (let i = 0; i < 14; i++) await game(others[i], 100 + k * 14 + i);
+    /* 12-19 standings: 45 more decks that never play this week, so the table has 2 pages of 50 and shows 0-0 decks */
+    for (let i = 0; i < 45; i++) { const ip = '10.7.1.' + (i + 2), j = await call('POST', '/api/v1/player', { nickname: '쉬는단장' + i, platform: 'web' }, { ip }); assert.ok(j.ok, JSON.stringify(j));
+      const e = Object.assign({}, decks[i % decks.length], { name: '휴식 ' + i }); delete e.h;
+      const d = await call('PUT', '/api/v1/ladder/deck', { e, tier: 0, man: 1, l5: 1 }, { auth: 'Bearer ' + j.token, ip }); assert.ok(d.ok, '쉬는 덱 ' + i + ' ' + JSON.stringify(d).slice(0, 300)); }
     clock.t = Date.now();
     /* 1) 내 덱: register */
     await p.waitForSelector('[data-a="l5Reg"]', { timeout: 30000 });
@@ -61,18 +65,19 @@ const DAY = 864e5;
     /* the ladder depth chart = the career depth chart parts (dc-*) drawn from the deck snapshot */
     const ldc = sel => p.evaluate(sel => { const c = document.querySelector(sel); if (!c) return null; const pos = [...c.querySelectorAll('.dc-pos')];
       const R = pos.map(x => x.getBoundingClientRect()), hit = R.some((a, i) => R.some((q, j) => j > i && a.left < q.right - 1 && q.left < a.right - 1 && a.top < q.bottom - 1 && q.top < a.bottom - 1));
-      return { n: pos.length, hit, filled: pos.filter(x => x.querySelector('.dc-no')).length, rot: c.querySelectorAll('.dc-rot .dc-r').length, pen: c.querySelectorAll('.dc-pen .dc-r').length, career: c.querySelectorAll('[data-a="dcPos"],[data-a="player"]').length, sum: c.querySelector('.ldc-sum')?.innerText || '' }; }, sel);
+      return { n: pos.length, hit, filled: pos.filter(x => x.querySelector('.dc-no')).length, rot: c.querySelectorAll('.dc-rot .dc-r').length, pen: c.querySelectorAll('.dc-pen .dc-r').length, career: c.querySelectorAll('[data-a="dcPos"],[data-a="player"]').length, sum: (c.querySelector('.ldc-sum') || c.querySelector('.dc-sum'))?.innerText || '' }; }, sel);
     /* 1) 내 덱 배치도 */
-    await p.evaluate(() => { A.l5Reload(); }); await p.waitForFunction(() => L5.me && L5.me.e && document.querySelector('.ldc'), null, { timeout: 30000 });
-    { const d = await ldc('.ldc'); assert.ok(d && d.n === 9 && d.filled === 9 && !d.hit && !d.career && d.rot >= 5 && d.pen >= 5, '내 덱 배치도 ' + JSON.stringify(d)); assert.match(d.sum, /팀 종합.*투수.*타자.*1군 연봉.*캡/s); }
+    await p.evaluate(() => { A.l5Reload(); }); await p.waitForFunction(() => L5.me && L5.me.e && document.querySelector('.l6-tv'), null, { timeout: 30000 });
+    /* 12-19 old .ldc summary (팀 종합·투수·타자) -> the career club-screen header (.l6-tv, 팀 종합·타자·투수 like the career depth chart) */
+    { const d = await ldc('.l6-tv'); assert.ok(d && d.n === 9 && d.filled === 9 && !d.hit && !d.career && d.rot >= 5 && d.pen >= 5, '내 덱 배치도 ' + JSON.stringify(d)); assert.match(d.sum, /팀 종합.*타자.*투수.*1군 연봉.*캡/s); }
     await check('mine');
-    await p.click('.ldc .dc-pos[data-v$=":SS"]'); await p.waitForSelector('.ldc-cand table'); await check('mine_cand');
+    await p.click('.l6-tv .dc-pos[data-v$=":SS"]'); await p.waitForSelector('.dc-sheet .ldc-cand table'); await check('mine_cand'); await p.evaluate(() => { closeSheets(); render(); });
     /* 2) 선수단 표 */
     await p.evaluate(() => A.go('uld:squad')); await p.waitForSelector('.l6-ros table, .l6-tbl');
     { const r = await p.evaluate(() => ({ rows: document.querySelectorAll('.l6-tbl tbody tr').length, th: [...document.querySelectorAll('.l6-tbl thead th')].map(x => x.innerText).join('|') }));
-      assert.ok(r.rows >= 10, '선수단 행 ' + JSON.stringify(r)); assert.match(r.th, /이름.*나이.*종합.*잠재/s, '선수단 열 ' + r.th); }
+      assert.ok(r.rows >= 10, '선수단 행 ' + JSON.stringify(r)); assert.match(r.th, /선수.*나이.*종합.*잠재/s, '선수단 열 ' + r.th); /* 12-19 career roster header: 이름 -> 선수 */ }
     await check('squad');
-    await p.click('.l6-tbl tbody [data-a="l6PSheet"]'); await p.waitForSelector('.l6-ps'); await check('squad_sheet'); await p.evaluate(() => A.l6PSheet(''));
+    await p.click('.l6-tbl tbody [data-a="l6PSheet"]'); await p.waitForSelector('.lad-ps .pf-topnav'); await check('squad_sheet'); await p.evaluate(() => { closeSheets(); render(); }); /* 12-19 the career player sheet */
     /* 3) 작전: swap the first two batters and save; the career plan must stay */
     await p.evaluate(() => A.go('uld:plan')); await p.waitForSelector('.l6-ptabs');
     const gp0 = await p.evaluate(() => JSON.stringify(G.gplan || null));
@@ -106,16 +111,27 @@ const DAY = 864e5;
     await check('replay'); await p.evaluate(() => A.l6GClose());
     /* 6) 주간 순위 */
     await p.evaluate(() => A.go('uld:rank')); await p.waitForFunction(() => L5.board && L5.boardSt === 'ok' && document.querySelector('.l6-st'), null, { timeout: 20000 });
-    { const B = await p.evaluate(() => ({ rows: document.querySelectorAll('.l6-st')[0].querySelectorAll('tbody tr').length, th: [...document.querySelectorAll('.l6-st')[0].querySelectorAll('thead th')].map(x => x.innerText).join('|'), champ: document.querySelectorAll('.l6-st').length }));
-      assert.equal(B.rows, 10, '상위 10 ' + JSON.stringify(B)); assert.match(B.th, /순위.*승.*패.*승률.*점수.*연승.*최근 10경기/s); assert.equal(B.champ, 2, '지난주 우승 표'); }
+    { const B = await p.evaluate(() => ({ rows: document.querySelectorAll('.l6-st')[0].querySelectorAll('tbody tr').length, th: [...document.querySelectorAll('.l6-st')[0].querySelectorAll('thead th')].map(x => x.innerText).join('|'), champ: document.querySelectorAll('.l6-st').length,
+        total: L5.board.total, pages: L5.board.pages, first: document.querySelector('.l6-st tbody td').innerText, zero: [...document.querySelectorAll('.l6-st')[0].querySelectorAll('tbody tr')].filter(r => /^0$/.test(r.children[3].innerText) && /^0$/.test(r.children[4].innerText)).length,
+        my: (document.querySelector('.l6-myrank') || {}).innerText || '', pager: document.querySelectorAll('.l6-pager').length, rank: L5.me.rank }));
+      /* old 10 -> new 50: 12-19 the table lists every registered deck (14 that played + 45 idle + mine = 60), 50 a page */
+      assert.equal(B.rows, 50, '한 쪽 50개 ' + JSON.stringify(B)); assert.equal(B.total, 60, '등록 덱 전체 ' + JSON.stringify(B)); assert.equal(B.pages, 2); assert.equal(B.first, '1', '1위부터');
+      assert.ok(B.zero > 0, '경기 안 한 덱이 0승 0패로 나옴'); assert.equal(B.pager, 2, '쪽 넘김'); assert.ok(/내 순위/.test(B.my) && B.my.includes(B.rank + '위') && /점수/.test(B.my) && /연승/.test(B.my), '내 순위 줄 ' + JSON.stringify(B));
+      assert.match(B.th, /순위.*승.*패.*승률.*점수.*연승.*최근 10경기/s); assert.equal(B.champ, 2, '지난주 우승 표'); }
     await check('rank');
+    { const want = Math.ceil((await p.evaluate(() => L5.me.rank)) / 50), other = want === 1 ? 2 : 1;
+      await p.evaluate(v => A.l6RPage(String(v)), other); await p.waitForFunction(v => L5.boardSt === 'ok' && L5.board.page === v, other, { timeout: 20000 });
+      assert.ok(await p.evaluate(() => !document.querySelector('.l6-st tr.me')), '다른 쪽에는 내 덱 줄 없음');
+      await p.click('.l6-myr'); await p.waitForFunction(v => L5.boardSt === 'ok' && L5.board.page === v && document.querySelector('.l6-st tr.me'), want, { timeout: 20000 });
+      const r = await p.evaluate(() => { const t = document.querySelector('.l6-st tr.me'), a = t.getBoundingClientRect(), s = t.closest('.l5-body, .ui-scroll').getBoundingClientRect(); return { rank: +t.children[0].innerText, me: L5.me.rank, vis: a.bottom > 0 && a.top < innerHeight }; });
+      assert.equal(r.rank, r.me, '내 순위 줄을 누르면 내 덱이 있는 쪽 ' + JSON.stringify(r)); await check('rank_me'); }
     /* 7) 공개 덱 화면: depth chart + roster table, view only */
-    await p.click('.l6-st [data-a="l5View"]'); await p.waitForFunction(() => L5.view && L5.dk[L5.view] && L5.dk[L5.view].st === 'ok' && document.querySelector('.ldc'), null, { timeout: 20000 });
-    { const d = await ldc('.ldc'); assert.ok(d && d.n === 9 && d.filled === 9 && !d.hit, '공개 덱 배치도 ' + JSON.stringify(d));
-      const t = await p.evaluate(() => document.querySelector('.l5x').innerText); assert.ok(!/이 덱과 붙기/.test(t), '덱 화면에 직접 도전 버튼'); assert.ok(await p.evaluate(() => !document.querySelector('[data-a="l5Go"]'))); }
+    await p.click('.l6-st [data-a="l5View"]'); await p.waitForFunction(() => L5.view && L5.dk[L5.view] && L5.dk[L5.view].st === 'ok' && document.querySelector('.l6-tv'), null, { timeout: 20000 });
+    { const d = await ldc('.l6-tv'); assert.ok(d && d.n === 9 && d.filled === 9 && !d.hit, '공개 덱 배치도 ' + JSON.stringify(d));
+      const t = await p.evaluate(() => document.querySelector('.l6-tv').innerText); assert.ok(!/이 덱과 붙기/.test(t), '덱 화면에 직접 도전 버튼'); assert.ok(await p.evaluate(() => !document.querySelector('[data-a="l5Go"]'))); }
     await check('deck');
     /* no account id or token in any ladder answer; no direct challenge request */
-    for (const s of seen) { assert.ok(!/"p[0-9a-f]{16}"/.test(s.text) && !/ft1\./.test(s.text) && !/"(pid|token|email|device|dev)"\s*:/.test(s.text) && !/10\.(0\.0\.1|7\.0\.\d+)\b/.test(s.text) /* "ip" is innings pitched in a deck record; look for the seeded addresses instead */, '공개 응답에 계정 id·토큰 없음 ' + s.url); assert.ok(!/l5\/(challenge|rec)\b/.test(s.url), '직접 도전 요청 ' + s.url); }
+    for (const s of seen) { assert.ok(!/"p[0-9a-f]{16}"/.test(s.text) && !/ft1\./.test(s.text) && !/"(pid|token|email|device|dev)"\s*:/.test(s.text) && !/10\.(0\.0\.1|7\.[01]\.\d+)\b/.test(s.text) /* "ip" is innings pitched in a deck record; look for the seeded addresses instead */, '공개 응답에 계정 id·토큰 없음 ' + s.url); assert.ok(!/l5\/(challenge|rec)\b/.test(s.url), '직접 도전 요청 ' + s.url); }
     console.log('PC 1366x768: 배치도·선수단·작전·대전(경기 전/중/후)·지난 경기·주간 순위·덱 화면 통과, 래더 응답', seen.length, '개에 계정 id 없음');
     /* phone 390 */
     const ctx2 = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); const p2 = await ctx2.newPage(); p2.on('pageerror', e => errs.push(String(e)));
@@ -124,7 +140,7 @@ const DAY = 864e5;
     await p2.goto(url); await p2.waitForFunction(() => typeof newGame === 'function' && UI.title === true, null, { timeout: 90000 });
     await p2.evaluate(() => { DEMO.on = false; newGame(6); fdStart(); fdAdvance(false); let n = 0; while (G.fd && !G.fd.done && n++ < 500) fdAdvance(true); hireMgr(G.mmarket[0].id, 3); G.tut = { done: true, step: 99 }; G.medSet = true; UI.title = false; A.go('uld:mine'); });
     const c390 = async name => { await p2.waitForTimeout(300); const w = await p2.evaluate(() => ({ w: document.documentElement.scrollWidth, vw: innerWidth })); assert.ok(w.w <= w.vw, name + ' 390 가로 넘침 없음 ' + JSON.stringify(w)); if (shot) await p2.screenshot({ path: shot + '_' + name + '_390.png', fullPage: true }); };
-    await p2.waitForSelector('.ldc', { timeout: 30000 }); await c390('mine');
+    await p2.waitForSelector('.l6-tv', { timeout: 30000 }); await c390('mine');
     for (const [pg, sel] of [['squad', '.l6-tbl'], ['plan', '.l6-ptabs'], ['rank', '.l6-st'], ['ch', '[data-a="l6Find"]']]) { await p2.evaluate(pg => A.go('uld:' + pg), pg); await p2.waitForSelector(sel, { timeout: 20000 }); await c390(pg); }
     await p2.click('[data-a="l6Find"]'); await p2.waitForFunction(() => L6.m && L6.m.st === 'pre', null, { timeout: 90000 });
     assert.equal(await p2.evaluate(() => [...document.querySelectorAll('.l6-two .l6-side')].filter(x => x.offsetParent).length), 1, '390: 배치도는 한 팀씩');

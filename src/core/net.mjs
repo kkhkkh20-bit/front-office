@@ -113,7 +113,7 @@ export function netCreate(o) {
   N.records = (tier, season, scope) => N.call('GET', `/ladder/records?tier=${tier === 'all' || tier == null ? 'all' : tier | 0}${season ? '&season=' + (season | 0) : ''}${scope === 'league' || scope === 'career' ? '&scope=' + scope : ''}`, null, { auth: false }); /* 래더 기록실(사용자 11-18) · scope 한 리그/통산(래더 기록 세분화 11-18) */
   N.me = () => N.call('GET', '/ladder/me');
   /* ladder v5 (owner 12-19): one open league. Public pages need no login; challenge and result carry the server's one-use ticket */
-  N.l5Board = () => N.call('GET', '/l5/board', null, { auth: false, retries: 1 });
+  N.l5Board = page => N.call('GET', '/l5/board' + (page > 1 ? '?page=' + (page | 0) : ''), null, { auth: false, retries: 1 }); /* 12-19: 50 decks a page */
   N.l5Deck = pub => N.call('GET', '/l5/deck/' + encodeURIComponent(pub), null, { auth: false, retries: 1 });
   N.l5Search = q => N.call('GET', '/l5/search?q=' + encodeURIComponent(q), null, { auth: false, retries: 0 });
   N.l5Hist = w => N.call('GET', '/l5/hist' + (w != null ? '?week=' + (w | 0) : ''), null, { auth: false, retries: 1 });

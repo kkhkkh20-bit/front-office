@@ -73,7 +73,7 @@ function obsPosHit(pos,key){
   if(key==='OF')return ['LF','CF','RF'].includes(pos);
   return pos===key;
 }
-function obsWatchPage(){ if(G.unemp)return '<section class="card"><p class="small muted">구단을 맡고 있지 않습니다.</p></section>';
+function obsWatchPage(){ if(G.unemp){ obsPickReset(); return '<section class="card"><p class="small muted">구단을 맡고 있지 않습니다.</p></section>'; }
   const all=obsRowsAll(), f=UI.obsF||'all', pos=UI.obsPos||'all';
   const options={all:'포지션 전체',P:'투수',B:'야수',IF:'내야수',OF:'외야수',...POSK};
   const filtered=all.filter(x=>{
@@ -92,28 +92,53 @@ function obsWatchPage(){ if(G.unemp)return '<section class="card"><p class="smal
     return `<button class="candidate-name" data-a="${act}" data-v="${esc(act==='obsSel'?obsRowKey(x.k,x.id):String(x.id))}">${avImg(x.av)}<span>${esc(x.n)}<small>${esc(info)}</small></span></button>`;
   };
   const report=x=>`<button class="btn small" data-a="obsSel" data-v="${esc(obsRowKey(x.k,x.id))}" aria-label="${esc(x.n)} 리포트">리포트</button>`;
-  const row=x=>`<tr class="${sel===x?'on':''}"><td>${nameBtn(x)}</td><td>${report(x)}</td><td><span class="pill">${kl[x.k]}</span></td><td class="obs-cur">${R(x).cur}</td><td class="obs-pot">${R(x).pot}</td><td>${x.pri>=0?obsPriBtns(x):x.k==='fo'?`<span class="small">파악 ${x.know}%${x.dk?` <i class="good">+${x.dk}</i>`:''}</span>`:x.k==='ov'||x.k==='ow'?`<span class="small">${esc(x.ret)}</span>`:'<span class="small muted">-</span>'}</td><td class="num">${x.obs==null?'-':x.obs?`${x.obs}회`:'<b class="bad">0회</b>'}</td><td class="small">${x.last!=null?obsDay(x.last):'-'}</td><td class="small ${x.conf==='낮음'?'warn':''}">${esc(x.conf)}</td><td class="small">${esc(x.ev)}</td><td>${obsDropBtn(x,true)}</td></tr>`;
+  const pk=obsPickSet(), canPick=x=>x.k!=='ov', pkKey=x=>x.k+':'+x.id, pickable=L.filter(canPick), visible=new Set(pickable.map(pkKey)); UI.obsVis=[...visible];
+  for(const k of pk)if(!visible.has(k))pk.delete(k);
+  const allOn=visible.size>0&&[...visible].every(k=>pk.has(k));
+  const ck=x=>canPick(x)?`<button class="obs-ck${pk.has(pkKey(x))?' on':''}" data-a="obsPick" data-v="${esc(pkKey(x))}" aria-pressed="${pk.has(pkKey(x))}" aria-label="${esc(x.n)} 선택"></button>`:'';
+  const row=x=>`<tr class="${sel===x?'on':''}"><td class="obs-ckc">${ck(x)}</td><td>${nameBtn(x)}</td><td>${report(x)}</td><td><span class="pill">${kl[x.k]}</span></td><td class="obs-cur">${R(x).cur}</td><td class="obs-pot">${R(x).pot}</td><td>${x.pri>=0?obsPriBtns(x):x.k==='fo'?`<span class="small">파악 ${x.know}%${x.dk?` <i class="good">+${x.dk}</i>`:''}</span>`:x.k==='ov'||x.k==='ow'?`<span class="small">${esc(x.ret)}</span>`:'<span class="small muted">-</span>'}</td><td class="num">${x.obs==null?'-':x.obs?`${x.obs}회`:'<b class="bad">0회</b>'}</td><td class="small">${x.last!=null?obsDay(x.last):'-'}</td><td class="small ${x.conf==='낮음'?'warn':''}">${esc(x.conf)}</td><td class="small">${esc(x.ev)}</td><td>${obsDropBtn(x,true)}</td></tr>`;
   const warn=zero.length||low.length?`<p class="note warn small obs-warn" role="status">관찰 0회 ${zero.length}명 · 신뢰도 낮음 ${low.length}명${zero.length?` <button class="btn small" data-a="obsF" data-v="zero">0회만 보기</button>`:''}</p>`:'';
   const rows=L, pick=obsFocusPending(G.user), focusWarn=pick?`<p class="note warn small obs-warn" role="status">아마추어 담당이 줄어 기존 집중 ${pick.ids.length}명은 보통으로 관찰합니다. 계속 집중할 선수를 최대 ${cap}명 다시 골라 주세요. <button class="btn small" data-a="obsFocusDone">선택 마침</button></p>`:'';
   const sp=schSponSum(G.user);
-  const rowM=x=>`<div class="obs-m${sel===x?' on':''}">${nameBtn(x,true)}<span class="small obs-mr">${R(x).cur}${R(x).pot} ${x.obs==null?'':x.obs?`관찰 ${x.obs}회 · `:'<b class="bad">관찰 0회</b> · '}${esc(x.ev)} · 신뢰도 ${esc(x.conf)}</span><div class="obs-mact">${x.pri>=0?obsPriBtns(x):x.k==='fo'?`<span class="small">파악 ${x.know}%${x.dk?` (+${x.dk})`:''}</span>`:x.k==='ov'||x.k==='ow'?`<span class="small">${esc(x.ret)}</span>`:''}${report(x)}${obsDropBtn(x)}</div></div>`;
+  const rowM=x=>`<div class="obs-m${sel===x?' on':''}">${nameBtn(x,true)}<span class="small obs-mr">${R(x).cur}${R(x).pot} ${x.obs==null?'':x.obs?`관찰 ${x.obs}회 · `:'<b class="bad">관찰 0회</b> · '}${esc(x.ev)} · 신뢰도 ${esc(x.conf)}</span><div class="obs-mact">${ck(x)}${x.pri>=0?obsPriBtns(x):x.k==='fo'?`<span class="small">파악 ${x.know}%${x.dk?` (+${x.dk})`:''}</span>`:x.k==='ov'||x.k==='ow'?`<span class="small">${esc(x.ret)}</span>`:''}${report(x)}${obsDropBtn(x)}</div></div>`;
   const left=`<section class="card obs-list"><div class="row between wrapr"><h2 class="sec">관찰 명단 ${L.length}/${all.length}</h2><select data-a="obsPos" aria-label="관찰 포지션">${Object.entries(options).map(([k,v])=>`<option value="${k}"${k===pos?' selected':''}>${v}</option>`).join('')}</select><span class="small">집중 <b class="${fN>=cap?'warn':''}">${fN}/${cap}</b> <span class="muted">(아마추어 담당 ${obsScN(G.user)}명 × ${OBS_CAP_K})</span> · 연고 후원 ${sp.home}/${sp.homeAll}곳</span></div>
-    <div class="chips">${OBS_F.map(([k,l])=>`<button data-a="obsF" data-v="${k}" class="${f===k?'on':''}">${l} ${cnt(k)}</button>`).join('')}</div>${focusWarn}${warn}
-    ${!wide()?`<div class="obs-mlist">${rows.map(rowM).join('')||'<p class="small muted">조건에 맞는 선수가 없습니다.</p>'}</div>`:''}<div class="tw obs-scroll${wide()?'':' hide'}"><table class="sqt candidate-table obs-tbl"><thead><tr><th>선수</th><th>보고</th><th>구분</th><th>능력</th><th>잠재력</th><th>우선순위</th><th class="num">관찰</th><th>마지막</th><th>신뢰도</th><th>평가</th><th>행동</th></tr></thead><tbody>${rows.map(row).join('')||`<tr><td colspan="11" class="small muted">조건에 맞는 선수가 없습니다 ${hiI("아마추어 야구 › 선수에서 ☆, 드래프트 후보 ☆, 외국인 시장 '관찰', 선수 화면 '관심 선수'로 담습니다.")}</td></tr>`}</tbody></table></div>
+    <div class="chips">${OBS_F.map(([k,l])=>`<button data-a="obsF" data-v="${k}" class="${f===k?'on':''}">${l} ${cnt(k)}</button>`).join('')}</div>${pk.size?`<div class="row obs-pkbar"><span class="small">${pk.size}명 선택</span><button class="btn small" data-a="obsDropPick">선택 해제</button><button class="btn small" data-a="obsPickNone">선택 취소</button></div>`:(!wide()&&pickable.length?`<div class="row obs-pkbar"><button class="btn small" data-a="obsPickAll">전체 선택</button></div>`:'')}${focusWarn}${warn}
+    ${!wide()?`<div class="obs-mlist">${rows.map(rowM).join('')||'<p class="small muted">조건에 맞는 선수가 없습니다.</p>'}</div>`:''}<div class="tw obs-scroll${wide()?'':' hide'}"><table class="sqt candidate-table obs-tbl"><thead><tr><th class="obs-ckc">${pickable.length?`<button class="obs-ck${allOn?' on':''}" data-a="obsPickAll" aria-pressed="${allOn}" aria-label="전체 선택"></button>`:''}</th><th>선수</th><th>보고</th><th>구분</th><th>능력</th><th>잠재력</th><th>우선순위</th><th class="num">관찰</th><th>마지막</th><th>신뢰도</th><th>평가</th><th>행동</th></tr></thead><tbody>${rows.map(row).join('')||`<tr><td colspan="12" class="small muted">조건에 맞는 선수가 없습니다 ${hiI("아마추어 야구 › 선수에서 ☆, 드래프트 후보 ☆, 외국인 시장 '관찰', 선수 화면 '관심 선수'로 담습니다.")}</td></tr>`}</tbody></table></div>
     ${obsCapLine(f)}<p class="small muted">집중은 담당 스카우트가 그 학교를 먼저 찾고 경기도 더 챙겨 봅니다. 관찰이 쌓일수록 평가 범위가 좁아집니다. 다른 구단도 같은 상한으로 봅니다.</p></section>`;
-  return `<div class="obsw panel-flow">${left}${obsDetail(sel)}</div>`; }
+  return `<div class="obsw">${left}${obsDetail(sel)}</div>`; } /* cafe 12-19: no panel-flow here; its height packing put the report under the table at 6+ rows and beside it at 5 or fewer */
 /* 12-06y 관찰명단: list caps in one line, counted from the same lists the table shows. The overseas cap grows with the 외국인 › 스카우트망 levels */
 function obsCapLine(f){ try{ const n=ovwCount(), m=ovwMax(), lv=ovwNetN(), fw=(G.fwatch||[]).length;
   const ovTip=`해외 관찰 한도 = 15명 + 해외 스카우트망 투자 단계 합 × 5명(최대 40명). 지금 단계 합 ${lv}${m<40?`, ${Math.ceil((40-15)/5)-lv}단계 더 올리면 40명`:''}. 외국인 › 스카우트망에서 지역별로 올립니다. 은퇴·이적으로 기록만 남은 선수는 한도에 들지 않습니다.`;
   return `<p class="small obs-cap${f==='ow'||f==='fo'?'':' muted'}">해외 관찰 <b class="${n>=m?'warn':''}">${n}/${m}</b>${hiI(ovTip)} · 외국인 시장 관찰 <b class="${fw>=FW_MAX?'warn':''}">${fw}/${FW_MAX}</b>${f==='ow'?` <button class="btn small" data-a="go" data-v="transfer:net">스카우트망</button>`:''}</p>`; }catch(e){ return ''; } }
-Object.assign(A,{ obsF(v){ UI.obsF=v; UI.obsSel=null; render(); }, obsSel(v){ UI.obsSel=v; render(); },
+/* cafe 12-19 multi-select: row keys 'k:id' picked on the watch list (screen state only, never saved) */
+function obsPickSet(){ if(!(UI.obsPick instanceof Set))UI.obsPick=new Set(); return UI.obsPick; }
+function obsPickVisible(){ return Array.isArray(UI.obsVis)?UI.obsVis:[]; }
+function obsPickReset(){ obsPickSet().clear(); UI.obsVis=[]; }
+function obsDropOne(v){
+  const key=String(v), i=key.indexOf(':'); if(i<0||G.unemp)return false;
+  const k=key.slice(0,i), raw=key.slice(i+1); if(!raw)return false;
+  const id=obsId(raw), selected=obsRowKey(k,id); obsPickSet().delete(key); obsPickSet().delete(selected);
+  let present, drop;
+  if(k==='am'||k==='dr'){ present=()=>obsFollowSet(G.user).has(id); drop=()=>amUserFollow(id,false); }
+  else if(k==='fo'){ present=()=>fwatchOn(id); drop=()=>fwatchToggle(id); }
+  else if(k==='ow'){ present=()=>ovwOn(id); drop=()=>fwatchToggle(id); }
+  else if(k==='kbo'){ present=()=>(G.pwatch||[]).includes(id); drop=()=>pwatchToggle(id); }
+  else return false;
+  if(!present())return false;
+  drop();
+  if(present())return false;
+  if(String(UI.obsSel)===selected)UI.obsSel=null;
+  return true;
+}
+Object.assign(A,{ obsF(v){ UI.obsF=v; UI.obsSel=null; obsPickReset(); render(); }, obsSel(v){ UI.obsSel=v; render(); },
   obsFocusDone(){ obsFocusFix(G.user); if(G.obsFocusPick)delete G.obsFocusPick[G.user]; save(); render(); },
-  obsDrop(v){ const i=String(v).indexOf(':'), k=String(v).slice(0,i), raw=String(v).slice(i+1), id=obsId(raw); if(i<0||raw==='')return; /* 12-06y: string ids (school follows, school members, overseas) too */
-    if(k==='am'||k==='dr')amUserFollow(id,false);
-    else if(k==='fo'){ if(fwatchOn(id))fwatchToggle(id); }
-    else if(k==='ow'){ if(ovwOn(id))fwatchToggle(id); }
-    else if(k==='kbo'){ if((G.pwatch||[]).includes(id))pwatchToggle(id); }
-    if(String(UI.obsSel)===obsRowKey(k,id))UI.obsSel=null; toast('관찰 명단에서 뺐습니다.'); save(); render(); },
+  obsDrop(v){ if(obsDropOne(v)){ toast('관찰 명단에서 뺐습니다.'); save(); } render(); },
+  /* cafe 12-19: pick several rows and drop them at once */
+  obsPick(v){ if(!obsPickVisible().includes(v))return; const p=obsPickSet(); p.has(v)?p.delete(v):p.add(v); render(); },
+  obsPickAll(){ const p=obsPickSet(), vis=obsPickVisible(); const all=vis.length&&vis.every(k=>p.has(k)); for(const k of vis)all?p.delete(k):p.add(k); render(); },
+  obsPickNone(){ obsPickSet().clear(); render(); },
+  obsDropPick(){ const p=obsPickSet(), visible=new Set(obsPickVisible()); let n=0; for(const v of [...p])if(visible.has(v)&&obsDropOne(v))n++; p.clear(); if(n){ toast(n+'명을 관찰 명단에서 뺐습니다.'); save(); } else toast('뺄 선수가 없습니다.'); render(); },
+
   obsPri(v){ const s=String(v), j=s.lastIndexOf(':'); const id=obsId(s.slice(0,j)), e=obsSetPri(id,+s.slice(j+1)); if(e)toast(e); else amAutoChoice(id,true); save(); render(); },
   /* 12-06y: a full-list toast opens the matching filter here */
-  obsOpen(v){ UI.obsPos='all'; try{ closeSheets(); }catch(e){} UI.obsF=OBS_F.some(([k])=>k===v)?v:'all'; UI.obsSel=null; UI.tab='staff'; UI.sub=UI.sub||{}; UI.sub.staff='scouts'; UI.it=UI.it||{}; UI.it.scoutpg='watch'; render(); } });
+  obsOpen(v){ obsPickReset(); UI.obsPos='all'; try{ closeSheets(); }catch(e){} UI.obsF=OBS_F.some(([k])=>k===v)?v:'all'; UI.obsSel=null; UI.tab='staff'; UI.sub=UI.sub||{}; UI.sub.staff='scouts'; UI.it=UI.it||{}; UI.it.scoutpg='watch'; render(); } });

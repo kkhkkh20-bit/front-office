@@ -1600,3 +1600,63 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - Branch fix/trade-fa-and-broadcast-batch: stale trade offers cannot be revived through the counter or revert controls; late FA negotiation uses the last actionable day from the market's actual close schedule.
 - Overseas walk-off hits cap scoring credit at the winning runner's advance; no-DH relief pitchers inherit the slot from the departed pitcher. Domestic two-way DH broadcast snapshots use the batting view and keep older saved batting-box rows authoritative over a mismatched pitching snapshot.
 - Five rule cases were reproduced before these fixes. No release-note change.
+
+## 2026-12-19 · Imported draft history (53)
+- Branch tor53-20261219, based on 5429bdd72c2d. Derive the menu from available records, preserve distinct player IDs, link retired cards and filter by an active domestic or overseas club.
+- Five regressions failed before and passed after, plus two roster rules. Verified draft history and the neighbouring board at 1366px and 390px; the compiled engine and seeded new-game state match main.
+
+## 2026-12-19 · All-Star presentation (54)
+- Branch tor54-20261219. Match the recorded league labels in the roster, MVP, boxes and awards; open the selected season from the history table; distinguish an unheld derby from missing data.
+- Five rule regressions, static checks and desktop/phone All-Star and news navigation verified. No game engine or patch notes edits.
+
+## 2026-12-19 · Retired franchise archive (55)
+- Branch tor55-20261219. Keep the franchise marker separate from Futures rows. Old archives with only a marker retain verified first-team records without inventing the missing Futures records.
+- Five targeted rule regressions and real retired-card checks at 1366px and 390px. The complete seeded new-game state and next main RNG draw match main.
+
+## 2026-12-19 · Dynasty and GM timeline (57)
+- Branch tor57-20261219. Use the completed season to select the middle-year GM; stop a personal five-year window at a franchise succession. Cite the club identity of the season in appointments, titles, departures and retired-number history.
+- Five targeted regressions, actual timeline and dynasty navigation at 1366px and 390px, and exact seeded world/RNG match. No patch-note change.
+
+## 2026-12-19 · tor61-chronicle-tenure-20261219
+
+- Chronicle only: player milestones now use dated GM transitions instead of the year-end club. Unknown or same-day transition order stays labeled as club history. Explicitly GM-attributed MVP and franchise-star events survive an in-season move.
+- Verified five failing-to-passing regression cases, eight adjacent career tests, both builds, static checks, identical seeded world and RNG, and desktop/mobile Chronicle plus neighboring dynasty view. This patch never changes a saved record or game rule.
+
+## 2026-12-19 · tor62-profile-history-20261219
+
+- Active and resigned GM career cards now use the recorded season for contract, standings, trade and settlement club names. Never display a successor's badge on a historical row. A missing rank stays blank in the compact profile.
+- Five failing-to-passing rules, both builds, static checks, identical seeded world and RNG, and desktop/mobile active and resigned profiles plus neighboring dynasty screen.
+
+## 2026-12-19 · tor63-genealogy-badge-20261219
+
+- The previous GM summary and expanded season row reuse the historical club renderer in the genealogy view; do not imply a replacement's logo was the old club's crest. The current GM badge and saved ledgers are unchanged.
+- Two intentional red/green checks and five adjacent profile rules passed. Built both outputs, verified static and identical seeded world/RNG, and checked actual genealogy plus neighboring chronicle in desktop and phone viewports.
+
+## 2026-12-19 · tor65-historical-player-club-20261219
+
+- Historical player and league championship records no longer use a current emblem for a predecessor era. The player season component keeps the military-service mark and current club badges. Pre-game champions are no longer highlighted as the current user's club when the franchise was replaced.
+
+## 2026-12-19 · tor64-gm-champion-20261219
+
+- GM card championship clubs use the latest winning year within each franchise era. Same-era wins still yield one club; a re-founded club using the same slot no longer takes credit for an old championship. No saved world or RNG changes.
+- The three focused rules cover the old label and badge, distinct eras on one slot, and same-era dedupe with unrelated runners-up.
+
+## 2026-12-19 · tor68-award-season-identity-20261219
+
+- Season awards, Golden Glove finalists and older All-Star boxes respect the recorded club era. The active-season award race explicitly passes its own year so visiting past awards cannot replace its club name with an obsolete one.
+
+## 2026-12-19 · tor67-manager-franchise-20261219
+
+- Keep new manager records separate when the same manager stays through insolvency and re-founding. The historical table splits successor and predecessor records; old combined rows stay intact under a plainly labeled legacy heading. Missing legacy tie totals display as zero.
+
+## 2026-12-19 · tor70-historical-home-highlight-20261219
+
+- “Our club” emphasis in award cards/races and All-Star rosters/Derby now requires an employed GM and a matching franchise era. It does not change the MVP, winner or Best-12 markers, stored records or in-game results.
+
+## 2026-12-19 · tor71-observation-selection-20261219
+
+- The watchlist clears selection when filters or save slots change, prunes hidden rows, and limits bulk removal to visible picks. Individual removal also prunes selection; the success count reflects actual removals. School and overseas string keys continue to work.
+
+## 2026-12-19 · tor73-japan-roster-20261219
+
+- Japan active draft validates net registered places before any moves, including two-way exchanges. Farm walk-offs stop at the winning plate appearance; accelerated dates replay missing games before archiving and drafting. Registration changes use the previous and incoming organization. Past seasons show archived farm standings, not the current farm roster.

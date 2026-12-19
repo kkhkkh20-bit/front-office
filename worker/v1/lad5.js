@@ -41,6 +41,7 @@ export const L5_SQL = [
   'CREATE TABLE IF NOT EXISTS l5_reports (target TEXT NOT NULL, reporter TEXT NOT NULL, why TEXT, at INTEGER NOT NULL, PRIMARY KEY (target, reporter)) WITHOUT ROWID',
   'CREATE TABLE IF NOT EXISTS l5_decks (h TEXT PRIMARY KEY, body TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID',
   'CREATE TABLE IF NOT EXISTS l5_gx (id INTEGER PRIMARY KEY, sum TEXT)',
+  'CREATE INDEX IF NOT EXISTS l5_rate_order ON l5_rate (week, score DESC, created, player_id)', /* 12-19: the full weekly table pages in board order */
 ];
 export const l5Statements = () => L5_SQL.slice();
 export const L5_KEEP_MS = 28 * 864e5, L5_HIST_N = 30, L5_DIST_MS = 300e3, L5_SEED_N = 200;
@@ -141,20 +142,26 @@ const PLAYED = '(r.w + r.l + r.t) > 0'; /* v6: attack or defence games this week
 const played = r => !!r && ((r.w | 0) + (r.l | 0) + (r.t | 0)) > 0;
 /* a public row: no account id */
 const rowOut = (r, D, rank) => { const s = D ? scoutOf(r, D) : null; return Object.assign({ pub: r.pub, nickname: r.nickname, name: r.name, club: clubOf(r.club), score: r.score, w: r.w, l: r.l, t: r.t, ovr: r.ovr }, rank ? { rank } : {}, s ? { tags: s.tags } : {}); };
+/* 12-19 (owner "쭉 떠야지 1위부터"): the weekly table ranks every registered, visible deck by score (ties: older row, then id), games
+   this week or not. The weekly title still goes only to a deck with a game this week (closeWeek keeps PLAYED). */
 async function rankOf(db, cur, r) {
-  if (!played(r)) return null;
-  const x = await db.prepare(`SELECT COUNT(*) AS n ${BOARD_FROM} WHERE r.week = ? AND ${PLAYED} AND p.hidden = 0 AND (r.score > ? OR (r.score = ? AND (r.created < ? OR (r.created = ? AND r.player_id < ?))))`)
+  if (!r) return null;
+  const x = await db.prepare(`SELECT COUNT(*) AS n ${BOARD_FROM} WHERE r.week = ? AND p.hidden = 0 AND (r.score > ? OR (r.score = ? AND (r.created < ? OR (r.created = ? AND r.player_id < ?))))`)
     .bind(cur, r.score, r.score, r.created, r.created, r.player_id).first();
   return (x ? x.n : 0) + 1;
 }
-async function board(db, now) {
+export const L5_PAGE = 50;
+async function board(url, db, now) {
   const cur = await l5Tick(db, now), D = await dist(db, now), w = l5WeekRange(cur);
-  const rows = (await db.prepare(`SELECT ${BOARD_COLS} ${BOARD_FROM} WHERE r.week = ? AND ${PLAYED} AND p.hidden = 0 ORDER BY ${ORDER} LIMIT ?`).bind(cur, L5_TOP).all()).results || [];
+  const all = await db.prepare(`SELECT COUNT(*) AS n ${BOARD_FROM} WHERE r.week = ? AND p.hidden = 0`).bind(cur).first(), total = all ? all.n : 0;
+  const pages = Math.max(1, Math.ceil(total / L5_PAGE)), page = Math.min(pages, Math.max(1, parseInt((url && url.searchParams.get('page')) || '1', 10) || 1)), off = (page - 1) * L5_PAGE;
+  const rows = (await db.prepare(`SELECT ${BOARD_COLS} ${BOARD_FROM} WHERE r.week = ? AND p.hidden = 0 ORDER BY ${ORDER} LIMIT ? OFFSET ?`).bind(cur, L5_PAGE, off).all()).results || [];
   const last = await lastTen(db, rows.map(r => r.player_id));
-  const top = rows.map((r, i) => Object.assign(rowOut(r, D, i + 1), { streak: r.streak | 0, last10: last.get(r.player_id) || [] }));
+  const top = rows.map((r, i) => Object.assign(rowOut(r, D, off + i + 1), { streak: r.streak | 0, last10: last.get(r.player_id) || [] }));
   const n = await db.prepare(`SELECT COUNT(*) AS n ${BOARD_FROM} WHERE r.week = ? AND ${PLAYED} AND p.hidden = 0`).bind(cur).first();
   const champ = await db.prepare('SELECT week, pub, nickname, name, club, score, w, l, t FROM l5_weeks WHERE rank = 1 ORDER BY week DESC LIMIT 1').first();
-  return json(200, { ok: true, week: cur, label: w.label, ends: w.end, n: n ? n.n : 0, decks: D.n, top, champ: champ ? histOut(champ) : null });
+  /* top = this page of the full table (absolute ranks); n = decks with a game this week (title candidates); total = ranked decks */
+  return json(200, { ok: true, week: cur, label: w.label, ends: w.end, n: n ? n.n : 0, decks: D.n, total, page, pages, per: L5_PAGE, top, champ: champ ? histOut(champ) : null });
 }
 const histOut = r => ({ week: r.week, label: l5WeekRange(r.week).label, year: l5WeekRange(r.week).year, rank: r.rank, pub: r.pub, nickname: r.nickname, name: r.name, club: clubOf(r.club), score: r.score, w: r.w, l: r.l, t: r.t });
 async function hist(url, db, now) {
@@ -374,7 +381,7 @@ async function report(req, db, me, now) {
 export async function l5Public(rest, req, url, db, now) {
   if (req.method !== 'GET' || !rest.startsWith('l5/')) return null;
   if (!(await ensureL5(db))) return err(503, 'schema_missing');
-  if (rest === 'l5/board') return board(db, now);
+  if (rest === 'l5/board') return board(url, db, now);
   if (rest === 'l5/search') return search(url, db, now);
   if (rest === 'l5/hist') return hist(url, db, now);
   let m = rest.match(/^l5\/deck\/([^/]+)$/); if (m) return deckPage(db, now, m[1]);

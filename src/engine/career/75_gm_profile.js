@@ -12,7 +12,9 @@ const GM_BGD={star:'팬과 언론의 관심이 크고 감독과 쉽게 가까워
 /* starting deltas (user club only, once, no RNG): fan/press mood, owner trust, manager relation (also at every hire), other GMs, analysts' loyalty, agents' relation with our club */
 const GM_BGX={star:{fan:6,press:3,trust:-5,mgr:5},player:{fan:3,mgr:5},backup:{trust:2,mgr:8},corp:{trust:5},data:{press:3,ana:10},scout:{gms:5},agent:{trust:-3,ag:8},press:{press:6,fan:2,trust:-2}};
 function gmBgMgr(){ const P=G&&G.gmP; return P&&!G.unemp&&GM_BGX[P.bg]?GM_BGX[P.bg].mgr||0:0; }
-function gmBgApply(){ const P=G.gmP; if(!P||P.bgDone)return; P.bgDone=true; try{ prInit(); const t=team(G.user), X=GM_BGX[P.bg]||{};
+function gmBgApply(){ const P=G.gmP; if(!P||P.bgDone)return; P.bgDone=true; gmBgFx(GM_BGX[P.bg]||{}); }
+/* one background effect on the current club (12-19: also the 해외 연수 bonus, 07c unempStudyApply) */
+function gmBgFx(X){ try{ prInit(); const t=team(G.user);
   if(X.fan)G.pr.fan=clamp(G.pr.fan+X.fan,0,100); if(X.press)G.pr.press=clamp(G.pr.press+X.press,0,100); if(X.trust)t.trust=clamp((t.trust??55)+X.trust,0,100);
   if(X.mgr){ const m=G.mgr[G.user]; if(m&&!m.interim)m.rel=clamp(m.rel+X.mgr,0,100); }
   if(X.gms)for(const o of G.teams)if(o.id!==G.user)o.rel=clamp((o.rel??50)+X.gms,0,100);

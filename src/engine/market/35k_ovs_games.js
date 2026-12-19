@@ -74,12 +74,13 @@ function ovgmThrough(lg,L,through){
 }
 function ovgDaily(){
   if(!ovgmPrepare())return 0;
-  let n=0;
+  let n=0,jpAfter=false;
   for(const lg of OVL_LGS){
     const L=G.ovl[lg];
     if(L.cur?.y===G.year&&L.cur.gm){
       if(L.cur.gm.rules===1&&ovgmLive()){
         n+=ovgmThrough(lg,L,G.day);
+        if(lg==='NPB'){ovjfAfter();jpAfter=true;}
         n+=ovgmPostThrough(lg,L.cur,G.day);
         const gm=L.cur.gm;
         if(gm.closeDue&&gm.ps?.ch!=null){
@@ -89,7 +90,8 @@ function ovgDaily(){
       }else n+=ovgPlayDay(lg,L);
     }
   }
+  if(!jpAfter)ovjfAfter(); /* The first-team table may already have closed in December. */
   return n;
 }
 /* 남은 경기일 몰아 치르기(마감이 경기일보다 먼저 올 때) */
-function ovgFinish(lg,L){ const gm=L&&L.cur&&L.cur.gm; if(!gm)return; const [a,b]=ovgmBounds(lg,L.cur.y,gm), d0=G.day; if(gm.d>=b)return; _ovgC={k:'',g:G,m:{}}; /* one roster-strength pass for the whole catch-up, not one per day */ try{ for(let d=Math.max(a,gm.d+1);d<=b;d++){ G.day=d; _ovgC.k=G.year+':'+d; if(gm.usCal)ovusService(gm,L.cur.y,d);if(gm.jpCal)ovjpRegister(gm,L.cur.y,d); ovgPlayDay(lg,L); } }finally{ G.day=d0; _ovgC.k=G.year+':'+d0; } }
+function ovgFinish(lg,L){ const gm=L&&L.cur&&L.cur.gm; if(!gm)return; const [a,b]=ovgmBounds(lg,L.cur.y,gm), d0=G.day; if(gm.d>=b)return; _ovgC={k:'',g:G,m:{}}; /* one roster-strength pass for the whole catch-up, not one per day */ try{ for(let d=Math.max(a,gm.d+1);d<=b;d++){ G.day=d; _ovgC.k=G.year+':'+d; if(gm.usCal)ovusService(gm,L.cur.y,d);if(gm.jpCal)ovjpRegister(gm,L.cur.y,d); ovgPlayDay(lg,L); } }finally{ G.day=d0; _ovgC.k=G.year+':'+d0; } if(lg==='NPB')ovjfAfter(); }

@@ -27,7 +27,7 @@ function flClubGames(t,y){ const F=G.fl; if(F&&F.y===y){ const r=F.rec?.[t]; ret
 /* Season totals per player from futures lines: [{p,h,t,games}] (t = club with the most PA / outs, as stxQualified). */
 function flLineClub(p,h){ const s=histSvc(p,h); return s?.sv==='상무'&&!s.mix?FL_SM:h.t; }
 function flPlayerSeason(y){ if(!flYearReal(y))return [];
-  const live=Object.values(G.players||{}), arch=typeof archP==='function'?Object.entries(G.arch||{}).filter(([id,a])=>!G.players[id]&&(a?.fr?.some(r=>r?.y===y)||a?.tw?.fr?.some(r=>r?.y===y))).map(([,a])=>Object.assign(archP(a),{hist:(a.fr||[]).map(r=>Object.assign({lvl:'퓨처스'},archFull(r)))})):[];
+  const live=Object.values(G.players||{}), arch=typeof archP==='function'?Object.entries(G.arch||{}).filter(([id,a])=>!G.players[id]&&(archFuturesRows(a).some(r=>r?.y===y)||archFuturesRows(a?.tw).some(r=>r?.y===y))).map(([,a])=>Object.assign(archP(a),{hist:archFuturesRows(a).map(r=>Object.assign({lvl:'퓨처스'},archFull(r)))})):[];
   const out=[]; for(const p of live.concat(arch)){ if(!p||p.flTemp)continue; for(const q of [p,typeof twOther==='function'?twOther(p,true):null]){ if(!q)continue;
     const L=(q.hist||[]).filter(h=>flLineOk(h,y)); if(!L.length)continue; const h=Object.assign({},q.isP?ZP:ZB); const wt={};
     for(const x of L){ addTo(h,x); const t=flLineClub(q,x); if(t!=null)wt[t]=(wt[t]||0)+(q.isP?x.outs||0:x.pa||0); }

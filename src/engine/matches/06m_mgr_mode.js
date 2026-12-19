@@ -16,7 +16,7 @@ function mgAsk(MG,info,mk){ const i=MG.n++, L=MG.log; info.gi=MG.gi; if(i<(L.at|
 const mgClean=d=>d&&typeof d==='object'?d:null;
 /* the driver records a decision at the paused ask and moves on */
 function mgLogPut(log,i,d){ if(!log.d)log.d={}; if(d&&typeof d==='object'&&Object.keys(d).length)log.d[i]=d; else delete log.d[i]; log.at=Math.max(log.at|0,i+1); return log; }
-function mgReset(){ PSG=0; CLUTCH=0; RSP0=false; LBIP=null; MGQ=null; BPH=0; } /* after a pause thrown out of simGame0 */
+function mgReset(){ PSG=0; SIM_NEUT=0; CLUTCH=0; RSP0=false; LBIP=null; MGQ=null; BPH=0; } /* after a pause thrown out of simGame0 */
 const mgMine=(MG,s)=>!!MG&&MG.sd===s;
 const mgMan=(MG,s,k)=>!!MG&&MG.sd===s&&MG.so[k]==='m';
 /* manual pitching: the AI does not change our pitcher (half-start, pitch limit, blow-up, late fire) until the safety cap */
@@ -117,7 +117,7 @@ function mgLineup(s,C,d){ if(!d)return false; const ok=p=>p&&!(p.injOut>0); let 
     for(const x of d.ln){ const p=pool.get(Array.isArray(x)?x[0]:null), pos=Array.isArray(x)?x[1]:null; if(!p||seen.has(p.id)||!ORDER.includes(pos)||poss.has(pos)){ L.length=0; break; } seen.add(p.id); poss.add(pos); L.push([p,pos]); }
     if(L.length===9){ const ln={}; for(const [p,pos] of L)ln[pos]=p; s.order=L.map(x=>x[0]); s.posOf={}; for(const [p,pos] of L)s.posOf[p.id]=pos; s.bench=[...pool.values()].filter(p=>!seen.has(p.id)); s.defv=teamDefV(ln); s.start=s.order.map((p,o)=>({id:p.id,n:p.name,o,pos:s.posOf[p.id]})); done=true; } }
   if(d.sp!=null){ const p=[...C.rot,...C.pen].find(x=>x&&x.id===d.sp); if(ok(p)&&p!==s.sp){ s.sp=s.cur=p; s.used=new Set([p.id]); s.pitchers=[p.id]; s.pen=C.pen.filter(x=>x!==p&&ok(x)); done=true; } }
-  if(done){ s.box=new Map(); s.box.set(s.sp.id,pz()); s.order.forEach(p=>s.box.set(p.id,bz())); sideTraits(s); } return done; }
+  if(done){ s.box=new Map(); s.box.set(s.sp.id,pz()); s.order.forEach(p=>s.box.set(p.bk||p.id,bz())); sideTraits(s); } return done; }
 /* bunt for a hit: cut points on the existing bunt roll r -> [hit below, sacrifice below, batter out below, else force]. Bases empty: hit or out */
 function mgBhCut(b,base){ const ph=clamp(.18+((b.r.spd||50)-50)*.008+((b.r.con||50)-50)*.002,.05,.45); return base[0]||base[1]?[ph,ph+.5,ph+.8]:[ph,ph,Infinity]; }
 /* where the nine fielders stand for this batter (default depth + alignment), physics coordinates in m (x right, y to CF) */

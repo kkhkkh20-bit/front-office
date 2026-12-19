@@ -62,7 +62,7 @@ function aiFallExtension(t,p,years,room,ask,tried){
   }
   return aiExtNeg(p,t,years,room,tried);
 }
-function aiExtensions(all,only){ const done=[],tried=new Set();
+function aiExtensions(all,only,tried0){ const done=[],tried=tried0||new Set(); /* tried0 (12-19 delegateExtOne): the caller reads who was negotiated with */
   for(const t of G.teams){ if(t.id===ME()||(only!=null&&t.id!==only)||t.cash<-3000)continue; let room=capOf(G.year+1)*(t.mode==='contend'?1.0:.96)*aiCapMul(t)-capPay(t.id); let n=0;
     const C=all.filter(p=>p.team===t.id&&!p.foreign&&!p.ys&&!p.extNext&&!p.faC&&!p.ext&&p.age<=33&&ovr(p)>=56&&faSvc(p)-(p.svc||0)<=1&&faSvc(p)-(p.svc||0)>=0).sort((a,b)=>ovr(b)-ovr(a));
     const pl=planOf(t); for(const p of C){ if(n>=2)break; if(pl==='build'&&p.age>=29&&(WORLD_BUILD||p.age>31||ovr(p)<60||!startersOf(t.id).has(p.id)))continue; /* 유망주 수집 구단은 젊은 핵심만 묶는다 */ const ytf=faSvc(p)-(p.svc||0); const years=Math.max(extMinY(p),ovr(p)>=64&&p.age<=30?(R()<.5?6:5):ovr(p)>=60&&p.age<=30?5:p.age<=29?4:p.age<=32?3:2); /* 프랜차이즈 스타는 비FA 장기계약(5~6년, 카페 11-13 dddddd). 에이전트 최소 기간은 지킨다 */ const d00=round5(Math.min(faTop(),Math.max(extFloor(p,years),extDemand(p,years)*(hasAgent(p)?agExtMul(p,t.id):1)))); /* 감액 한도는 AI 구단도 같다(제보 11-17) */
@@ -87,6 +87,31 @@ function delegatedExtensions(all,manual=new Set()){
   }
   return ids;
 }
+/* 12-19 (cafe 1154): the GM hands one of our players to the front office for an extension talk, in season too, even with ownct off.
+   Same judgement and negotiation as the AI clubs and the winter delegation (aiExtensions inside withDelegateAiOffice), this player only.
+   Own hashed stream (no main R()). Once a season per player, so a refusal cannot be re-rolled day by day; blocked while the GM's own talk is live.
+   A deal is extNext like any in-season extension (starts next season, 03_fa_eligibility extStaleFix). The result is a 운영팀 letter. */
+function delegateExtBlock(p){ if(!p||G.unemp||p.team!==G.user)return '우리 구단 선수가 아닙니다.'; if(!canExtend(p))return '지금은 비FA 다년계약을 맺을 수 없는 선수입니다.';
+  if(p.dlgExt&&p.dlgExt.y===extSeasonKey())return `이번 시즌에 이미 운영팀이 협상했습니다(${p.dlgExt.ok?'합의':'결렬'}).`;
+  const S=p.extNg; if(S&&S.tid===p.team){ if(S.fold!=null&&G.day<S.fold)return `선수 측이 ${dsh(S.fold)}까지는 다년계약 이야기를 원하지 않습니다.`; if(S.d0!=null&&(S.rounds||0)>0&&G.day-S.d0<=CT_ROUND_DAYS)return '단장님이 직접 협상 중입니다. 직접 협상이 끝난 뒤 맡길 수 있습니다.'; }
+  if(p.extCounter&&p.extCounter.until>=G.day)return '선수 측 역제안이 남아 있습니다. 직접 답하거나 기한이 지난 뒤 맡길 수 있습니다.';
+  return ''; }
+function delegateExtWhy(p,t){ if(t.cash<-3000)return '구단 현금이 바닥이라 지금은 다년계약으로 묶지 않습니다.';
+  const ytf=Math.max(0,faSvc(p)-(p.svc||0)), years=Math.max(extMinY(p)||1,3); let room=0, d=0; try{ room=capOf(G.year+1)*(t.mode==='contend'?1.0:.96)*aiCapMul(t)-capPay(t.id); d=extDemandAll(p,years,t.id); }catch(e){}
+  if(d&&d-p.sal>room)return `요구액(${years}년 기준 연 ${money(d)})이 내년 샐러리캡 여유(${money(Math.max(0,Math.floor(room)))}) 밖입니다.`;
+  const who=`종합 ${Math.round(ovr(p))}, ${p.age}세`;
+  return ytf<=1?`FA를 앞두고 있지만 지금은 시장 평가에 맡기는 편이 낫다고 봅니다(${who}). 다른 구단도 팀의 핵심이고 FA 예상 몸값보다 싸게 묶을 수 있을 때만 미리 계약합니다.`
+    :`FA까지 ${ytf}시즌 남아 아직 묶을 때가 아닙니다(${who}). 다른 구단도 이렇게 일찍은 팀의 핵심 선수만 묶습니다.`; }
+function delegateExtOne(id){ const p=G.players[+id], b=delegateExtBlock(p); if(b)return {ok:false,st:'block',msg:b};
+  const t=team(G.user), tried=new Set();
+  withRng(rngHash('delegateExtOne',G.year,G.day,p.id),()=>withDelegateAiOffice(()=>aiExtensions([p],G.user,tried)));
+  const X=p.extNext, ok=!!X, st=ok?'ok':tried.has(p.id)?'fail':'skip', from=(period()==='season'||period()==='post')?'다음 시즌부터':'다가오는 시즌부터';
+  const msg=ok?`${p.name}와(과) 비FA 다년계약 ${X.years}년 연 ${money(X.annual)}에 합의했습니다. ${from} 적용됩니다.`
+    :st==='fail'?`${p.name} 측과 협상했지만 합의하지 못했습니다. 운영팀 판단: 선수 측 요구가 우리가 낼 수 있는 한도를 넘거나, 선수가 지금은 연장을 원하지 않습니다.`
+    :`${p.name}: 운영팀 판단으로 협상하지 않았습니다. ${delegateExtWhy(p,t)}`;
+  p.dlgExt={y:extSeasonKey(),d:G.day,ok:ok?1:0,st,msg};
+  mail('운영팀',`${p.name} 연장 협상 결과`,`단장님 지시로 다른 구단과 같은 기준을 적용해 ${p.name}의 비FA 다년계약을 검토했습니다. ${msg}`,{kind:'계약',ref:p.id});
+  return {ok,st,msg}; }
 // A four-year deal five seasons before FA guarantees a raise but secures
 // no free-agent seasons. When funded, price two extra years of control for
 // an established regular. Never start another negotiation if he declines.
