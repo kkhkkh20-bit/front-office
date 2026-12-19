@@ -121,6 +121,7 @@ globalThis.__tnHelp1218Src=()=>fs.readFileSync(path.join(__dirname,'..','src/ui/
 // old→new: the archive and PS table now use the shared club-season cell.
 globalThis.__champ948UiSrc=()=>[
   'const UI={},esc=x=>String(x??""),badge=()=>"";',
+  __p2s1203('src/ui/components/54c_col_editor.js','const COLS_LS=','function colEditBody('), /* old→new (12-20 기록 표 통일): psTable draws the shared column table (colTable/colHead/colTableWrap) */
   __p2s1203('src/ui/components/53_person_card.js','function uiClubSeason(','function reportMark('),
   __p2s1203('src/ui/players/39_player_sheet.js','function psTable(','/* 통산 기록 범위'),
   __p2s1203('src/ui/players/39_player_sheet.js','function archOvsNow(','/* 상단바와 메뉴'), /* old→new: archSheet calls archOvsNow (12-17 overseas career), defined just above it */
@@ -26854,8 +26855,9 @@ T('[review2-rec 12-13] R1 registered transfer before the first game',()=>{
 T('[review2-rec 12-13] R2 imported Futures lines excluded from first-team footer',()=>{
   fresh(); const p={id:-1,team:null,isP:false,hist:['1군','퓨처스'].map((lvl,i)=>({...ZB,y:2020,t:0,lvl,src:'import',g:1,h:i?9:2}))};
   const raw=JSON.stringify(p), rows=pfHistRows(p);
-  const tot=eval('(pfStatCells,preStatTag,esc)=>{'+__p2m1203('src/ui/players/39e_profile_tabs.js','function pfTotFoot(')+';return pfTotFoot}')((p,r)=>'<td>'+r.h.h+'</td>',()=>'',String);
-  ok(rows.some(r=>r.lg==='2군'&&r.h.h===9)&&tot(p,rows).includes('<td>2</td>'),'keep imported level and total');
+  /* 12-20 기록 표 통일: old pfTotFoot html footer -> new pfTotRows total rows drawn by the shared table; same check on the summed line */
+  const tot=eval('(()=>{'+__p2m1203('src/ui/players/39e_profile_tabs.js','function pfTotRows(')+';return pfTotRows})()');
+  ok(rows.some(r=>r.lg==='2군'&&r.h.h===9)&&tot(p,rows)[0].h.h===2,'keep imported level and total');
   ok(JSON.stringify(p)===raw,'no migration');
 });
 T('[review2-rec 12-13] P1 stage and bracket URLs resolve against the page even from external CSS',()=>{
@@ -27408,7 +27410,8 @@ T('[타수 기록 12-13] 타수는 실제 경기 기록에서 나온다: 지난 
   /* col-edit 12-13: season-table cells moved into column defs (ST_COLS_B); old check was '<th>타석</th><th>타수</th>' + '<td>h.ab||0</td>' in the template */
   /* old→new (ccd5cc07 overseas/foreign/amateur stat columns): a season line without the stat shows '-' (h.pa??'-', h.ab??'-'); same columns, same source */ ok(ps.includes("['pa','타석',h=>h.pa??'-'],['ab','타수',h=>h.ab??'-']"),'선수 화면 시즌 표');
   /* cafe follow-up 12-13: 통산 rows too (postseason 통산 row, departed-player table) */
-  ok(ps.includes('<td>$'+'{o.pa||0}</td><td>$'+'{o.ab||0}</td>')&&ps.includes('<th>타석</th><th>타수</th><th>타율</th><th>홈런</th><th>타점</th>'),'포스트시즌 통산 줄 타수');
+  /* old→new (12-20 기록 표 통일): the postseason table is drawn from column defs (PS_COLS_B), 타수 right after 타석 in every row incl. 통산 */
+  ok(ps.includes("['pa','타석',r=>r.o.pa||0],['ab','타수',r=>r.o.ab||0]")&&ps.includes("PS_DEF_B=['g','pa','ab','avg','hr','rbi','ops']"),'포스트시즌 통산 줄 타수');
   ok(ps.includes('<td>$'+'{r.pa||0}</td><td>$'+'{ab}</td>')&&ps.includes('<th>타석</th><th>타수</th><th>타율</th><th>홈런</th><th>OPS</th><th>도루</th>'),'떠난 선수 기록 타수');
   ok(st.includes("['pa','PA'],['ab','AB']")&&st.includes('ab:h.ab||0'),'기록 표 AB 열');
 });
@@ -27474,7 +27477,8 @@ T('[열 설정 12-13] 선수 시즌 통계 열은 고른 순서와 표시대로 
     ok(h2.includes('<th class="key">OPS</th>')&&h2.includes('<th>타석</th><th>타수</th><th>타율</th>'),'기본값으로: '+h2);
   }finally{ delete globalThis.colPick; }
   const sh=__src1205k('src/ui/players/39_player_sheet.js'), css=__src1205k('src/css/components/54_list_tools.css');
-  ok(sh.includes("colTableWrap(body,'st-colw')")&&sh.includes('colEditBtn(stColKey(p))'),'시즌 통계에 열 설정과 가로 스크롤');
+  /* old→new (12-20 기록 표 통일): one column button for the regular, postseason and fielding views (ck = stColKey(p) for 정규시즌), same wrapper */
+  ok(sh.includes("colTableWrap(body,'st-colw')")&&sh.includes('reg?stColKey(p)')&&sh.includes('colEditBtn(ck)'),'시즌 통계에 열 설정과 가로 스크롤');
   ok(src.includes('data-tw-scroll')&&css.includes('.colx>table :is(th,td):first-child{position:sticky;left:0'),'첫 열 고정, 열 넘기기 없음');
 });
 
@@ -44751,7 +44755,8 @@ globalThis.__cq1217=(ls)=>eval('(()=>{const matchMedia=()=>({matches:true});'+(l
 T('[12-17 카드 QC] 1. 시즌 중 이적: 개인 수상은 그해 한 줄(마지막 구단)에만, 우승은 우승 구단 줄에만, 통산 수상은 한 번씩',()=>{ fresh();
   const p=playersOf(G.user).find(q=>!q.isP&&!q.foreign&&!q.prospect), Y=G.year-1, [A,B]=G.teams.map(t=>t.id).filter(t=>t!==p.team).slice(0,2); ok(p&&A!=null&&B!=null,'준비');
   delete p.prev; delete p.mil; p.hist=[Object.assign({},ZB,{y:Y,t:A,lvl:'1군',g:60,pa:220,ab:200,h:60}),Object.assign({},ZB,{y:Y,t:B,lvl:'1군',g:50,pa:180,ab:160,h:50})]; p.aw=[Y+' 골든글러브'];
-  const tot=eval('(pfStatCells,preStatTag,esc)=>{'+__p2m1203('src/ui/players/39e_profile_tabs.js','function pfTotFoot(')+';return pfTotFoot}')(()=>'<td></td>',()=>'',String);
+  /* 12-20 기록 표 통일: old pfTotFoot html ('수상 2<') -> new pfTotRows row awN (drawn as '수상 2' by pfAw); same count */
+  const tot0=eval('(()=>{'+__p2m1203('src/ui/players/39e_profile_tabs.js','function pfTotRows(')+';return pfTotRows})()'), tot=(p,R)=>{ const t=tot0(p,R).find(x=>x.yl==='통산'); return t?'수상 '+t.awN+'<':''; };
   for(const ch of [B,A]){ G.history=(G.history||[]).filter(h=>h.y!==Y); G.history.push({y:Y,champ:ch});
     const R=pfHistRows(p), ra=R.find(r=>r.kbo&&r.y===Y&&r.t===A), rb=R.find(r=>r.kbo&&r.y===Y&&r.t===B); ok(ra&&rb,'두 구단 줄');
     ok(rb.aw.filter(a=>a==='골든글러브').length===1&&!ra.aw.includes('골든글러브'),'개인 수상이 두 줄에 '+JSON.stringify([ra.aw,rb.aw]));
@@ -44832,7 +44837,8 @@ T('[12-17 역사 QC] 1. 타자로 전향한 이도류: 시즌 자세히 포스�
   const p={id:-91217,name:'검수',isP:false,team:null,hist:[],psY:{[y]:{t:0,g:2,isP:true,outs:15,er:1,so:4,tw:{g:1,isP:false,pa:4,ab:4,h:2,hr:1,rbi:2}}}}; const raw=JSON.stringify(p);
   const L=pfSeasonParts(p,y).filter(x=>x.k==='포스트시즌'), b=L.find(x=>x.isP===false), q=L.find(x=>x.isP===true);
   ok(b&&b.h.ab===4&&b.h.h===2&&b.h.hr===1,'포스트시즌 타격이 기록 탭과 다름: '+JSON.stringify(b&&b.h)); ok(q&&q.h.outs===15,'포스트시즌 투구가 없음');
-  const box=eval('(esc,badge,tshort,UI)=>{'+__p2m1203('src/ui/players/39e_profile_tabs.js','function pfStatCells(')+__p2m1203('src/ui/players/39e_profile_tabs.js','function pfClubCell(')+__p2m1203('src/ui/players/39e_profile_tabs.js','function pfSeasonBox(')+';return pfSeasonBox}')(String,()=>'',String,{});
+  /* 12-20 기록 표 통일: pfSeasonBox now draws the shared column table (PFH_* column defs + colKeys/colTableWrap from 54c), so the eval takes those too */
+  const box=eval('(esc,badge,tshort,UI,localStorage)=>{'+__p2s1203('src/ui/components/54c_col_editor.js','const COLS_LS=','function colStep(')+__p2m1203('src/ui/components/54c_col_editor.js','function colTableWrap(')+__p2s1203('src/ui/components/54c_col_editor.js','const colTh=','function colTableWrap(')+__p2s1203('src/ui/players/39e_profile_tabs.js','const pfIsP=','function pfHistTab(')+__p2m1203('src/ui/players/39e_profile_tabs.js','function pfClubCell(')+__p2m1203('src/ui/players/39e_profile_tabs.js','function pfSeasonBox(')+';return pfSeasonBox}')(String,()=>'',String,{},{getItem:()=>null,setItem(){}});
   const h=box(p,y); ok(h.includes('투구(이도류)')&&h.includes('<td>5.0</td>')||h.includes('투구(이도류)')&&h.includes(ipStr(15)),'투구 표가 없음'); ok(h.includes('<td>4</td><td>4</td>'),'타격 칸에 4타석 4타수가 없음'); ok(JSON.stringify(p)===raw,'기록을 고침'); });
 T('[12-17 역사 QC] 2. 엑셀로 넣은 지난 기록: 역사 표와 시즌 자세히가 같은 줄(로스터 파일 21홈런)을 쓴다',()=>{ fresh(); const y=G.year-2;
   const p={id:-91218,name:'검수',isP:false,team:null,hist:[{...ZB,y,t:0,lvl:'1군',g:100,pa:400,ab:350,h:90,hr:3},{...ZB,y,t:0,lvl:'1군',src:'import',g:120,pa:500,ab:450,h:130,hr:21}]};

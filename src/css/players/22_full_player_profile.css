@@ -436,7 +436,7 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
 .ov-full .ov-will{margin:0}.ov-full .ov-will-why{grid-template-columns:minmax(0,1fr)}
 .ov-full .ov-story .pf-st,.ov-full .ov-story .row{margin-top:6px}.ov-full .ov-story .pf-st{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:baseline}.ov-full .ov-story .pf-st p{margin:0}
 .ov-full .ov-rec,.ov-full .ov-analysis,.ov-full .ov-story{margin-top:12px}
-.ov-full .ov-st :is(th,td),.ov-full .ov-an :is(th,td){white-space:nowrap}.ov-full .ov-st td.wps-lc{white-space:normal;min-width:120px}
+.ov-full .ov-st :is(th,td),.ov-full .ov-an :is(th,td){white-space:nowrap}.ov-full .ov-st .wps-lc{display:inline-block;white-space:normal;min-width:120px}
 .ov-full .pf-fmcard .pf-fm-face{position:relative;overflow:hidden}
 .ov-full .pf-fmcard .pf-fm-face>.ov-player-portrait.big{display:block;width:100%;height:100%;border-radius:0}
 .ov-full .pf-fmcard .pf-fm-face>.av.ini{display:grid;place-items:center;width:100%;height:100%;font-size:56px}
