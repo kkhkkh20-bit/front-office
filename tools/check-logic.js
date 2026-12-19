@@ -51396,6 +51396,39 @@ T('[12-19 통합 번호] 화면: 에디터의 번호 목록·점검은 종류별
   A.uidDbF('warn'); const w=F.uidDbView(UI.edr); ok(!w.includes('없는 구단(99)')&&w.includes('class="on" data-a="uidDbF" data-v="warn"'),'구분 칩');
   const ed=__qc1217Src('src/ui/players/72b_editor.js'), mo=__qc1217Src('src/ui/players/72g_editor_easy.js');
   ok(ed.includes("'ovl','db'];")&&ed.includes("S.v==='db'?uidDbView(S)")&&mo.includes("['db','번호 목록·점검'"),'에디터 연결');
+function fo100Report(opt={}){const {T=[[1,2,1,3,9,6],[2,1,2,3,3,15]],L=[[1,4,2,61],[1,4,2,62],[-1,1,2,63]],S,teams=4}=opt;const m={day:63,rep:{tid:1,T,L,S,by:S?'분석원':null}},V={m,G:{teams:Array.from({length:teams},(_,id)=>({id}))},esc:String,dobj:d=>({y:2100,m:3}),dmd:String,avg:a=>a.reduce((s,v)=>s+v,0)/(a.length||1),sum:a=>a.reduce((s,v)=>s+v,0),fmt3:n=>Number(n).toFixed(3),fmArea:()=>'',fmBar:()=>'',tdScatter:()=>'',hiI:()=>'',sfRk:(r,low)=>[...r.all].sort((a,b)=>low?a-b:b-a).indexOf(r.v)+1};const src=__qc1217Src('src/ui/media/19c_team_report.js');return new Function(...Object.keys(V),src+';return teamReport(m)')(...Object.values(V));}
+T('[12-18 월간 팀 보고서 QA] 아직 경기하지 않은 구단으로 리그 평균 득점과 실점을 낮추지 않는다',()=>{const h=fo100Report({T:[[1,2,1,3,9,6],[2,1,2,3,3,15],[3,0,0,0,0,0]]});ok(h.includes('리그 평균(득점 2.00 · 실점 3.50)'),'아직 경기가 없는 구단을 0점 구단으로 집계');});
+T('[12-18 월간 팀 보고서 QA] 겨우 세 경기를 했으면 최근 10경기 대신 실제 세 경기라고 쓴다',()=>{const h=fo100Report();ok(h.includes('최근 3경기 2승 1패')&&h.includes('직전 3경기 평균'),'세 경기의 결과를 열 경기 평균으로 안내');});
+T('[12-18 월간 팀 보고서 QA] 승률과 승수가 같으면 보고서에서도 공동 순위다',()=>{const h=fo100Report({T:[[2,2,1,3,9,6],[1,2,1,3,9,6],[3,1,2,3,4,8]]});ok(h.includes('공동 1위(승률')&&!h.includes('2위(승률'),'동률인 구단에 입력 순서로 다른 순위를 부여');});
+T('[12-18 월간 팀 보고서 QA] 과거의 소수 구단 표본에 현재 리그 구단 수를 적용하지 않는다',()=>{const h=fo100Report({teams:20,T:[[1,0,3,3,3,15],[2,3,0,3,15,3]],L:[[-1,1,5,61],[-1,1,5,62],[-1,1,5,63]]});ok(h.includes('리그 하위권 항목:')&&h.includes('경기당 실점'),'현재 팀 수를 임계값으로 써서 과거의 하위 지표를 빼먹음');});
+T('[12-18 월간 팀 보고서 QA] 시도하지 않은 도루를 성공률 0%로 비교하지 않는다',()=>{const h=fo100Report({teams:3,S:[[1,.7,4,0,0,4],[2,.65,3,7,1,2]]});ok(!h.includes('도루 성공률 0%')&&!h.includes('도루 성공률(2위)'),'도루를 시도하지 않았는데 실패율을 집계');});
+function __combineCardsQa101(opts={}){
+  const {G:gg={user:0,unemp:false,cal:{draft:120},players:{}},state={day:100,rows:{}},pool=[],tests={},window=true,limit=2,ui={}}=opts;
+  const X={G:gg,combineOf:()=>state,combineDay:()=>state.day,combineTests:()=>tests,combineWindow:()=>window,combineEligible:p=>!!p?.prospect,combineLimit:()=>limit,draftBoardPool:()=>pool,dmd:d=>'D'+d,money:String,posLabel:()=>'',COMBINE_COST:2,pager:(k,L,n)=>({items:L.slice(0,n),bar:''}),UI:ui,esc:x=>String(x==null?'':x),schNm:x=>String(x||'')};
+  const K=Object.keys(X); return new Function(...K,__src1122('src/ui/draft/35_combine_view.js')+';return {combineView,combineCard,combineLine};')(...K.map(k=>X[k]));
+}
+T('[12-18 컴바인 화면 QA] 공개 기록이 없는 구세이브도 신청 종료 뒤 완료한 개인 평가를 열 수 있다',()=>{
+  const p={id:3,name:'평가받은 신인',team:0}; const G0={user:0,cal:{draft:120},players:{3:p}};
+  const a=__combineCardsQa101({G:G0,state:{day:100,rows:{},none:1},tests:{3:{result:{who:'스카우트',text:'훈련에 성실한 편'}}},window:false}).combineView();
+  ok(a.includes('평가받은 신인')&&a.includes('훈련에 성실한 편')&&!a.includes('data-a="combineBook"'),'신청 종료 후 개인 평가가 숨겨짐');
+});
+T('[12-18 컴바인 화면 QA] 공개 기록이 없는 목록도 드래프트 표에서 누른 선수를 첫 카드로 보여 준다',()=>{
+  const pool=Array.from({length:10},(_,i)=>({id:i+1,name:'선수-'+(i+1)+'번',prospect:true})), players=Object.fromEntries(pool.map(p=>[p.id,p]));
+  const a=__combineCardsQa101({state:{day:100,rows:{},none:1},pool,ui:{combineFocus:10},G:{user:0,players,cal:{draft:120}}}).combineView();
+  ok(a.includes('선수-10번')&&a.indexOf('선수-10번')<a.indexOf('선수-1번'),'누른 선수가 첫 페이지에 없음');
+});
+T('[12-18 컴바인 화면 QA] 개인 테스트 한도가 찬 상태에는 신청할 수 없는 버튼을 표시하지 않는다',()=>{
+  const a=__combineCardsQa101({G:{user:0,cal:{draft:120},players:{2:{prospect:true}}},limit:1,tests:{1:{due:103}}}).combineCard(2,{name:'다른 신인',school:'A'},null);
+  ok(!a.includes('data-a="combineBook"'),'한도가 찼는데 예약 버튼이 나옴');
+});
+T('[12-18 컴바인 화면 QA] 공개 일부 수치가 비어 있으면 undefined 대신 실제 측정된 수치만 표시한다',()=>{
+  const a=__combineCardsQa101({state:{day:100,rows:{1:{max:144},2:{run:7.1},3:{absent:'부상'}}}});
+  const p=a.combineLine({id:1}),b=a.combineLine({id:2}),c=a.combineLine({id:3});
+  ok(p.includes('144 km/h')&&!p.includes('undefined')&&b.includes('—')&&!b.includes('undefined')&&c.includes('불참'),'부분 자료를 잘못 표시: '+[p,b,c].join(' '));
+});
+T('[12-18 컴바인 화면 QA] 공개 자료가 있어도 실제 개인 테스트 신청 마감일을 안내한다',()=>{
+  const a=__combineCardsQa101({state:{day:100,rows:{3:{name:'측정 선수',arm:120}}}}).combineView();
+  ok(a.includes('신청 마감 D118'),'일반 화면에서 신청 마감일이 빠짐');
 });
 `;
 async function main(){
