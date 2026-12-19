@@ -416,6 +416,8 @@ function draftPriTids(D){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)ret
 function dpkTxt(k){ if(!k||k.rd==null||k.no==null)return '지명'; return k.rd===0?(k.terr?'1차 지명':`우선지명 ${k.no}순위`):`${k&&k.rd}라운드 ${k&&k.no}순위`; } /* 순번 글: 우선지명은 라운드 대신 '우선지명' */
 function dpkS(k){ return k&&k.rd===0?(k.terr?'1차':`우선-${k.no}`):`${k&&k.rd}-${k&&k.no}`; }
 function draftPlan(){ const D=draftOrders(); if(!D)return null; const picks=[]; const N=draftPriTids(D); if(N.length)for(let i=0;i<DRAFT_PRI_N;i++)N.forEach(tid=>picks.push({rd:0,no:picks.length+1,tid,pid:null,pri:true})); picks.push(...draftTerrPicks(D,picks.length)); /* 1차 지명(연고 지명) 시행 중이면 구단마다 1번(10b_terr_pick) */ for(let r=0;r<DRAFT_ROUNDS;r++)(r===0?D.r1:D.r2).forEach((tid,i)=>{ const own=pkOwner(G.year,r+1,tid); picks.push(own===tid?{rd:r+1,no:i+1,tid,pid:null}:{rd:r+1,no:i+1,tid:own,from:tid,pid:null}); }); return picks; }
+/* our picks before the draft (cafe 12-19): each held pick with its overall index, and our own picks traded away. No RNG */
+function draftMyPicks(tid){ const L=draftPlan()||[]; return {mine:L.map((k,i)=>({k,i})).filter(x=>x.k.tid===tid),gone:L.filter(k=>k.from===tid&&k.tid!==tid)}; }
 function draftNo(tid){ const o=draftOrders(); if(!o)return null; const r1=o.r1.indexOf(tid)+1, r2=o.r2.indexOf(tid)+1, r1o=[...o.r2].indexOf(tid)+1; const f=(draftPlan()||[]).find(k=>k.tid===tid&&!k.terr); /* 지명권 거래를 반영한 실제 첫 지명(검수 11-07). 1차 지명(rd 0)은 뺀다 */ return {r1,r2,pen:o.pen.includes(tid)&&r1!==r1o,y:o.y,first:f?{rd:f.rd,no:f.no}:null}; } /* pen: 실제로 순번이 내려간 때만(검수 11-07) */
 /* 신인 보드 점수: 보드 화면과 추천 지명이 같은 식(잠재력 미확인은 현재 +6, 검수 11-07) */
 const draftVal=(rp,p)=>(rp.ofp??rp.cur+6)+rp.cur*.2+amDraftAdj(p); /* p: 공개 아마 성적 보정(AI 지명 aiDraftScore와 같은 amDraftAdj) */

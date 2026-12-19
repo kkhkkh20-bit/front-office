@@ -28,7 +28,7 @@ function twFlat(p){ const T=p.tw; const q=Object.assign({},p,{isP:!p.isP,r:{...T
    twSideHist: rows of the pitching (isP) or batting side, whichever of main/other holds it. twRowsBoth: [row, sideView] for both sides. Reads only, no RNG. */
 function twReal(p){ return p&&p.twV?(p.twBase||(G&&G.players&&G.players[p.id])||p):p; }
 function twOther(p,includeFutures=false){ const b=twReal(p); if(!b)return null; if(b.tw&&(b.tw.hist||[]).length)return twFlat(b); const a=b.arch, T=a&&a.tw; if(!T||!((T.rows||[]).length||T.preStats?.length||(includeFutures&&T.fr?.length)))return null;
-  const isP=!!T.isP, pos0=isP?'P':'DH'; const q=Object.assign({},b,{isP,pos:pos0,role:null,twV:1,hist:(T.rows||[]).map(r=>Object.assign({lvl:'1군',pos:r.pos||pos0},archFull(r))).concat(includeFutures?(T.fr||[]).map(r=>Object.assign({lvl:'퓨처스',pos:r.pos||pos0},archFull(r))):[],T.preStats||[])}); Object.defineProperty(q,'twBase',{value:b}); return q; }
+  const isP=!!T.isP, pos0=isP?'P':'DH'; const q=Object.assign({},b,{isP,pos:pos0,role:null,twV:1,hist:(T.rows||[]).map(r=>Object.assign({lvl:'1군',pos:r.pos||pos0},archFull(r))).concat(includeFutures?archFuturesRows(T).map(r=>Object.assign({lvl:'퓨처스',pos:r.pos||pos0},archFull(r))):[],T.preStats||[])}); Object.defineProperty(q,'twBase',{value:b}); return q; }
 /* review 7: archives made before review 5 copied a two-way player's file-imported other-side lines (p.tw.hist src:'import') into a.tw.rows without src,
    so they read as 1군 game seasons. A row with no league club or from a season before the first simulated one cannot be a game row: it moves to
    a.tw.preStats as an import. Two rows of one club in one season cannot both be game rows (one line per club-season): the one with game-only

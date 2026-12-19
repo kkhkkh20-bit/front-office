@@ -21,7 +21,7 @@ function l5Get(k,f,set){ if(L5[k+'St'])return; L5[k+'St']='loading'; const tk=L5
 const L5_SEEN='fronttime-l5-seen';
 const l5LoadMe=()=>{ if(!ulNet().signedIn()){ L5.meSt='ok'; L5.me=null; return; } let since=0; try{ since=+localStorage.getItem(L5_SEEN)||0; }catch(e){}
   l5Get('me',()=>ulV1Call(()=>ulNet().l5Me(since)),d=>{ if(L5.me&&L5.me.away&&!d.away)d.away=L5.me.away; L5.me=d; try{ if(d.at)localStorage.setItem(L5_SEEN,String(d.at)); }catch(e){} }); };
-const l5LoadBoard=()=>l5Get('board',()=>ulNet().l5Board(),d=>{ L5.board=d; });
+const l5LoadBoard=()=>l5Get('board',()=>ulNet().l5Board(L5.boardPage||1),d=>{ L5.board=d; L5.boardPage=d.page||1; });
 const l5LoadHist=()=>l5Get('hist',()=>ulNet().l5Hist(),d=>{ L5.hist=d; });
 function l5LoadDeck(pub){ const D=L5.dk; if(D[pub])return; const ks=Object.keys(D); if(ks.length>=8)delete D[ks[0]]; D[pub]={st:'loading'}; const tk=L5.tok;
   ulNet().l5Deck(pub).then(r=>{ if(tk!==L5.tok)return; D[pub]=l5Ok(r)?Object.assign({st:'ok'},r.data):{st:'err',msg:r.status===404?'이 덱은 지금 볼 수 없습니다. 덱을 내렸거나 숨긴 덱입니다.':l5Err(r,'덱을 받지 못했습니다.')}; },()=>{ if(tk===L5.tok)D[pub]={st:'err',msg:'덱을 받지 못했습니다.'}; }).finally(()=>{ if(tk===L5.tok)l5Done(); }); }

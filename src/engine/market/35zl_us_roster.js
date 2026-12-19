@@ -34,7 +34,7 @@ function ovusInjuries(y=G.year){
     if(ovusU('ovus-inj',e.i,y)>=ovusInjP(e))continue;
     const [a,b]=ovgmBounds(e.lg,y),f=Math.round((.03+ovusU('ovus-inj-f',e.i,y)*.94)*100)/100;
     if(a+Math.round(f*(b-a))<G.day)continue;
-    const d=Math.min(OVUS_IL.cap,OVUS_IL.min+Math.floor(-Math.log(1-ovusU('ovus-inj-d',e.i,y)*.999)*OVUS_IL.mean));
+    const d=Math.max(OVUS_IL.min,Math.round(Math.min(OVUS_IL.cap,OVUS_IL.min+Math.floor(-Math.log(1-ovusU('ovus-inj-d',e.i,y)*.999)*OVUS_IL.mean))*ovdInjF(e.lg,e.c))); /* 35zn: hired medical staff */
     e.ij={y,d,f};n++;
   }
   return n;

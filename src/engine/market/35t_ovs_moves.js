@@ -57,6 +57,7 @@ function ovgmDaily(){
     for(const lg of OVGM_LEAGUES)for(const [c,o] of state.clubs[lg].entries()){
       ovgmBudgetYear(lg,c,o,players);
       ovgmCoachYear(lg,c,o);
+      ovdYear(lg,c,o); /* 35zn: department contracts */
     }
     state.year=G.year;
     if(ovgmRosterMode('MLB')){r40Init();r40Trim();}
@@ -231,6 +232,7 @@ function ovgmWeek(){
         const policy=table.gp<30?o.style:pct>=.53?'win':pct<.46?'youth':o.style;
         ovgmPolicy(lg,c,policy,true);
         ovgmCoachAI(lg,c,o,row,date);
+        ovdAI(lg,c,o,date); /* 35zn: departments, same rule as the user's desk */
         if(date.m>=4&&date.m<=9){
           const fin=ovgmFinance(lg,c,players);
           const extend=players.filter(e=>e.lg===lg&&e.c===c&&ovgmExtendOffer(lg,c,e,fin)?.ok)

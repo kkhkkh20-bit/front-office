@@ -72,6 +72,16 @@
 .l6-hl{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:2px;font-size:var(--ui-caption)}
 .l6-away{margin:0}
 .l6-ros{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+/* 12-19 standings: my rank row above the table, pager */
+.l6-myrank{position:sticky;top:0;z-index:2;display:flex;flex-direction:column;gap:var(--space-1);margin:0 0 var(--space-2)}
+.l6-myr{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) var(--space-3);width:100%;min-height:var(--h-touch);padding:var(--space-1) var(--space-2);border:1px solid var(--line);border-radius:var(--r-sm);background:color-mix(in srgb,var(--good) 12%,var(--panel));color:inherit;font:inherit;font-size:var(--ui-body);text-align:left;cursor:pointer;min-width:0}
+.l6-myr:disabled{cursor:default}
+.l6-myr>span:first-child{font-weight:700}
+.l6-myr>b{font-size:var(--ui-heading)}
+.l6-myr>span{overflow-wrap:anywhere;min-width:0}
+.l6-myr em{margin-left:auto;font-style:normal;font-size:var(--ui-caption);opacity:.8}
+.l6-pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--space-1) var(--space-2);margin:var(--space-2) 0}
+.l6-pager .num{font-size:var(--ui-caption)}
 @media(min-width:1100px){
   .l6-twoc .l5-body,.l6-boxc .l5-body{min-height:0}
 }

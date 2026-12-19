@@ -4,6 +4,37 @@
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-19-ovs-awards',d:'12월 19일',t:'해외 리그에 시상·올스타·기록실이 생겼습니다',items:[
+    '해외 리그 화면의 기록 메뉴에서 시상, 올스타, 기록실을 고릅니다.',
+    '시상에서는 리그 전체 선수의 시즌 기록으로 뽑은 수상자를 국내 시상 화면처럼 봅니다. 일본은 MVP·신인왕·최고 투수상·골든글러브·베스트나인, 미국은 리그별 MVP·최고 투수상·신인왕·골드글러브·실버슬러거, 트리플A와 대만 프로야구는 MVP·신인왕을 시상하고, 시즌 중에는 수상 경쟁 순위가 보입니다. 받은 상은 선수 경력에 남습니다.',
+    '올스타에서는 미국과 일본 리그의 팬 투표 선발과 감독 추천 명단, 올스타전 점수와 MVP를 봅니다. 미국은 한 경기, 일본은 두 경기를 치르고 결과는 소식으로도 옵니다.',
+    '기록실에서는 통산 기록, 시즌 최고 기록, 대기록, 명예의 전당을 리그별로 봅니다.'
+  ]},
+  {id:'2026-12-19-nt-real-opponents',d:'12월 19일',t:'국가대표 상대국 선수단이 해외 리그 실제 선수로 꾸려집니다',items:[
+    '일본·미국·대만·도미니카공화국·베네수엘라·호주·멕시코 대표팀은 해외 리그에서 뛰는 그 나라 선수 중 능력과 최근 시즌 성적이 좋은 선수로 뽑힙니다. 일본은 일본 리그와 미국에서 뛰는 일본 선수, 미국은 미국 리그 1군과 트리플A의 미국 선수가 후보입니다.',
+    '국가대항 야구대회 밖의 대회에는 빅리거가 나오지 않고, 부상 중인 선수는 뽑히지 않습니다. 리그 선수가 모자라는 나라는 빈자리를 대표팀 선수로 채웁니다.',
+    '대회 기록은 그 선수의 대표팀 통산에 남고, 대회 중 다치면 소속 리그 경기에도 그 기간만큼 나오지 못합니다.',
+    '국가대표 화면의 참가국 명단에서 선수를 누르면 해외 리그 소속 구단과 최근 시즌 기록, 대표 출전 대회를 볼 수 있습니다.'
+  ]},
+  {id:'2026-12-19-ovs-bodies',d:'12월 19일',t:'해외 리그 기구와 고교 야구 기구를 볼 수 있습니다',items:[
+    '리그 › 협회의 해외 기구에서 미국·일본·대만 리그의 커미셔너와 선수 단체 대표, 임기, 다음 일정, 최근 결정을 봅니다. 해외 리그 화면의 리그 기구 버튼으로도 엽니다.',
+    '미국 리그는 5년마다 노사협약을 맺습니다. 협약이 끝날 때 드물게 직장폐쇄가 일어나고, 그동안에는 빅리그 구단끼리 트레이드를 할 수 없습니다. 일본 리그는 해마다 겨울 협상에서 외국인 1군 등록 한도가 바뀔 수 있고, 바뀐 한도는 모든 구단에 똑같이 적용됩니다.',
+    '고교 기구에서 한국·일본·미국 고교 야구를 운영하는 기구의 회장, 주최 대회, 프로 구단 접촉 규칙을 봅니다. 협상과 선거 결과는 뉴스로 나옵니다.'
+  ]},
+  {id:'2026-12-19-ovs-desk-menu',d:'12월 19일',t:'해외 단장실 메뉴가 국내 구단 메뉴와 같아졌습니다',items:[
+    '해외 단장도 왼쪽 메뉴에서 선수단, 경기 운영, 트레이드, 영입·계약, 스카우트, 스태프, 재정을 고릅니다.',
+    '메뉴를 고르면 단장실에 그 메뉴의 화면만 탭으로 보입니다. 선수단에는 기용 명단과 승격·강등, 40인·웨이버가, 경기 운영에는 타순·투수진과 전술이, 영입·계약에는 계약과 겨울 협상이 있습니다.'
+  ]},
+  {id:'2026-12-19-ovs-finance',d:'12월 19일',t:'해외 단장실에 재정 메뉴가 생겼습니다',items:[
+    '해외 단장실 왼쪽 메뉴와 단장실 탭의 재정에서 국내 재정 화면처럼 올해 예산, 향후 연봉, 한도·세금을 나눠 봅니다.',
+    '올해 예산에는 선수 연봉 예산과 남은 예산, 구단주 목표와 예산 인상률, 지도자 인건비와 부서 인건비가 있습니다. 숫자는 계약 연장·트레이드를 할 때 확인하는 금액과 같습니다.',
+    '향후 연봉에서 5개 시즌의 계약 연봉과 선수별 금액을 보고, 한도·세금에서 미국 리그 경쟁균형세 구간과 리그 규정을 국내와 비교합니다.'
+  ]},
+  {id:'2026-12-19-ovs-dept-hire',d:'12월 19일',t:'해외 단장실에서 의무·프런트·스카우트·전력분석 인력을 직접 뽑습니다',items:[
+    '해외 단장실 감독·코치 탭의 부서 인사에서 자리를 고르면 현직과 후보 5명이 보입니다. 선임, 재계약(계약 마지막 해), 해임을 할 수 있고, 해임하면 구단 기본 인선이 다시 맡습니다.',
+    '부서 인건비 예산은 지도자 예산과 따로 관리하고, 중도 교체 위약금은 남은 연봉의 25%입니다. 리그마다 자리 수가 다르며 구단 정보의 운영진·스태프에도 같은 사람이 보입니다.',
+    '기본 인선보다 나은 의무 인력은 미국 리그 부상 기간을 줄이고, 전력분석원은 경기 준비, 스카우트는 선수 평가 정확도를 높입니다. 다른 해외 구단 단장도 같은 규칙으로 2월, 7월, 9월에 인선합니다.'
+  ]},
   {id:'2026-12-19-ext-risk',d:'12월 19일',t:'비FA 다년계약: 젊은 선수는 시장 평가를, 베테랑은 보장을 원합니다',items:[
     '선수마다 다년계약을 보는 눈이 다릅니다. 29세 이하 젊은 선수는 FA 시장에서 평가받기를 원해 시장 평가의 상단 쪽을 요구하고, 계약 기간이 길면 FA 기회를 내주는 만큼 연봉을 더 원합니다. FA를 1~2년 앞둔 야망 큰 선수는 금액과 관계없이 "시장에서 평가받고 싶다"며 연장을 거절하기도 합니다.',
     '31세 이상 베테랑은 보장을 원합니다. 시장 평가의 하단이나 그보다 낮은 연봉도 받아들이고, 기간이 길수록 연평균을 낮춰 줍니다. 30세 전후는 그 중간입니다. 구단 애착이 크거나 부상 이력이 있는 선수, 실속형·관계형 에이전트의 선수는 젊어도 보장 쪽으로 기웁니다.',
@@ -4752,7 +4783,7 @@ document.addEventListener('toggle',e=>{ const d=e.target; if(!d||!d.matches)retu
 function patchPopTitle(){ if(!PATCH.length||UI.patchClosed)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; return patchPopHtml(); }
 function patchPop(){ if(!G||UI.title||!PATCH.length)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; if(UI.patchClosed)return ''; if(G.tut&&!G.tut.done&&!UI.pnAfterUpd)return ''; /* onboarding first (Codex play review 12-02): the update popup waits until the first-season guide is done */ return patchPopHtml(); }
 function patchPopHtml(){ let L=patchUnseen(); if(!L.length&&UI.pnAfterUpd)L=PATCH.slice(0,1); if(!L.length)return '';
-  return `<div class="rv-w pn-w"><div class="rv pn"><div class="pn-top"><span class="eyebrow">업데이트 소식</span><span class="small muted">새 업데이트 ${L.length}개 · 위에서부터 최신</span></div><div class="pn-body">${L.map(x=>patchBlock(x,false)).join('')}${patchPast(L.length)}</div><a class="pn-cafe" href="${FEEDBACK_URL}" target="_blank" rel="noopener">${cafeMark(34)}<b>공식 카페 · 프런트야구</b><span>질문·건의·버그 제보는 네이버 카페에 남겨 주세요. 다음 업데이트에 반영합니다.</span><i>카페 가기 ›</i></a><div class="pn-foot"><button class="btn primary block" data-a="patchOk">확인</button></div></div></div>`; }
+  return `<div class="rv-w pn-w"><div class="rv pn"><div class="pn-top"><span class="eyebrow">업데이트 소식</span><span class="small muted">새 업데이트 ${L.length}개 · 위에서부터 최신</span></div><div class="pn-body">${L.map(x=>patchBlock(x,false)).join('')}${patchPast(L.length)}</div><a class="pn-cafe" href="${FEEDBACK_URL}" target="_blank" rel="noopener">${cafeMark(34)}<b>공식 카페 · 프런트야구</b><span>육성 공략·운영 노하우, 내 구단 자랑, 건의와 버그 제보까지. 다른 단장님들과 함께 나눠 보세요.</span><i>카페 둘러보기 ›</i></a><div class="pn-foot"><button class="btn primary block" data-a="patchOk">확인</button></div></div></div>`; }
 /* 처음 화면·게임 설정용: 게시판처럼(구단주 11-24). 목록(번호·제목·날짜·항목 수, 새 글 표시) → 글 보기(이전·다음 글), 월별 보기·검색·쪽 넘김.
    읽은 위치는 이 화면 안에서만(UI). 저장·엔진과 무관 */
 const PN_PER=12;

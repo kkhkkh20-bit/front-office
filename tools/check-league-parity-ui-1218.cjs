@@ -50,6 +50,34 @@ const OUT=process.env.LP1218_OUT||path.join(os.tmpdir(),'league-parity-1218');
    {const ok=!dk.why&&dk.people>=8&&dk.crew>=10&&dk.sw<=width+1&&(width<1100||dk.sh<=height+1);if(!ok)fails++;console.log((ok?'PASS ':'FAIL ')+width+' desk staff tab · departments people '+dk.people+' · crew rows '+dk.crew+' · scroll '+dk.sw+'x'+dk.sh+(dk.why?' · '+dk.why:''));}
    await page.evaluate(()=>{const b=document.querySelector('.ovgm-depts');b&&b.scrollIntoView({block:'start'});});
    await page.screenshot({path:path.join(OUT,'desk-'+width+'.png')});
+   /* stage 3 (12-19): department hiring on the desk staff tab: seat picker, current person, candidates; hire one and the department view shows him */
+   const dh=await page.evaluate(()=>{UI.ovgmDept='front:ops';render();const box=document.querySelector('.ovgm-dept-hire');box&&box.scrollIntoView({block:'start'});
+     const btn=[...(box?.querySelectorAll('[data-a="ovgmDeptContract"]')||[])].find(b=>b.textContent==='선임'),v=btn?.getAttribute('data-v')||'',[lg,c,k,id,len,exp]=v.split('|');
+     const err=btn?ovdSign(lg,+c,k,id,+len,false,exp):'no button';render();
+     return {cands:box?box.querySelectorAll('.ovgm-dir').length:0,tip:!!box?.querySelector('.hi-i'),err,shown:!!document.querySelector('.ovgm-depts')?.textContent.includes(ovdPerson('NPB',3,'front:ops').name),sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};});
+   {const ok=dh.cands>=3&&dh.tip&&!dh.err&&dh.shown&&dh.sw<=width+1&&(width<1100||dh.sh<=height+1);if(!ok)fails++;console.log((ok?'PASS ':'FAIL ')+width+' desk department hiring · candidates '+dh.cands+' · hired shown '+dh.shown+' · scroll '+dh.sw+'x'+dh.sh+(dh.err?' · '+dh.err:''));}
+   await page.evaluate(()=>{const b=document.querySelector('.ovgm-dept-hire');b&&b.scrollIntoView({block:'start'});});
+   await page.screenshot({path:path.join(OUT,'desk-dept-'+width+'.png')});
+   /* stage 5 (12-19): the desk's 재정 tab, three sub-tabs like the domestic 재정 screen */
+   for(const sub of ['bud','fut','lim']){
+    const fm=await page.evaluate(sub=>{UI.ovgmTab='money';UI.it=UI.it||{};UI.it.ovfin=sub;render();document.querySelector('.ovgm-nav')?.scrollIntoView({block:'start'});const tabs=[...document.querySelectorAll('.itabs button')].map(b=>b.textContent);
+      return {tabs,cards:document.querySelectorAll('.ovgm .card, .ovgm section').length,side:!!document.querySelector('[data-a="ovgmTask"][data-v="money"]'),pay:document.body.textContent.includes(ovgmDollars(ovgmFinance('NPB',3).pay)),sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};},sub);
+    const ok=fm.tabs.join(',').includes('올해 예산,향후 연봉,한도·세금')&&fm.cards>0&&(width<1100||fm.side)&&(sub!=='bud'||fm.pay)&&fm.sw<=width+1&&(width<1100||fm.sh<=height+1);if(!ok)fails++;
+    console.log((ok?'PASS ':'FAIL ')+width+' desk finance '+sub+' · cards '+fm.cards+' · scroll '+fm.sw+'x'+fm.sh);
+    await page.screenshot({path:path.join(OUT,'desk-fin-'+sub+'-'+width+'.png')});
+   }
+   /* desk menu merge (12-19): on the home desk the side menu holds the domestic entries; a desk tab lights its entry and the desk shows that entry's pages */
+   const mm=await page.evaluate(()=>{const out=[];A.tab('home');
+     for(const [entry,tab,sub] of [['roster','players',['players']],['lineup','tactics',['lineup','tactics']],['trade','trade',[]],['transfer','extend',[]],['draft','draft',[]],['staff','staff',[]],['money','money',[]],['home','main',[]]]){
+       UI.ovgmTab=tab;render();const lit=[...document.querySelectorAll('.fmside [aria-current=page]')].map(b=>b.dataset.v);
+       const nav=[...document.querySelectorAll('.ovgm-nav [data-a=ovgmTab]')].map(b=>b.dataset.v);
+       out.push({entry,tab,lit,nav,ok:lit.length===1&&lit[0]===entry&&JSON.stringify(nav)===JSON.stringify(sub.length>1?sub:[])||lit.length===0&&innerWidth<1100});}
+     const labels=[...document.querySelectorAll('.fmside button span')].map(x=>x.textContent);
+     return {out,labels,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};});
+   {const want=['선수단','경기 운영','트레이드','영입·계약','스카우트','스태프','재정'],bad=mm.out.filter(x=>!x.ok),ok=!bad.length&&(width<1100||want.every(l=>mm.labels.includes(l))&&!mm.labels.includes('타순·투수진')&&!mm.labels.includes('계약 연장'))&&mm.sw<=width+1;
+    if(!ok)fails++;console.log((ok?'PASS ':'FAIL ')+width+' desk menu merge · side '+(width<1100?'(phone)':mm.labels.filter(l=>want.includes(l)).join('/'))+(bad.length?' · '+JSON.stringify(bad[0]):''));}
+   await page.evaluate(()=>{UI.ovgmTab='lineup';render();});await page.screenshot({path:path.join(OUT,'desk-menu-'+width+'.png')});
+   await page.evaluate(()=>{UI.tab='club';UI.clubInspect=null;UI.clubExt='ovs:NPB:3';UI.clubExtTab='gm';render();});
    /* stage 2b-2: the players tab's roster count carries the league roster rules with domestic values in the shared ? help */
    const pl=await page.evaluate(()=>{UI.ovgmTab='players';render();const h=[...document.querySelectorAll('.ovgm-detail')].map(d=>d.querySelector('.hi-i')).find(Boolean);
      return {tip:h?h.getAttribute('data-tip'):'',sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};});
@@ -64,6 +92,19 @@ const OUT=process.env.LP1218_OUT||path.join(os.tmpdir(),'league-parity-1218');
      return {want:ovusAAClub(2).length,n:s?s.querySelectorAll('tbody tr').length:0,tip:s?.querySelector('.hi-i')?.getAttribute('data-tip')||'',sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,tw:s?s.querySelector('.tw').scrollWidth-s.querySelector('.tw').clientWidth:-1};});
    {const ok=aa.n>=20&&aa.n===aa.want&&aa.tip.includes('더블A')&&aa.sw<=width+1&&(width<1100||aa.sh<=height+1);if(!ok)fails++;console.log((ok?'PASS ':'FAIL ')+width+' Triple-A page Double-A section · rows '+aa.n+' · scroll '+aa.sw+'x'+aa.sh+' · table overflow '+aa.tw+' · Double-A people '+aa.want);}
    await page.screenshot({path:path.join(OUT,'aa-'+width+'.png')});
+   /* 12-19 league bodies: league › 협회 › 해외 기구 opened from the overseas league row (MLB, Triple-A -> US office, NPB, CPBL) and 고교 기구, same shape as the domestic pages */
+   for(const lg of ['MLB','AAA','NPB','CPBL','hs']){
+    const lb=await page.evaluate(lg=>{const before=JSON.stringify(G);UI.it=UI.it||{};
+      let link=true;
+      if(lg==='hs'){UI.tab='league';UI.lseg='assoc';UI.it.mg_league_assoc='hsb';render();}
+      else{UI.tab='overseas';UI.it.ovlv='stand';UI.it.ovls=lg;UI.it.ovlh='stand';render();const btn=document.querySelector('[data-a=lgbGo],[data-a=secgo][data-v*="|lgbGo|"]');link=!!btn||innerWidth<1100;if(btn)btn.click();else A.lgbGo();}const v=document.querySelector('.lgb-view'),tabs=[...document.querySelectorAll('button')].map(b=>b.textContent.trim());
+      const chain=[];for(let e=v;e&&chain.length<5;e=e.parentElement)chain.push((e.className||e.tagName)+':'+e.clientWidth);return {chain:chain.join(' < '),cards:v?v.querySelectorAll('.card,section').length:0,tab:lg==='hs'?MERGE.league.assoc.includes('hsb')&&secLabel('league','hsb')==='고교 기구':link&&MERGE.league.assoc.includes('ovb')&&secLabel('league','ovb')==='해외 기구'&&UI.it.lgbLg===(lg==='AAA'?'MLB':lg),txt:v?v.textContent:'',kbo:!!v&&v.innerHTML.includes('KBO'),
+        sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,same:before===JSON.stringify(G)};},lg);
+    const want=lg==='hs'?['회장','임기','주최 대회','프로 관여']:['커미셔너','임기','최근 결정',lg==='NPB'?'국내 FA':lg==='CPBL'?'규정 협상':'최저 연봉'];
+    const ok=lb.cards>=(lg==='hs'?3:4)&&lb.tab&&want.every(w=>lb.txt.includes(w))&&!lb.kbo&&lb.same&&lb.sw<=width+1&&(width<1100||lb.sh<=height+1);if(!ok)fails++;
+    console.log((ok?'PASS ':'FAIL ')+width+' league bodies '+lg+' · tab '+lb.tab+' · kbo '+lb.kbo+' · '+lb.chain+' · cards '+lb.cards+' · scroll '+lb.sw+'x'+lb.sh+(lb.same?'':' · save changed')+(want.every(w=>lb.txt.includes(w))?'':' · missing '+want.filter(w=>!lb.txt.includes(w)).join('/')));
+    await page.screenshot({path:path.join(OUT,'bodies-'+lg+'-'+width+'.png')});
+   }
    if(errors.length){fails++;console.error('FAIL '+width+' page errors: '+errors.slice(0,3).join(' | '));}
    await ctx.close();
   }

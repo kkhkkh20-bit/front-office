@@ -1,30 +1,36 @@
 /* Imported draft and entry history. This page uses the actual entry year.
    The simulation's own draft grades use the selection year and remain separate. */
+function rsPickAbroadPlayer(a){
+  if(a.back||a.end!=null||!a.rsSource&&!a.pj)return null;
+  if(a.pj)try{return JSON.parse(a.pj);}catch(_){return null;}
+  return a.fr;
+}
 function rsHasPicks(){
-  return !!(rsPickExtra(G).length||Object.values(G.players).some(p=>p.rsDraft)||(G.rsIntl?.players||[]).some(o=>o['지명 연도'])||
-    Object.values(G.arch||{}).some(a=>a?.rsDraft));
+  return !!(rsPickExtra(G).some(r=>r.d)||Object.values(G.players).some(p=>p.rsDraft)||
+    Object.values(G.arch||{}).some(a=>a?.rsDraft)||(G.abroad||[]).some(a=>rsPickAbroadPlayer(a)?.rsDraft));
 }
 function rsPickList(){
   const out=[], seen=new Set(), people=new Set();
   const push=(r,id)=>{
     if(!r.d||id!=null&&people.has(id))return;
+    const k=JSON.stringify([r.name,r.birth||'',r.d.y,r.d.club]);
+    // Two players may share the same imported bio. Only record-only rows lack an ID.
+    if(id==null&&seen.has(k))return;
     if(id!=null)people.add(id);
-    const k=[r.name,r.birth,r.d.y,r.d.club].join('|');
-    if(seen.has(k))return;
     seen.add(k);
     out.push(r);
   };
   for(const p of Object.values(G.players))if(p.rsDraft){
     push({p,name:p.name,birth:exlBirth(p),school:p.school,d:p.rsDraft,pos:posLabel(p),
-      now:p.team==null?'무소속':tshort(p.team)},p.id);
+      roster:p.team!=null&&!p.prospect&&!p.fdPool,now:p.team==null?'무소속':tshort(p.team)},p.id);
   }
-  for(const a of G.abroad||[])if(!a.back&&a.end==null&&(a.rsSource||a.pj)){
-    let p=a.fr;
-    if(a.pj)try{p=JSON.parse(a.pj);}catch(_){continue;}
-    if(p?.rsDraft)push({name:a.name,birth:a.rsSource?.birth||exlBirth(p),school:p.school,d:p.rsDraft,pos:a.pos,now:a.club||a.lg},a.id);
+  for(const a of G.abroad||[]){
+    const p=rsPickAbroadPlayer(a);
+    if(p?.rsDraft)push({name:a.name,birth:a.rsSource?.birth||exlBirth(p),school:p.school,d:p.rsDraft,pos:a.pos,
+      roster:!!(a.club||a.lg),now:a.club||a.lg},a.id);
   }
   for(const a of Object.values(G.arch||{}))if(a?.rsDraft)push({name:a.name,birth:a.rsBirth,school:a.school,d:a.rsDraft,
-    pos:a.isP?'투수':POSK[a.pos]||a.pos,now:a.retY?'은퇴':'이력만'},a.id);
+    archivedId:a.id,pos:a.isP?'투수':POSK[a.pos]||a.pos,now:a.retY?'은퇴':'이력만'},a.id);
   for(const r of rsPickExtra(G))push({...r,now:'이력만'});
   return out;
 }
@@ -34,17 +40,18 @@ function rsPickContent(list,f){
   const order=d=>/1차|일차/.test(d.kind)?-2:/우선/.test(d.kind)?-1:d.no||d.round*100||99999;
   const term=(f.q||'').trim().toLowerCase();
   const sel=list.filter(r=>(!f.y||r.d.y===+f.y)&&(!f.club||r.d.club===f.club)&&
-    (!f.group||(f.group==='top'?first(r.d):f.group==='dev'?starter(r.d):!!r.p))&&
+    (!f.group||(f.group==='top'?first(r.d):f.group==='dev'?starter(r.d):r.roster))&&
     (!term||[r.name,r.d.club,r.pos,r.school,r.now].some(v=>v&&String(v).toLowerCase().includes(term))));
   sel.sort((a,b)=>(b.d.y||0)-(a.d.y||0)||order(a.d)-order(b.d)||a.name.localeCompare(b.name,'ko'));
   const counts=`<div class="small muted rs-pick-info">${sel.length.toLocaleString('ko-KR')}명 · 1차 지명·1라운드 ${sel.filter(o=>first(o.d)).length}명 · 명단 밖은 이력만 표시</div>`;
   if(!sel.length)return counts+'<p class="small">선택한 조건에 맞는 이력이 없습니다. 연도나 구단을 바꿔 보세요.</p>';
   const pageSize=120, page=Math.min(Math.max(0,f.page||0),Math.ceil(sel.length/pageSize)-1);
-  const rows=sel.slice(page*pageSize,(page+1)*pageSize).map(({d,name,school,p,pos,now,birth})=>{
+  const rows=sel.slice(page*pageSize,(page+1)*pageSize).map(({d,name,school,p,pos,now,birth,archivedId})=>{
+    const id=p?.id??archivedId;
     const group=[d.kind&&d.kind!=='신인 드래프트'?d.kind:'',d.round?d.round+'라운드':''].filter(Boolean).join(' ')||d.kind||'지명';
     return `<li class="rs-pick-item${p&&p.team===G.user?' mine':''}">
       <div><b>${d.no?'전체 '+d.no+'순위':esc(group)}</b><small>${d.y?d.y+'년':'연도 미상'}${d.no?' · '+esc(group):''}</small></div>
-      <div>${p?`<button class="lnk" data-a="player" data-v="${p.id}">${esc(name)}</button>`:'<b>'+esc(name)+'</b>'} <span class="small muted">${esc(POSK[pos]||pos||'')}</span>
+      <div>${id!=null?`<button class="lnk" data-a="player" data-v="${id}">${esc(name)}</button>`:'<b>'+esc(name)+'</b>'} <span class="small muted">${esc(POSK[pos]||pos||'')}</span>
         <small>${esc([school,birth].filter(Boolean).join(' · '))}</small></div>
       <div><b>${esc(d.club||'미확인')}</b><small>${now==='이력만'||now==='은퇴'?now:'현재 '+esc(now)}</small></div>
       <div class="rs-pick-pot">${p?abilPot(p,rpOwnView(p,scoutReport(p))):'<span class="muted">–</span>'}</div>

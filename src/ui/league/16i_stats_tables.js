@@ -18,7 +18,7 @@ function stxSources(lvl='1군'){
   const live=Object.values(G.players), farm=lvl==='퓨처스';
   const archived=Object.entries(G.arch||{}).filter(([id,a])=>a&&!G.players[id]).map(([,a])=>{
     const p=archP(a);
-    if(farm&&a.fr?.length)p.hist=p.hist.concat(a.fr.map(r=>Object.assign({lvl:'퓨처스'},archFull(r))));
+    if(farm&&archFuturesRows(a).length)p.hist=p.hist.concat(archFuturesRows(a).map(r=>Object.assign({lvl:'퓨처스'},archFull(r))));
     return p;
   });
   return live.concat(archived).flatMap(p=>[p,twOther(p,farm)].filter(Boolean));
