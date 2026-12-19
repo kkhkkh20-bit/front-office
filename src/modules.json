@@ -691,6 +691,7 @@
       "src/ui/league/16o_futures_hub.js",
       "src/ui/league/16j_ovs_office.js",
       "src/ui/league/16k_ovs_team.js",
+      "src/ui/league/16n_ovs_finance.js",
       "src/ui/league/16l_ovs_draft.js",
       "src/ui/league/16m_ovs_trades.js",
       "src/ui/league/16n_ovs_career.js",

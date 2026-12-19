@@ -92,7 +92,7 @@ function ovgmDesk(lg,c){
   if(!ovgmValid(lg,c)||!G.ovr||!G.wps)return emptyState('해외 구단 자료를 준비 중입니다.');
   const o=ovgmOffice(lg,c),own=ovgmOwn(lg,c),j=ovgmJob(),key=ovgmClubKey(lg,c);
   const record=ovlTeamRec(lg,c,G.year),why=ovgmOpenWhy()||ovgmReason(lg,c);
-  const tabs=[['main','구단 현황'],['players','기용 명단'],['lineup','타순·투수진'],['tactics','전술'],['staff','감독·코치'],['draft','드래프트'],...(['MLB','AAA'].includes(lg)?[['call','승격·강등']]:[]),...(lg==='MLB'?[['forty','40인·웨이버']]:[]),['trade','트레이드'],['extend',lg==='NPB'?'선수 계약':'계약 연장'],...(G.ovgm?.market?[['winter','겨울 협상']]:[])];
+  const tabs=[['main','구단 현황'],['players','기용 명단'],['lineup','타순·투수진'],['tactics','전술'],['staff','감독·코치'],['draft','드래프트'],...(['MLB','AAA'].includes(lg)?[['call','승격·강등']]:[]),...(lg==='MLB'?[['forty','40인·웨이버']]:[]),['trade','트레이드'],['extend',lg==='NPB'?'선수 계약':'계약 연장'],['money','재정'],...(G.ovgm?.market?[['winter','겨울 협상']]:[])];
   const tab=own&&tabs.some(([k])=>k===UI.ovgmTab)?UI.ovgmTab:'main';
   const tools=ovgmLink('ovlClub',key,'구단 정보')+ovgmLink('ovgmOpen',lg,'단장 명단')+
     (own?ovgmLink('ovgmQuit',key,'사임'):why?'':ovgmLink('ovgmJoin',key,j?'이 구단으로 이직':'단장 취임','btn primary'));
@@ -116,7 +116,7 @@ function ovgmDesk(lg,c){
   </section>`;
   const body=tab==='players'?ovgmPeoplePanel(lg,c,o):tab==='call'?ovgmCallPanel(lg,c):tab==='forty'?ovgmFortyPanel(c):
     tab==='lineup'?ovgmLineupPanel(lg,c,o):tab==='tactics'?ovgmTacticPanel(lg,c,o):tab==='staff'?ovgmStaffPanel(lg,c):
-    tab==='draft'?ovgmDraftPanel(lg,c):tab==='trade'?ovgmTradePanel(lg,c):tab==='extend'?ovgmContractPanel(lg,c):tab==='winter'?ovgmWinterPanel(lg,c):ovgmSummary(lg,c,o,own);
+    tab==='draft'?ovgmDraftPanel(lg,c):tab==='trade'?ovgmTradePanel(lg,c):tab==='extend'?ovgmContractPanel(lg,c):tab==='money'?ovgmFinancePanel(lg,c):tab==='winter'?ovgmWinterPanel(lg,c):ovgmSummary(lg,c,o,own);
   return `<div class="ovgm${UI.tab==='overseas'?' ws-own':''}" data-ovgm="${key}" data-ovgm-tab="${tab}">${banner}${body}</div>`;
 }
 function ovgmOfferText(lg,c){
@@ -517,7 +517,7 @@ function ovgmSideTasks(j){
     [['ovgmTask:lineup','타순·투수진','f_bat'],['ovgmTask:tactics','전술','f_board']],
     [...(us?[['ovgmTask:call','승격·강등','f_bars']]:[]),...(j.lg==='MLB'?[['ovgmTask:forty','40인·웨이버','f_shield']]:[]),
       ...(G.ovgm.market?[['ovgmTask:winter','겨울 협상','f_coins']]:[])],
-    [['ovgmTask:staff','감독·코치','f_cap'],['ovgmTask:draft','드래프트','f_radar']]
+    [['ovgmTask:staff','감독·코치','f_cap'],['ovgmTask:draft','드래프트','f_radar'],['ovgmTask:money','재정','f_coins']] /* stage 5 (12-19): 16n */
   ];
 }
 function ovgmMenu(){
@@ -533,6 +533,7 @@ function ovgmMenu(){
       ${j.lg==='MLB'?ovgmLink('ovgmTask','forty','40인·웨이버'):''}
       ${ovgmLink('ovgmTask','trade','트레이드')}
       ${ovgmLink('ovgmTask','extend',j.lg==='NPB'?'선수 계약':'계약 연장')}
+      ${ovgmLink('ovgmTask','money','재정')}
       ${G.ovgm.market?ovgmLink('ovgmTask','winter','겨울 협상'):''}
       ${ovgmLink('tab','cal','일정·결과')}
       ${ovgmLink('ovgmOpen',j.lg,'단장 명단')}
