@@ -54,7 +54,7 @@ function kitOverseas(lg,c){
   if(lg==='ABL')return kitAustralian(c);
   const key=lg+':'+c,b=typeof BADGE_OV!=='undefined'&&BADGE_OV[key],club=OVL_C[lg]?.[c];
   if(!b||!club||!Number.isInteger(c))return null;
-  const [cap,accent,home]=b.col;
+  const [cap,accent,home]=ovColMix(key,b.col);
   // Owner QC 12-18: an overseas club's own cap symbol (roster file) is used like a domestic one.
   const sym=kitCapMode!=='initial'&&typeof clubSymSrc==='function'?clubSymSrc(key):'';
   return {key,name:club[1],cap,accent,home,away:kitRoad(home,cap,accent),

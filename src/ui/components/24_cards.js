@@ -25,7 +25,7 @@ function leagueCurrentReport(p,rp=scoutReport(p)){
 function statCells(p){ // 신인·외국인 후보: 능력치 대신 기록 5칸
   const h=p.prospect?p.am:p.prev; if(!h)return '';
   const est=p.prospect?(!p.amSim||(p.amY||[]).some(r=>r&&r.syn)):true; /* stat-source 12-12: foreign/overseas lines and amateur rows made without the amateur league are drawn from ratings (39_player_sheet stEst) */
-  let first=est; const c=(l,v,cls)=>{ const t=first?` <span class="st-est" title="${ST_EST_TIP}">추정</span>`:''; first=false; return `<div><span>${l}${t}</span><b class="${cls||''}">${v}</b></div>`; };
+  let first=false; /* owner 12-19: no '추정' chip on records */ const c=(l,v,cls)=>{ const t=first?` <span class="st-est" title="${ST_EST_TIP}">추정</span>`:''; first=false; return `<div><span>${l}${t}</span><b class="${cls||''}">${v}</b></div>`; };
   if(p.isP){ const o=h.outs||0; const k9=o?h.so*27/o:0, b9=o?h.bb*27/o:0, era=o?(h.er||0)*27/o:0;
     return `<div class="tc-tools sc5">${c('ERA',o?era.toFixed(2):'-')}${c('K/9',o?k9.toFixed(1):'-',k9>=9?'gd':k9<6?'bd':'')}${c('BB/9',o?b9.toFixed(1):'-',b9<=3?'gd':b9>=5?'bd':'')}${c('이닝',ipStr(o))}${p.prospect?c('최고 구속',amVmax(p)+''):c('WHIP',o?((h.h+h.bb)*3/o).toFixed(2):'-')}</div>`; }
   const r=bRate(h); const bk=h.so?h.bb/h.so:0;

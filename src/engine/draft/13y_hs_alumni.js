@@ -57,6 +57,7 @@ function hsalHonors(r,hall,numbers){
 }
 /* Only a current registration can establish a current employer or campus.
    An old destination, draft or retirement event merely documents a stop. */
+const HSAL_SECOND='야구 외 제2의 직업';
 function hsalResolve(r,positions,ix){
   const p=r.player, a=r.archive, o=r.ob, x=r.abroad;
   const active=p&&!p.prospect&&!p.retired&&p.retY==null&&p.team!=null;
@@ -74,7 +75,7 @@ function hsalResolve(r,positions,ix){
     r.ret=retired;
     const job=schoolJob||(o&&o.path&&obWhere(o)?.t);
     if(job&&!job.includes('undefined'))r.job=job;
-    now('retired',r.job||'선수 은퇴');
+    now('retired',r.job||HSAL_SECOND); /* cafe 12-19 (1157): only baseball jobs are named; everyone else has a second career outside baseball */
   }else if(p&&!p.prospect&&!p.tryK&&(p.draft?.tid!=null||p.faFrom!=null||p.hist?.some(h=>h.lvl==='1군'&&careerPlayed(h)))){
     now('pro',p.faFrom!=null?'자유계약선수':'무소속');
   }else if(r.varsity||r.campusNow){
@@ -85,13 +86,13 @@ function hsalResolve(r,positions,ix){
   }else if(p?.tryK){
     now('other','입단 테스트 후보');
   }else if(r.exit&&COL_FATE[r.exit[1]]){
-    now('other',r.exit[0]+'년 '+COL_FATE[r.exit[1]]);
+    now('other',r.exit[0]+'년 '+COL_FATE[r.exit[1]]+(r.exit[1]==='leave'?' · '+HSAL_SECOND:''));
   }else if(r.path==='college'&&!r.pick&&!r.proof){
-    now('other',r.pickYear?r.pickYear+'년 지명 · 이후 미확인':'진학 이후 미확인');
+    now('other',r.pickYear?r.pickYear+'년 지명 · '+HSAL_SECOND:'진학 후 '+HSAL_SECOND);
   }else if(r.path&&['mil','indie','retire'].includes(r.path)){
-    now('other','졸업 후 '+HS4_PATH[r.path]);
-  }else now('other',r.pick||r.pickYear?'지명 이후 미확인':'근황 미확인');
-  if(r.abroad&&r.abroad.back&&!active&&!r.ret&&!r.job&&!p)now('other','국내 복귀 후 미확인');
+    now('other','졸업 후 '+HS4_PATH[r.path]+(r.path==='retire'?' · '+HSAL_SECOND:''));
+  }else now('other',r.pick||r.pickYear?'지명 후 '+HSAL_SECOND:HSAL_SECOND);
+  if(r.abroad&&r.abroad.back&&!active&&!r.ret&&!r.job&&!p)now('other','국내 복귀 후 '+HSAL_SECOND);
 }
 /* Resolve by stable player ID, including numeric strings in old saves.
    Never infer a high school from the location of a college or pro team. */

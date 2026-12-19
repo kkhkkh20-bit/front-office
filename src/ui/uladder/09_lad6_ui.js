@@ -6,7 +6,7 @@
      a DH box, starters 1-5 and the bullpen by role, a summary line (team/pitching/batting overall, 1st-team payroll / cap). A box opens the full
      candidate list (sortable). Kept as one function so the career depth chart (depth-chart-1219) can share or replace it later.
    - ladRosterTable(e,o): the career roster table (rosterSlot, face, overall, potential, ratings, record, pay); a row opens the career player sheet (10_lad_player.js ladPlayerSheet).
-   - ladTeamView(e,o): 12-19 the career depth-chart page frame (dc-head summary, field, mound, staff, then the roster) for 내 덱 and any deck page.
+   - ladTeamView(e,o): 12-19 the career depth-chart page frame (dc-head summary, the field with the pitchers on it, ladder cards beside, then the roster) for 내 덱 and any deck page.
    - Plan: a draft of the registered deck's plan (L6.pd). Saving sends it to the server (POST /l5/plan), which applies it to the deck only
      (FrontOfficeCore.l5DeckPlan) under the salary cap. The career G.gplan is never read for writing; 커리어 작전 다시 가져오기 copies l5Plan().
    - Games run on this device (l5Play) from the server ticket; a past game is computed again from its stored decks, seed and engine commit,
@@ -30,24 +30,21 @@ function l6Pay(e){ const C=l6C(); try{ const c=C.l5Cap(e); if(c&&c.known)return 
 function l6Cands(e,pos){ const P=l6Map(e), inLn=new Map((e.ln||[]).map(([id,p])=>[id,p]));
   if(pos==='P')return (e.P||[]).filter(p=>p.isP);
   return (e.P||[]).filter(p=>l6Can(p,pos)).sort((a,b)=>l6PosAb(b,pos)-l6PosAb(a,pos)||(inLn.has(a.id)?-1:1)); }
-/* deck snapshot -> the career depth chart's data shape (76b_depth_chart.js dcData), drawn by the same dcPosBox / dcMound / dcStaff.
-   Every value is the deck's own (exact, no scouting); boxes open this deck's candidate list (l6Pos), names its player sheet (l6PSheet) */
-function l6DcData(e,key){ const P=l6Map(e), ln=e.ln||[], at={}, no=new Map(); ln.forEach(([id,pos],i)=>{ at[id]=pos; no.set(id,i+1); });
-  const bats=(e.P||[]).filter(p=>!p.isP), pos={};
-  for(const k of DC_POS){ const s0=ln.find(x=>x[1]===k), s=s0?P.get(s0[0]):null, can=p=>l6Can(p,k);
-    const L=bats.filter(p=>(!s||p.id!==s.id)&&can(p)).map(p=>dcRow(p,k,'',at[p.id]||null)).sort((x,y)=>y.ab-x.ab);
-    const back=L.filter(r=>!r.at||(r.at==='DH'&&k!=='DH')).slice(0,3), start=s?Object.assign(dcRow(s,k,'',k),{no:no.get(s.id)}):null;
-    pos[k]={k,start,back,all:(start?[start]:[]).concat(L)}; }
-  const roles=l6PenRoles(e), sp=(e.rot||[]).map(id=>P.get(id)).filter(Boolean), inLn=new Set(ln.map(x=>x[0]));
+/* deck snapshot -> the career depth chart's data shape (76b_depth_chart.js dcData), drawn by the same dcFieldH (field, mound and pitcher groups) in ladDepthChart and ladTeamView.
+   A deck has no farm: every deck fielder is 1군 and sits once in his main position's cell (dcCells: lineup starter there first, then that spot's ability).
+   Every value is the deck's own (exact, no scouting); cells open this deck's candidate list (l6Pos), names its player sheet (l6PSheet). Read-only */
+function l6DcData(e,key){ const P=l6Map(e), ln=e.ln||[], at={}, no={}; ln.forEach(([id,pos],i)=>{ at[id]=pos; no[id]=i+1; });
+  const bats=(e.P||[]).map(dcBat).filter(Boolean), cells=dcCells(bats,{at,no}); /* an 이도류 also bats (dcBat) */
+  const roles=l6PenRoles(e), sp=(e.rot||[]).map(id=>P.get(id)).filter(Boolean);
   const pen=(e.pen||[]).map(id=>P.get(id)).filter(Boolean).map(p=>({p,role:L6_ROLE[roles.get(p.id)]||'불펜'}));
-  return {tid:key,own:false,hand:null,pos,sp,pen,next:sp[0]||null,nextLab:'경기 선발',out:[],bench:bats.filter(p=>!inLn.has(p.id)),ok:()=>true,act:'l6Pos',pa:'l6PSheet',pv:p=>key+':'+p.id}; }
+  return {tid:key,own:false,edit:false,hand:null,cells,sp,pen,next:sp[0]||null,nextLab:'경기 선발',ok:()=>true,act:'l6Pos',pa:'l6PSheet',pv:p=>key+':'+p.id}; }
 const l6Rep=p=>({exact:true,cur:ovr(p),ofp:null,snap:1});
 /* one function for every deck (mine, opponent, pre-game, replay, plan preview): summary line + the shared depth chart field and pitching staff */
 function ladDepthChart(e,o){ o=o||{}; if(!e||!Array.isArray(e.P))return '<p>덱 정보가 없습니다.</p>';
   const key=o.key||'d', pay=o.pay!==false?l6Pay(e):null, ov=e.ovr||{};
   const sum=`<div class="ldc-sum" role="list"><span role="listitem">팀 종합 <b class="num">${ov.t!=null?ov.t:'-'}</b></span><span role="listitem">투수 <b class="num">${ov.p!=null?ov.p:'-'}</b></span><span role="listitem">타자 <b class="num">${ov.b!=null?ov.b:'-'}</b></span>${pay?`<span role="listitem" class="${pay.ok?'':'bad'}">1군 연봉 <b class="num">${l6Won(pay.pay)}</b> / 캡 <b class="num">${l6Won(pay.cap)}</b></span>`:''}${e.mgr&&e.mgr.name?`<span role="listitem">감독 <b>${esc(e.mgr.name)}</b></span>`:''}</div>`;
-  const body=dcWithRep(l6Rep,()=>{ const D=l6DcData(e,key), note=`<div class="dc-box dc-out" style="grid-area:out"><span class="dc-h"><b>타순</b><em>${(e.ln||[]).length}명</em></span><span class="dc-r none">칸의 숫자가 타순입니다</span></div>`;
-    return `<div class="dc-body"><section class="dc-field" aria-label="${esc(o.label||'수비 배치도')}"><div class="dc-park" aria-hidden="true">${lfParkSVG()}</div><div class="dc-grid">${DC_POS.map(k=>dcPosBox(D,k)).join('')}${dcMound(D)}${note}</div></section><section class="dc-staff" aria-label="투수진">${dcStaff(D)}</section></div>`; });
+  const body=dcWithRep(l6Rep,()=>{ const D=l6DcData(e,key);
+    return `<div class="dc-body"><section class="dc-field">${dcFieldH(D,o.label||'수비 배치도')}</section></div>`; }); /* 12-19 third round: rotation and bullpen core sit on the field (dcGroupH) */
   return `<div class="ldc${o.compact?' compact':''}" data-ldc="${esc(key)}">${sum}${body}</div>`; }
 /* sortable candidate list for one position (or all pitchers) */
 function l6CandList(e,pos,key){ const L=l6Cands(e,pos), P=l6Map(e), inLn=new Map((e.ln||[]).map(([id,p],i)=>[id,[p,i]])), roles=l6PenRoles(e), rotI=new Map((e.rot||[]).map((id,i)=>[id,i]));
@@ -100,12 +97,12 @@ function l6Rate(e){ const P=l6Map(e), m=L=>L.length?L.reduce((a,p)=>a+ovr(p),0)/
 function ladTeamView(e,o){ o=o||{}; if(!e||!Array.isArray(e.P))return '<p>덱 정보가 없습니다.</p>';
   const key=o.key||'d', pay=l6Pay(e), S=l6Rate(e), age=e.P.reduce((a,p)=>a+(p.age||0),0)/Math.max(1,e.P.length);
   const m=(l,v,cls,tip)=>`<div class="dc-m${cls?' '+cls:''}"${tip?` title="${esc(tip)}"`:''}><span>${l}</span><b>${v}</b></div>`;
-  const help='야수 칸: 맨 위가 주전(숫자는 타순), 아래는 그 자리를 볼 수 있는 벤치 선수입니다. 주는 주 포지션, 서는 서브 포지션입니다. 숫자는 그 자리 능력(타격과 그 자리 수비)입니다. 칸을 누르면 후보 전체를 봅니다. 종합은 주전 9명과 선발 5명·불펜의 현재 능력 평균입니다(커리어 뎁스 차트와 같은 식).';
+  const help='야수 칸: 덱 야수가 주 포지션 칸에 한 번씩 나옵니다. 맨 위가 그 자리 선수(숫자는 타순)이고 숫자는 그 자리 능력(타격과 그 자리 수비)입니다. 선발 로테이션과 불펜은 그라운드 양옆에 있습니다. 칸 제목을 누르면 후보 전체를 봅니다. 종합은 주전 9명과 선발 5명·불펜의 현재 능력 평균입니다(커리어 뎁스 차트와 같은 식).';
   const head=`<header class="dc-head l6-tvh"><div class="dc-club">${o.badge||''}<b class="l6-tvn">${esc(e.name||'')}</b>${o.sub?`<span class="l6-tvs">${o.sub}</span>`:''}</div>
     <div class="dc-sum">${m('팀 종합',rchip(S.team))}${m('타자',rchip(S.bat))}${m('투수',rchip(S.pit))}${pay?m('1군 연봉',l6Won(pay.pay),pay.ok?'':'bad'):''}${pay?m('샐러리캡',l6Won(pay.cap)):''}${m('평균 나이',age.toFixed(1)+'세')}${e.mgr&&e.mgr.name?m('감독',esc(e.mgr.name)):''}</div>
     <div class="dc-tools">${o.tools||''}${hiI(help)}</div></header>${o.scout?`<p class="l6-tvsc">${o.scout}</p>`:''}`;
-  const body=dcWithRep(l6Rep,()=>{ const D=l6DcData(e,key), note=`<div class="dc-box dc-out" style="grid-area:out"><span class="dc-h"><b>타순</b><em>${(e.ln||[]).length}명</em></span><span class="dc-r none">칸의 숫자가 타순입니다</span></div>`;
-    return `<div class="dc-body"><section class="card dc-field" aria-label="${esc(o.label||'수비 배치도')}"><div class="dc-park" aria-hidden="true">${lfParkSVG()}</div><div class="dc-grid">${DC_POS.map(k=>dcPosBox(D,k)).join('')}${dcMound(D)}${note}</div></section><div class="l6-tvr"><section class="card dc-staff" aria-label="투수진">${dcStaff(D)}</section>${o.side||''}</div></div>`; });
+  const body=dcWithRep(l6Rep,()=>{ const D=l6DcData(e,key); /* 12-19 third round: the shared field (dcFieldH, pitchers on the field); ladder cards beside it */
+    return `<div class="dc-body"><section class="card dc-field">${dcFieldH(D,o.label||'수비 배치도')}</section>${o.side?`<div class="l6-tvr">${o.side}</div>`:''}</div>`; });
   return `<div class="dc-page ws-own l6-tv" data-ldc="${esc(key)}">${head}<div class="l6-tvb">${body}${ladRosterTable(e,{key,own:o.own})}</div></div>`; }
 /* a box's full candidate list: the career depth chart's list sheet frame (76b dcSheet) on the deck */
 function ladPosSheet(){ const S=UI.ladPos, e=S&&l6DeckOf(S.k); if(!e)return ''; const pos=S.pos==='SP'||S.pos==='RP'?'P':S.pos;

@@ -5,7 +5,7 @@
 .ldc-sum b{font-size:var(--ui-body)}
 .ldc-sum .bad b{color:var(--bad)}
 #app .ldc .dc-body{grid-template-columns:minmax(0,1fr);flex:none}
-#app .ldc .dc-field,#app .ldc .dc-staff{overflow:visible}
+#app .ldc .dc-field{overflow:visible}
 #app .ldc .dc-field{padding:var(--space-1);border-radius:var(--r)}
 #app .ldc .dc-grid{min-height:0;row-gap:var(--space-3)}
 .dc-no{flex:none;min-width:1.5em;text-align:center;font-style:normal;font-weight:700;border-radius:var(--r-sm);background:var(--sf2);color:var(--ink)}
@@ -21,7 +21,8 @@
 .l6-tbl tbody tr:nth-child(even) td{background:rgba(255,255,255,.03)}
 .l6-tbl tr.me td{background:color-mix(in srgb,var(--good) 12%,transparent)}
 .th-s{border:0;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0;white-space:nowrap}
-.lnk{border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;text-decoration:underline dotted;text-align:left}
+/* cafe 12-19 (1164): scoped to ladder tables; the bare .lnk rule leaked dotted underlines onto every name link in the game */
+.l6-tbl .lnk{border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;text-decoration:underline dotted;text-align:left}
 .l6-nmc{display:flex;gap:var(--space-1);align-items:center;min-width:0}
 .l6-tbl .good{color:var(--good)}.l6-tbl .bad{color:var(--bad)}
 .l6-dts{white-space:nowrap}
@@ -94,7 +95,8 @@
 .l6-tv .dc-body{flex:none;height:100cqh}
 .l6-tvr{display:flex;flex-direction:column;gap:var(--space-2);min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #app .l6-tvr>.card{margin:0}
-#app .l6-tvr>.dc-staff{overflow:visible;padding:var(--space-2)}
+.l6-tv .dc-body:has(>.l6-tvr){flex-direction:row} /* 12-19 third round: the pitchers sit on the field; the ladder cards take the right column */
+.l6-tv .dc-body>.l6-tvr{flex:0 0 clamp(240px,30%,360px)}
 .l6-tv .dc-m.bad b{color:var(--bad)}
 .l6-ros{margin:0}
 .l6-ros .ui-bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) var(--space-2)}
@@ -110,6 +112,8 @@
   #app main>.dc-page.l6-tv{overflow:visible;flex:none}
   .l6-tvb{overflow:visible;flex:none;container-type:normal}
   .l6-tv .dc-body{height:auto}
+  .l6-tv .dc-body:has(>.l6-tvr){flex-direction:column}
+  .l6-tv .dc-body>.l6-tvr{flex:none}
   .l6-tvr{overflow:visible}
 }
 @media(max-width:699px){

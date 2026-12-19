@@ -28,7 +28,7 @@ Object.assign(A,{
   loanGo(){ const F=UI.loanF||{src:'bank',amt:3000,yrs:3}; const r=loanTake(G.user,F.src,F.amt,F.yrs); toast(typeof r==='string'?r:`${money(r.amt)}을(를) 빌렸습니다. ${r.y1}시즌 결산부터 ${r.n}년 동안 나눠 갚습니다.`); save(); render(); },
   loanPay(v){ const [id,a]=v.split(':'); const l=loanList(G.user).find(x=>x.id===+id); const r=loanRepay(G.user,+id,a==='all'?(l?l.bal:0):+a); toast(typeof r==='string'?r:'대출을 미리 갚았습니다. 그동안 쌓인 이자는 결산 때 냅니다.'); save(); render(); },
   franSet(v){ toast(franSet(v===''||v==null?null:+v)); save(); render(); }, /* 프랜차이즈 예외 지정(38_finance_tab) */
-  itab(v){ if(v!=='roster:list')UI.rPair=null; if(v==='roster:traits')return A.go('cfg:traits'); const [k,t]=v.split(':'); UI.it=UI.it||{}; if(k==='scoutpg'&&t==='am'&&fmOn())return A.go('league:am'); /* owner 12-03: 아마추어 야구 is the 고교·대학 section on PC */ if(k==='mkv'&&t==='sell')return A.go('trade:sell'); if(k==='blkv'&&['off','mine','lg'].includes(t)){ if(t==='mine'){UI.it.tsv='listed';return A.go('trade:sell');} if(t==='lg'){UI.it.mkv='listed';return A.go('trade:market');} return A.go('trade:block'); } UI.it[k]=t; if(k==='roster'&&ROSTER_PAGES.includes(t)&&(UI.rosterTeam==null||UI.rosterTeam===G.user)){ try{ localStorage.setItem(ROSTER_LAST_KEY,t); }catch(e){} } render(); },
+  itab(v){ if(v!=='roster:list')UI.rPair=null; UI.diagFocus=null; /* 12-19: the depth chart's rank chip marks one 포지션 진단 card until the next tab move */ if(v==='roster:traits')return A.go('cfg:traits'); const [k,t]=v.split(':'); UI.it=UI.it||{}; if(k==='scoutpg'&&t==='am'&&fmOn())return A.go('league:am'); /* owner 12-03: 아마추어 야구 is the 고교·대학 section on PC */ if(k==='mkv'&&t==='sell')return A.go('trade:sell'); if(k==='blkv'&&['off','mine','lg'].includes(t)){ if(t==='mine'){UI.it.tsv='listed';return A.go('trade:sell');} if(t==='lg'){UI.it.mkv='listed';return A.go('trade:market');} return A.go('trade:block'); } UI.it[k]=t; if(k==='roster'&&ROSTER_PAGES.includes(t)&&(UI.rosterTeam==null||UI.rosterTeam===G.user)){ try{ localStorage.setItem(ROSTER_LAST_KEY,t); }catch(e){} } render(); },
   pgGo(v){ const i=v.lastIndexOf(':'); const k=v.slice(0,i), n=+v.slice(i+1); UI.pg=UI.pg||{}; UI.pg[k]=Math.max(0,n); render(); const el=document.querySelector(`[data-pg="${k}"]`); if(el){ for(const s of [el,...el.querySelectorAll('.tw,.ws-scroll,.ws-flow')])if(s.scrollTop)s.scrollTop=0; el.scrollIntoView({block:'start'}); } else window.scrollTo(0,0); }, /* 12-06c: a new page starts at its first row (re-renders now keep the list's inner scroll) */
   blkTg(v,el){ const b=el&&el.closest('.blk'); if(!b)return; UI.blkOpen=!b.classList.contains('open'); b.classList.toggle('open',UI.blkOpen); el.setAttribute('aria-expanded',UI.blkOpen?'true':'false'); }, /* UI audit 12-10: phone warning band is one line; tap shows the whole sentence */
   help(){ const on=!helpOn(); try{ localStorage.setItem('danjang-help',on?'1':'0'); }catch(e){} render(); try{ toast(on?'설명을 화면에 펼쳐 보입니다.':'설명을 접었습니다. 제목 옆 i를 누르면 볼 수 있습니다.'); }catch(e){} },
@@ -67,7 +67,7 @@ Object.assign(A,{
     /* Explicit squad shortcuts open our roster. Opponents use lteamRos or their own history entry. */
     if(v==='roster'||v==='roster:list'||v==='roster:plan'||v==='roster:gplan'||v==='roster:mil')UI.rosterTeam=null;
     if(v==='staff:pact'||v==='staff:mreq'){ UI.it=UI.it||{}; UI.it.mgrv='rel'; v='staff:mgr'; }
-    if(v==='league:ovs')v='overseas'; if(v==='league:find')v='trade:find'; if(v==='trade:fa')v='transfer:fa'; if(v==='transfer:trade')v='trade:table'; if(v==='transfer:block')v='trade:offers'; const [t,s]=v.split(':'); closeSheets(); UI.tab=t; if(t==='roster'&&s){ UI.it=UI.it||{}; UI.it.roster=s; } if(s){ if(t==='league')UI.lseg=s; else {UI.sub=UI.sub||{}; UI.sub[t]=s;} } render(); window.scrollTo(0,0); },
+    if(v==='league:ovs')v='overseas'; if(v==='league:find')v='trade:find'; if(v==='trade:fa')v='transfer:fa'; if(v==='transfer:trade')v='trade:table'; if(v==='transfer:block')v='trade:offers'; const [t,s]=v.split(':'); closeSheets(); UI.tab=t; if(t==='roster'&&s){ UI.it=UI.it||{}; UI.it.roster=s; } else if(v==='roster'&&!G.unemp){ UI.it=UI.it||{}; UI.it.roster=rosterStartSub(); } /* owner 12-19: a bare 선수단 shortcut (home, reviews) opens the start page like the menu, never the last 뎁스 차트 */ if(s){ if(t==='league')UI.lseg=s; else {UI.sub=UI.sub||{}; UI.sub[t]=s;} } render(); window.scrollTo(0,0); },
   sub(v){ A.go(v); },
   cafeGo(){ if(!FEEDBACK_URL)return; try{ window.open(FEEDBACK_URL,'_blank','noopener'); }catch(e){} }, /* owner 12-19: left menu / 전체 메뉴 cafe link */
   menu(){ UI.sheet=null;UI.mail=null;UI.game=null;UI.posSheet=null; UI.menu=true; renderSheet(); },
@@ -92,7 +92,7 @@ Object.assign(A,{
   setHosp(v){ const L=setHospital(v); if(L&&L.length)note('의무',`재활 중인 선수 남은 기간: ${L.join(', ')}`); save(); render(); },
   medOk(){ G.medSet=true; save(); render(); },
   talk(v){ const [id,k]=v.split(':'); const r=talk(+id,k); UI.talkMsg={id:+id,msg:r.msg,d:r.d||0,ext:!!r.ext}; save(); render(); },
-  ovsSet(v){ const [id,k]=v.split(':'); UI.devOk=false; UI.devMsg=setOvs(+id,k||null); save(); if(UI.sheet!=null)renderSheet(); render(); },
+  ovsSet(v){ const [id,k,sd]=v.split(':'); UI.devOk=false; UI.devMsg=setOvs(+id,k||null,sd||(UI.ovsSd&&UI.ovsSd[id])||undefined); save(); if(UI.sheet!=null)renderSheet(); render(); },
   fallSet(v){ UI.devMsg=setFall(v||null); save(); render(); },
   fallGo(){ UI.it=Object.assign(UI.it||{},{devv:'ovs',ovsMode:'support'}); closeSheets(); A.go('staff:dev'); }, /* 소식·안내의 '가을 교육리그 신청하기': 육성 > 해외연수 > 교육리그·지원으로 바로 */
   listP(v){ listPlayer(+v); save(); render(); },
@@ -131,7 +131,7 @@ Object.assign(A,{ ovGo(v){ const [k,x]=String(v).split(':'); UI.it=UI.it||{}; if
     secMenuClose(); if(!here){ if(!SUBS[tab]||!s)A.tab(tab); else if(tab==='league'&&UI.tab==='league')A.lseg(s); else A.go(tab+':'+s); } /* 12-05: from another tab (screen search) league pages go through A.go */ if(a&&A[a])A[a](x); },
   secmenu(v,el){ const [tab,s]=String(v).split('|'); if(!secHovPC())return; secMenuOpen(tab,s,el&&el.closest?el.closest('button'):null); },
   castPrefMode(v){ castDefSet('mode',castPace(v)); render(); }, castPrefSpd(v){ const s=+v; if(CAST_SPDS.includes(s)){ castDefSet('spd',s); UI.castSpd=s; } render(); }, /* 설정 > 관전 기본값 (12-15b, per device) */
-  rosterStart(v){ try{ localStorage.setItem(ROSTER_START_KEY,ROSTER_START_OPTS.some(x=>x[0]===v)?v:'dc'); }catch(e){} render(); }, /* 설정 > 선수단 첫 화면 (12-06, per device) */
+  rosterStart(v){ try{ localStorage.setItem(ROSTER_START_KEY,ROSTER_START_OPTS.some(x=>x[0]===v)?v:'list'); }catch(e){} render(); }, /* 설정 > 선수단 첫 화면 (12-06, per device) */
   moneyView(v){ moneyRealSet(v==='real'); render(); }, /* 설정 › 금액 표시 (owner 12-11, per device, display only) */
   foSkinChoose,foSkinTone,foSkinFromTeam,foRatingChoose,foButtonsChoose,
   cfgLayout:setCfgLayout,
