@@ -51409,6 +51409,46 @@ T('[12-18 골든글러브 후보 화면 QA] 후보 일부만 남으면 보관된
   const a=__ggcSeasonQa102({0:[{pos:'C',cands:[{id:44,name:'보관',t:1}]}]},{awards:{2026:{gg:{C:{id:44}},cn:{gg:{C:6}},cand:{gg:{C:[{id:44}]}}}}},{ggY:2026});
   ok(a.ggcSeason().partial&&a.ggNomineesView().includes('보관된 기록만 표시'),'부분 보관 후보를 전체 후보로 안내');
 });
+T('[12-19 리그별 레전드 보호] 일본 현역 드래프트에 구단이 키운 스타를 지명 후보로 내지 않는다. 메인 난수 불변',()=>{
+  ovgmFixture();ovgDaily();const all=ovgmCompact(),y=G.year;
+  const s=all.find(e=>e.lg==='NPB'&&e.rr&&ovlegKeep(e)&&ovgmMovable(e)&&!e.ik&&e.na==='일본'); ok(!!s,'일본 구단 상징 후보'); if(!s)return;
+  for(const e of all)if(e!==s&&e.lg==='NPB'&&e.c===s.c)e.a=40; for(const e of ovjfAll())if(e.c===s.c)e.a=40;
+  s.a=27;s.ct.y=Math.max(2,s.ct.y);delete s.adY;if(s.ogDraft?.y===y)s.ogDraft.y=y-6;
+  ok(ovlegKeep(s)&&wpsOvr(s)>=ovjfSt(),'조건을 바꿔도 구단 상징');
+  const main=__rngCalls(); const on=ovjdNominees(s.c,y); ok(__rngCalls()===main,'메인 난수 불변');
+  ok(!on.includes(s),'구단 상징이 현역 드래프트 지명 후보 '+on.map(e=>e.n).join(','));
+  OVLEG_OFF=1; let off; try{ off=ovjdNominees(s.c,y); } finally { OVLEG_OFF=0; }
+  ok(off.includes(s),'보호를 끄면 같은 선수가 후보(설정 확인) '+off.map(e=>e.n).join(','));
+  /* injured to his club's farm (35zo 'JF'): still the club's star, still not nominated, not cut at the farm's new year */
+  ok(ovjfDown(s,s.c,'부상 · 2군 재활')&&s.lg===OVJF.lg,'2군 이동'); ok(ovlegKeep(s)&&ovlegTag(s)?.l==='구단 상징','2군에서도 구단 상징');
+  ok(!ovjdNominees(s.c,y).includes(s),'2군 구단 상징이 현역 드래프트 후보');
+  s.a=33; G.ovr.jf.yr=y-1; s.jfY=y+1; const m2=__rngCalls(); ovjfYear(); ok(__rngCalls()===m2,'2군 새해 메인 난수 불변');
+  ok(ovjfAll().includes(s),'2군 새해 정리에서 33세 구단 상징이 빠짐');
+});
+T('[12-19 리그별 레전드 보호] 일본 FA 보상 선수로 구단이 키운 스타를 데려가지 않는다(보호 28명 밖이어도)',()=>{
+  ovgmFixture();ovgDaily();const all=ovgmCompact();
+  const s=all.find(e=>e.lg==='NPB'&&ovlegKeep(e)&&ovxJapanese(e)&&!e.fa&&!e.dfa&&e.ogLock!==G.year&&!ovgmDomesticHold(e)&&!ovrOpportunityActive(e)); ok(!!s,'일본 구단 상징'); if(!s)return;
+  const c=s.c, from=OVL_C.NPB.findIndex((_,k)=>k!==c), roster=all.filter(x=>x.lg==='NPB'&&x.c===c&&x!==s&&!x.fa&&!x.dfa&&!x.ret&&!x.out).sort((a,b)=>a.i-b.i);
+  ok(roster.length>=29,'구단 명단 '+roster.length); const top=new Set(roster.slice(0,28)), signer=all.find(x=>x.lg==='NPB'&&x.c===from&&ovxJapanese(x)&&x!==s);
+  /* real ovxJpComp source with only r40Score replaced: the star falls outside the 28 the club protects */
+  const K=['G','ovxJapanese','r40Score','ovgmDomesticHold','ovrOpportunityActive','ovlegKeep','ovrSeasonMove','ovxBudget','ovxLog','ovgmSlot','ovgmLog'];
+  const V=[G,ovxJapanese,x=>x===s?60:top.has(x)?100:10,ovgmDomesticHold,ovrOpportunityActive,e=>ovlegKeep(e),ovrSeasonMove,ovxBudget,ovxLog,ovgmSlot,ovgmLog];
+  const comp=new Function(...K,__w1202Src('src/engine/market/35v_ovs_winter.js',['ovxJpComp'])+';return ovxJpComp;')(...V);
+  const run=()=>comp(signer,{c:from,amt:1e6,jp:'국내 FA'},c,all);
+  const main=__rngCalls(); run(); ok(__rngCalls()===main,'메인 난수 불변');
+  ok(s.lg==='NPB'&&s.c===c,'구단 상징이 FA 보상 선수로 이적 '+s.lg+':'+s.c);
+  const rest=roster.slice(28).filter(x=>ovxJapanese(x)&&x.ogLock!==G.year&&!ovgmDomesticHold(x)&&!ovrOpportunityActive(x)&&!ovlegKeep(x));
+  ok(!rest.length||rest.some(x=>x.lg==='NPB'&&x.c===from),'보호 밖 다른 선수는 그대로 보상 선수 '+rest.length);
+  OVLEG_OFF=1; try{ run(); } finally { OVLEG_OFF=0; }
+  ok(s.c===from,'보호를 끄면 같은 선수가 보상 선수(설정 확인) '+s.c);
+});
+T('[12-19 리그별 레전드 보호] 미국 리그 큰 보장 계약 합의 문구에 트레이드 거부권, 일본·작은 계약에는 없음',()=>{
+  ovgmFixture();ovgDaily();const line=ovlegNtcLine(), t=a=>({y:3,amt:a,opt:'',bonus:0,nomin:0});
+  ok(line>=OVLEG.ntcMin,'거부 조항 기준 '+line);
+  ok(ovnTerms(t(line),'MLB').endsWith(' · 트레이드 거부권'),'미국 상위 연봉 계약 '+ovnTerms(t(line),'MLB'));
+  ok(!ovnTerms(t(line-1),'MLB').includes('거부권')&&!ovnTerms(t(line),'NPB').includes('거부권'),'기준 아래·일본은 없음');
+  OVLEG_OFF=1; try{ ok(!ovnTerms(t(line),'MLB').includes('거부권'),'보호를 끄면 없음'); } finally { OVLEG_OFF=0; }
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

@@ -34,7 +34,7 @@ function ovjdDevelopment(y){
   return n;
 }
 function ovjdNominees(c,y){
-  const ok=e=>e.c===c&&!e.ik&&(e.na==='일본'||ovjpLocal(e))&&e.a>=23&&e.a<=31&&e.ct?.y>1&&e.ogDraft?.y!==y&&e.adY!==y&&!e.ret&&!e.out&&!e.fa&&!e.dfa&&!e.rel&&e.faK==null;
+  const ok=e=>e.c===c&&!e.ik&&(e.na==='일본'||ovjpLocal(e))&&e.a>=23&&e.a<=31&&e.ct?.y>1&&e.ogDraft?.y!==y&&e.adY!==y&&!e.ret&&!e.out&&!e.fa&&!e.dfa&&!e.rel&&e.faK==null&&!ovlegKeep(e); /* 35zj: a club never nominates its raised star */
   const L=[...ovrAll().filter(e=>e.lg==='NPB'&&e.rr&&ok(e)&&ovgmMovable(e)),...ovjfAll().filter(ok)].filter(e=>wpsOvr(e)>=ovjfSt());
   return L.sort((a,b)=>ovjfVal(a)-ovjfVal(b)||a.i-b.i).slice(0,2);
 }

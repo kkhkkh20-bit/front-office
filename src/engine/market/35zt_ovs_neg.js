@@ -42,9 +42,9 @@ function ovnAsk(lg,c,e,t){
   return {amt:Math.max(e.ct.amt+1,Math.round(q.amt*f)),W,q,T};
 }
 function ovnTalkOf(id){ const s=ovnState().talk[id]; return s?.y===G.year?s:null; }
-function ovnTerms(t){
+function ovnTerms(t,lg){
   return t.y+'년'+(t.opt==='club'?'+1년(구단 옵션)':'')+' · 연 '+t.amt.toLocaleString('ko-KR')+'만 달러'+
-    (t.opt==='player'?' · 선수 옵트아웃':'')+(t.bonus?' · 성적 보너스':'')+(t.nomin?' · 마이너 거부권':'');
+    (t.opt==='player'?' · 선수 옵트아웃':'')+(t.bonus?' · 성적 보너스':'')+(t.nomin?' · 마이너 거부권':'')+(lg&&ovlegNtcFor(lg,t.amt)?' · 트레이드 거부권':''); /* 35zj: a top-salary US deal carries a no-trade clause */
 }
 /* The club proposes; same rule for every club. Returns {st,msg,ask}. st: ok | counter | no | closed | err */
 function ovnTalk(lg,c,id,t,ai=false){
@@ -69,8 +69,8 @@ function ovnTalk(lg,c,id,t,ai=false){
   if(T.opt)e.ct.opt={k:T.opt,y:e.ogEnd}; /* decided in October of the season before it */
   if(T.bonus||T.nomin)e.ct.cl={...(T.bonus?{bonus:1}:{}),...(T.nomin?{nomin:1}:{})};
   delete s.talk[id];
-  ovgmLog(ovgmSlot(lg,c),e.n+' 계약 합의 · '+ovnTerms(T));
-  return {st:'ok',msg:e.n+' · '+ovnTerms(T)+(deferred?' · 다음 시즌부터 적용':'')};
+  ovgmLog(ovgmSlot(lg,c),e.n+' 계약 합의 · '+ovnTerms(T,lg));
+  return {st:'ok',msg:e.n+' · '+ovnTerms(T,lg)+(deferred?' · 다음 시즌부터 적용':'')};
 }
 function ovnCounterOk(lg,c,id){
   const ctr=ovnTalkOf(id)?.ctr;

@@ -90,7 +90,7 @@ function ovjfYear(){
         if(e.ct)e.ct.y--;
       }
       const weak=wpsOvr(e)<ovjfSt()-ovjfSd()*1.3;
-      if(e.ik?e.ct?.y<=0:(e.a>=32||e.ct?.y<=0&&(e.a>=28||weak))){out.add(e);n++;continue;}
+      if(e.ik?e.ct?.y<=0:!ovlegKeep(e)&&(e.a>=32||e.ct?.y<=0&&(e.a>=28||weak))){out.add(e);n++;continue;} /* 35zj: a raised star resting in the farm is not cut */
       if(!e.ik&&e.ct?.y<=0)e.ct={y:ri(1,2),amt:e.ct.amt||8};
     }
     if(out.size)S.JF=S.JF.filter(e=>!out.has(e));
