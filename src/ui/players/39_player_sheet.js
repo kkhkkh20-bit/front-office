@@ -39,15 +39,19 @@ function stSideOn(p){ const main=p.isP?'P':'B'; return UI.stSide&&UI.stSide.id==
 function stSideBar(p,o){ const main=p.isP?'P':'B', on=stSideOn(p), two=p.tw.m==='two'; return `<div class="seg sm st-side" role="group" aria-label="기록 쪽">${(two?['A','P','B']:['P','B']).map(k=>`<button type="button" data-a="stSide" data-v="${p.id}:${k}" class="${on===k?'on':''}" aria-pressed="${on===k}">${k==='A'?'투구·타격':k==='P'?'투구':'타격'}${k!==main&&k!=='A'&&two?'(이도류)':''}</button>`).join('')}</div>`; }
 function seasonStatsBlock(p,head,lvHead){ const o0=UI.cSea==='ps'||UI.cSea==='fd'?null:stTwOther(p), sb=o0?stSideBar(p,o0):'', side=o0?stSideOn(p):null, both=side==='A'; if(o0&&!both&&side!==(p.isP?'P':'B'))p=o0;
   const ps=UI.cSea==='ps', fdv=UI.cSea==='fd'&&!p.prospect, n=p.psY?Object.keys(p.psY).length:0;
-  const tabs=p.prospect?'':`<div class="st-sea" role="group" aria-label="시즌 구분">${optRow('cSea',fdv?'fd':ps?'ps':'reg',[['reg','정규시즌'],['ps',`포스트시즌${n?` ${n}`:''}`],['fd','수비']])}</div>`;
+  const tabs=p.prospect?'':stSeg('cSea',fdv?'fd':ps?'ps':'reg',[['reg','정규시즌'],['ps',`포스트시즌${n?` ${n}`:''}`],['fd','수비']],'시즌 구분','st-sea');
   const body=fdv?fdTable(p)+dzTable(p):ps&&!p.prospect?(n?psTable(p,true):'<p class="small muted keep">포스트시즌 기록이 없습니다. 포스트시즌 기록은 2026-11-12 업데이트 이후 치른 가을야구부터 따로 쌓입니다.</p>'):statTable0(p);
   const lv=ps||fdv?'':statLvlBar(p);
   const reg=!ps&&!fdv&&typeof colEditBtn==='function'&&/<table/.test(body); /* 12-13: own columns + sideways scroll (sticky 시즌) for the regular-season table */
   const second=both&&!ps&&!fdv?`<div class="eyebrow st-side2">${o0.isP?'투구':'타격'}(이도류)</div>`+colTableWrap(statTable0(o0),'st-colw'):''; /* cafe 12-19: 이도류 both sides */
   const ck=typeof colEditBtn!=='function'?null:reg?stColKey(p):ps&&n&&!p.prospect?psKey(p):fdv&&/<table/.test(body)?FD_KEY:null; /* cafe 12-19 (기록 표 통일): 포스트시즌·수비 views use the same column button and sideways scroll as 정규시즌 */
-  return `<div class="st-head">${head||''}${sb}${lvHead?lv:''}${tabs}${ck?colEditBtn(ck):''}</div>${reg?colTableWrap(body,'st-colw'):ps||fdv?body:`<div class="tw">${body}</div>`}${second}${lvHead?'':lv}${ps||fdv?'':rsIntlHistory(p.id)}`; }
+  /* cafe 12-20: head {t,tip} = the shared record-card title row (title, (i) note, 열 설정 at its right end); the view buttons go on the row below */
+  const top=head&&typeof head==='object'?(typeof colCardHead==='function'?colCardHead(head.t,ck,head.tip):`<div class="st-head"><h3>${head.t}</h3></div>`)+(sb||tabs||(lvHead&&lv)?`<div class="st-head st-ctl">${sb}${tabs}${lvHead?lv:''}</div>`:''):`<div class="st-head">${head||''}${sb}${lvHead?lv:''}${tabs}${ck?colEditBtn(ck):''}</div>`;
+  return `${top}${reg?colTableWrap(body,'st-colw'):ps||fdv?body:`<div class="tw">${body}</div>`}${second}${lvHead?'':lv}${ps||fdv?'':rsIntlHistory(p.id)}`; }
 function statLvl(p){ const v=UI.cLvl||'1'; return p&&p.hist&&p.hist.some(h=>h.lvl==='퓨처스')?v:'all'; }
-function statLvlBar(p){ if(!p||!p.hist||!p.hist.some(h=>h.lvl==='퓨처스'))return ''; return `<div class="st-lvl" role="group" aria-label="기록 범위">${optRow('cLvl',UI.cLvl||'1',[['1','1군만'],['all','2군 포함'],['2','2군만']])}</div>`; }
+function statLvlBar(p){ if(!p||!p.hist||!p.hist.some(h=>h.lvl==='퓨처스'))return ''; return stSeg('cLvl',UI.cLvl||'1',[['1','1군만'],['all','2군 포함'],['2','2군만']],'기록 범위','st-lvl'); }
+/* cafe 12-20 (기록 표 통일): 정규시즌/포스트시즌/수비 and 1군만/2군 포함/2군만 are one shared .seg part (same as the 투구·타격 toggle) */
+function stSeg(k,cur,opts,label,cls){ return `<div class="seg sm ${cls}" role="group" aria-label="${label}">${opts.map(([v,l])=>`<button type="button" data-a="opt" data-k="${k}" data-v="${esc(String(v))}" class="${String(cur)===String(v)?'on':''}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`; }
 /* 아마 통산 줄의 연도(국사왕 11-17): 지명된 선수는 지명 연도(그해 9월 지명 → 다음 해 데뷔), 아직 아마추어면 올해. 예전에는 늘 올해로 찍혀 연도순 정렬 뒤 프로 선수의 올해 기록 사이에 끼었다 */
 function amRowY(p){ if(p.prospect)return G.year; if(p.team==null&&!(p.hist||[]).length&&!(p.draft&&+p.draft.y)){ const Y=(p.amY||[]).map(r=>+r.y).filter(Boolean); return Y.length?Math.max(...Y):p.freeSince?+p.freeSince:G.year; } /* 지명받지 못하고 소속도 없는 선수: 마지막 아마 기록 해까지(올해까지 늘리지 않는다, 검수 11-17 #212) */ const d=p.draft&&+p.draft.y; if(d)return d; const Y=(p.amY||[]).map(r=>+r.y).filter(Boolean); if(Y.length)return Math.max(...Y); const h=(p.hist||[]).map(r=>+r.y).filter(Boolean); return h.length?Math.min(...h)-1:G.year; }
 /* 아마 통산 줄(카페 11-17 "2037 아마 80경기"): 한 해 기록이 아니라 고교 3년(대학 4년) 합계라 연도를 기간(첫 학년~지명 연도)으로 적고 '고교 통산'처럼 이름 붙인다.
@@ -83,7 +87,7 @@ const ST_COLS_P=[['era','ERA',h=>h.outs?pRate(h).era.toFixed(2):'-',{key:1,tip:'
 const ST_COLS_B=[['ops','OPS',h=>h.pa?fmt3(bRate(h).ops):'-',{key:1}],['wrc','wRC+',h=>h.tot?(wrcMulti(h.L)??'-'):h.pre||h.src==='import'||h.y2||!h.pa?'-':(wrcPlus(h,h.y)??'-'),{key:1,tip:'조정 득점 창출력: 리그 평균 100, 구장 보정'}],['war','WAR',(h,p)=>ST_WAR(h,p)+(!(h.tot||h.sum)&&!h.pre&&h.src!=='import'&&warFieldSrc(h)==='old'?'<span title="DRS 집계 전 시즌: WAR 수비 몫은 이전 수비 점수">*</span>':''),{key:1}],['g','경기',h=>h.g??'-'],['pa','타석',h=>h.pa??'-'],['ab','타수',h=>h.ab??'-'],['avg','타율',h=>fmt3(bRate(h).avg)],['obp','출루율',h=>fmt3(bRate(h).obp)],['slg','장타율',h=>fmt3(bRate(h).slg)],['h','안타',h=>h.h??'-'],['d','2루타',h=>h.d??'-'],['tr','3루타',h=>h.tr??'-'],['hr','홈런',h=>h.hr??'-'],['rbi','타점',h=>h.rbi??'-'],['r','득점',h=>h.r??'-'],['sb','도루',h=>h.sb??'-'],['bb','볼넷',h=>h.bb??'-'],['so','삼진',h=>h.so??'-'],['bbk','볼삼비',h=>h.so?(h.bb/h.so).toFixed(2):'-',{tip:'볼넷÷삼진'}],['babip','BABIP',h=>babipOf(h)!=null?fmt3(babipOf(h)):'-',{tip:'인플레이 타구 타율(홈런·삼진 제외)'}]];
 const stColKey=p=>p.isP?'pst-p':'pst-b';
 function stColTable(p,all,lab){ const D=p.isP?ST_COLS_P:ST_COLS_B, C=typeof colPick==='function'?colPick(stColKey(p),D,null,p.isP?'시즌 통계 열 설정 · 투수':'시즌 통계 열 설정 · 타자'):D; /* rule-test evals of this file have no column editor: all columns */
-  return `<table class="st-colt"><thead><tr><th>시즌</th><th>구단</th>${C.map(d=>`<th${d[3]&&d[3].key?' class="key"':''}${d[3]&&d[3].tip?` title="${esc(d[3].tip)}"`:''}>${d[1]}</th>`).join('')}</tr></thead><tbody>${all.map(h=>`<tr${h.sum?' class="st-sum" data-season-total="'+h.y+'"':''}><td>${preStatYear(h)}</td><td>${lab(h)}</td>${C.map(d=>`<td${d[3]&&d[3].key?' class="key"':''}>${d[2](h,p)}</td>`).join('')}</tr>`).join('')}</tbody></table>`; }
+  return `<table class="st-colt"><thead><tr><th>시즌</th><th class="st-club">구단</th>${C.map(d=>`<th${d[3]&&d[3].key?' class="key"':''}${d[3]&&d[3].tip?` title="${esc(d[3].tip)}"`:''}>${d[1]}</th>`).join('')}</tr></thead><tbody>${all.map(h=>`<tr${h.sum?' class="st-sum" data-season-total="'+h.y+'"':''}><td>${preStatYear(h)}</td><td class="st-club">${lab(h)}</td>${C.map(d=>`<td${d[3]&&d[3].key?' class="key"':''}>${d[2](h,p)}</td>`).join('')}</tr>`).join('')}</tbody></table>`; }
 function statTable0(p){
   const lv=statLvl(p), fut=h=>h.lvl==='퓨처스';
   /* 한 해 안에서도 최신이 위(카페 11-19): 시즌 중 이적하면 옮긴 구단 줄이 위, 떠난 구단 줄이 아래. 그 위에 그해 합계 줄(두 구단 이름)을 둔다.
@@ -379,7 +383,7 @@ function archRecBlock(a){ if(typeof seasonStatsBlock!=='function'||typeof statTa
   try{ const q=archRecQ(a), o=archRecTw(a,q), tip=`리그를 떠난 선수가 남긴 시즌 기록입니다. F는 2군(퓨처스) 기록입니다.${q.hist.some(h=>h.lvl==='퓨처스')||o?.hist.some(h=>h.lvl==='퓨처스')?'':' 이 선수의 보관 자료에는 퓨처스 기록이 없습니다.'} 투수 실점이 '-'인 시즌은 실점을 따로 보관하지 않은 기록입니다.`;
     const lvO=o&&!(q.hist||[]).some(h=>h.lvl==='퓨처스')&&typeof statLvlBar==='function'?statLvlBar(o):''; /* retired QC 12-18 #2: 1군/2군 buttons when only the other side has 2군 rows; #5: the side table hides on 포스트시즌/수비 like the active card */
     const side=o&&UI.cSea!=='ps'&&UI.cSea!=='fd'?`<div class="st-head"><span class="eyebrow">${o.isP?'투구':'타격'} 기록(이도류)</span>${lvO}${typeof colEditBtn==='function'?colEditBtn(stColKey(o)):''}</div>${typeof colTableWrap==='function'?colTableWrap(statTable0(o),'st-colw'):`<div class="tw">${statTable0(o)}</div>`}`:'';
-    return `<section class="card arch-rec"><div class="pf-rec-season">${seasonStatsBlock(q,`<span class="eyebrow">시즌별 기록</span>${typeof hiI==='function'?hiI(tip):''}`)}${side}</div></section>`; }catch(e){ return ''; } }
+    return `<section class="card arch-rec"><div class="pf-rec-season">${seasonStatsBlock(q,{t:'시즌별 기록',tip})}${side}</div></section>`; }catch(e){ return ''; } }
 /* 상단바와 메뉴를 남긴 채 상세 본문에 사용할 실제 영역을 계산한다. */
 let _appFrameObserver=null,_appFrameHeader=null;
 function appFrameSync(){const root=document.documentElement,head=document.querySelector('#app .fmtop,#app .top,#app .dtop'),nav=document.querySelector('#app .bnav'),side=document.querySelector('#app .fmside,#app .rail');const visible=e=>e&&getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().height>0;const top=visible(head)?Math.max(0,head.getBoundingClientRect().bottom):0,bottom=visible(nav)?Math.max(0,innerHeight-nav.getBoundingClientRect().top):0,left=visible(side)?Math.max(0,side.getBoundingClientRect().right):0;const z=uiZ();cssVarSet(root,'--app-header-h',top/z+'px');cssVarSet(root,'--app-footer-h',bottom/z+'px');cssVarSet(root,'--app-side-w',left/z+'px');cssVarSet(root,'--detail-height',Math.max(160,(innerHeight-top-bottom)/z)+'px');
@@ -573,7 +577,7 @@ function renderSheet0(){
    ${T==='analysis'?savantReport.tab(p):''}
    ${T==='bip'?bipTab(p):''}
    ${T==='rec'&&p.prospect?amRecTab(p):''}${T==='rec'&&!p.prospect?`
-   <div class="pf-rec-season" data-wsw="3" data-wsl="시즌·통산">${seasonStatsBlock(p,'<span class="eyebrow">시즌별 기록</span><span class="small muted">F는 2군</span>')}${twRecCard(p)}${typeof cvRecCard==='function'?cvRecCard(p):''}</div>
+   <div class="pf-rec-season" data-wsw="3" data-wsl="시즌·통산">${seasonStatsBlock(p,{t:'시즌별 기록',tip:'F가 붙은 줄은 2군 기록입니다.'})}${twRecCard(p)}${typeof cvRecCard==='function'?cvRecCard(p):''}</div>
    ${hideOvr(p)?pctCard(p):recordComparisons(p)}${hideOvr(p)?'':sprayCard(p)}${rollCard(p)}${playStyleStats(p)}${gameLogCard(p)}${plPopCard(p)}
    ${p.injHist.length?`<p class="small"><b>부상 이력</b> ${p.injHist.map(i=>`${i.y}년 ${i.k?esc(injName(i.k))+' ':''}${i.days}일`).join(' · ')}</p>`:''}
    `:''}

@@ -49,7 +49,7 @@ function portraitPreset(i){
 const portraitPresetPools=new Map();
 function portraitPresetPool(race){
   if(!portraitPresetPools.has(race)){
-    const pool=FACE6.ids.map((x,i)=>i).filter(i=>!FACE6.ids[i].x&&portraitPreset(i)===race&&f6Look(i)<40);
+    const pool=FACE6.ids.map((x,i)=>i).filter(i=>!f6Out(i)&&portraitPreset(i)===race&&f6Look(i)<40); /* cafe 12-20: one art style (f6Out) */
     portraitPresetPools.set(race,pool);
   }
   return portraitPresetPools.get(race);
@@ -63,11 +63,11 @@ function portraitPresetSlot(p){
   const race=cRaceKey(p.race);
   if(!race||portraitPicked(p))return null;
   const chosen=G.f29?.profiles?.[p.id]?.[race];
-  if(chosen&&portraitPreset(chosen[0])===race)return chosen[0];
+  if(chosen&&portraitPreset(chosen[0])===race&&!f6Out(chosen[0]))return chosen[0];
   const current=G.f6?.[p.id],school=G.schoolFaces?.[p.amDep||p.id]!=null;
   // Keep the original domestic and school assignments for the default set.
   if(race==='asian'&&!p.foreign&&(school||p.prospect||p.amSim||p.amDep||G.fam?.[p.id]||G.players?.[p.id]&&current==null))return null;
-  if(current!=null&&portraitPreset(current)===race)return current;
+  if(current!=null&&portraitPreset(current)===race&&!f6Out(current))return current;
   const pool=portraitPresetChoices(p,race);
   // No age, league, contract or team in the seed. Resetting the setting
   // simply uncovers the previous assignment, even after a save reload.

@@ -172,6 +172,8 @@
 .colx>table :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--panel,#161d25)}
 .colx>table thead th:first-child{z-index:3}
 .colx th[title]{cursor:help}
+/* 12-20: 구단 after 시즌, left aligned, as wide as its content (badge + short name) */
+.colx>table :is(th,td).st-club{text-align:left!important;width:1%;white-space:nowrap}
 .st-head.st-colbar{justify-content:flex-end;margin-bottom:4px} /* a column button alone above a record table whose title the caller draws */
 :is(#app,#sheet) .btn.ced-b:not(#_){border:0!important;background:transparent!important;box-shadow:none!important}
 :is(#app,#sheet) .btn.ced-b:not(#_):hover{background:var(--fr-hover,#1f2934)!important}

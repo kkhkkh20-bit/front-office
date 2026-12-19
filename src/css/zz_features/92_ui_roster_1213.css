@@ -3,7 +3,8 @@
 :is(#app,#sheet) table.rt-slot{
  /* Keep 4px above and below the portrait. A control height is too short for two-line cells. */
  --rt-slot-w:46px;--rt-row:var(--h-person-row);--rt-face:var(--face-sm);
- --rt-name:76px;--rt-traits:clamp(76px,7vw,128px);
+ /* 12-20: wide enough for two play styles plus +N (cafe: '적극 주루 · ⋯' cut off). */
+ --rt-name:76px;--rt-traits:clamp(200px,15vw,230px);
 }
 :is(#app,#sheet) table.rt-slot .rslot{
  display:inline-flex;justify-content:center;align-items:center;vertical-align:middle;
@@ -121,8 +122,10 @@
    color:var(--muted)!important;font-size:var(--fs-ctl)!important;text-align:center!important;
  }
  :is(#app,#sheet) table.rt-slot :is(th,td).rtc-st{min-width:var(--h-bar)!important;width:1%!important;padding-inline:3px!important;text-align:left!important}
- :is(#app,#sheet) table.rt-slot :is(th,td).rtc-ct{max-width:7em!important;overflow:hidden!important;text-overflow:ellipsis}
+ :is(#app,#sheet) table.rt-slot :is(th,td).rtc-ct{max-width:10em!important;overflow:hidden!important;text-overflow:ellipsis}
  :is(#app,#sheet) table.rt-slot :is(th,td).rtc-traits{min-width:var(--rt-traits)!important;width:var(--rt-traits)!important}
+ :is(#app,#sheet) table.rt-slot :is(th,td).rtc-act{min-width:var(--h-ctl)!important;width:var(--h-ctl)!important;padding:0 2px!important}
+ :is(#app,#sheet) table.rt-slot .rt-act>.mmenu-b{width:var(--h-ctl);min-width:0;height:var(--h-ctl);min-height:0;padding:0} /* shared .tc-i look; row ⋯ (cafe 12-20) */
  :is(#app,#sheet) table.rt-slot :is(th,td):is(.rtc-ct,.rtc-sal,.rtc-org){font-size:var(--fs-ctl)!important}
  :is(#app,#sheet) table.rt-slot .rtc-name .pn{
    display:flex!important;align-items:center!important;gap:var(--space-1)!important;
@@ -267,7 +270,6 @@
  #app .roster-list table.rt-slot :is(.rtc-age,.rtc-mor,.rtc-g,.rtc-sal){border-inline-start:1px solid var(--line)!important}
  @media(min-width:1100px){
    #app .roster-actions .roster-tools{padding-inline-start:var(--space-1)}
-   #app .roster-list table.rt-slot{--rt-traits:clamp(108px,10vw,170px)}
  }
  @media(min-width:701px){
    #app .roster-actions .roster-manage.open{z-index:65}
@@ -349,6 +351,11 @@
  }
 }
 #app .rt-phone .rt-sorts{display:flex;justify-content:space-between;align-items:center;gap:var(--space-1)}
+/* 12-20: phone head mirrors the two-line cells (slot over #, name over position/age). */
+#app .rt-phone .rt-sorts.rt-sorts-v{flex-direction:column;align-items:flex-start;justify-content:center;gap:0}
+#app .rt-phone .rt-sorts2{display:flex;gap:var(--space-1);color:var(--muted);font-size:var(--fs-ctl)}
+#app .rt-phone .rt-sorts-v .rt-key{min-height:var(--h-tag)}
+#app .rt-phone .rt-hd1{line-height:var(--h-tag)}
 #app .rt-phone th[aria-sort]::after{
  content:"";display:inline-block;vertical-align:middle;margin-left:1px;
  border-inline:3px solid transparent;border-top:5px solid currentColor;

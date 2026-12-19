@@ -22,7 +22,7 @@ const facts=sel=>{ const w=[...document.querySelectorAll(sel)].filter(e=>e.offse
   if(w){ r.sw=w.scrollWidth; r.cw=w.clientWidth; } const se=document.scrollingElement; r.pageScroll=se.scrollHeight>innerHeight+1; r.pageOverflowX=se.scrollWidth>innerWidth+1; return r; };
 (async()=>{
   fs.mkdirSync(outDir,{recursive:true});
-  const server=await startHtmlServer(path.resolve(file)); const browser=await chromium.launch({executablePath:exe});
+  const server=/^https?:/.test(file)?{url:file,close:async()=>{}}:await startHtmlServer(path.resolve(file)); /* a URL serves index.html with its asset files */ const browser=await chromium.launch({executablePath:exe});
   try{ for(const dev of Object.keys(VIEW)){ const phone=dev==='m';
       const page=await browser.newPage({viewport:VIEW[dev],hasTouch:phone,isMobile:phone}); page.on('pageerror',e=>console.error(dev,'pageerror',e.message));
       await page.route('https://**/*',r=>r.abort()); await page.goto(server.url); await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);

@@ -5,7 +5,8 @@ const CV_HELP='투수가 타자로, 타자가 투수로(또는 이도류로) 바
 /* the other-side high-school rows as an amateur year table (same columns as the main amateur record) */
 function cvHsTable(p){ let L=[]; try{ L=cvHsRows(p); }catch(e){ return ''; } if(!L.length)return ''; const h=cvHs(p), oP=h.oP;
   const q={id:p.id,isP:oP,college:false,amSim:true,amY:L.map(r=>({...r})),am:null}; const K=oP?AM_PK:AM_BK, t={}; for(const k of K)t[k]=L.reduce((a,r)=>a+(r[k]||0),0); q.am=t;
-  return `<div class="cv-hs"><div class="eyebrow">고교 ${cvSideTxt(oP)} 기록(${oP?'투수':'타자'} 겸업) · ${CV_TIER[h.tier]}</div>${amYearTable(q)}</div>`; }
+  const hsT=`고교 ${cvSideTxt(oP)} 기록(${oP?'투수':'타자'} 겸업) · ${CV_TIER[h.tier]}`; /* 12-20: column button on the title row */
+  return `<div class="cv-hs">${q.amY&&q.amY.length&&typeof colHead==='function'?colHead(hsT,amYearKey(q))+amYearTable(q,1):`<div class="eyebrow">${hsT}</div>${amYearTable(q)}`}</div>`; }
 function cvRecCard(p){ if(!p||p.foreign)return ''; const t=cvHsTable(p); if(!t)return ''; const w=p.prospect?null:cvWord(p);
   return `<section class="card cv-rec"><div class="row between"><h3>고교 겸업 기록</h3>${hiI(CV_HELP)}</div>${t}${w?`<p class="small">코치진: ${esc(w)}</p>`:''}</section>`; }
 /* 육성 tab: our players with a possible change (or one already made) */
