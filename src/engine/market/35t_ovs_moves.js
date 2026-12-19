@@ -66,6 +66,10 @@ function ovgmDaily(){
   ovgmRookieSpring();
   ovgmWaiversDue();
   ovgmWinterTick();
+  r5Draft(); /* 35zr: US Rule 5 draft in December */
+  ovxTick(); /* 35v: Japan -> US postings and overseas FAs */
+  ovxCompTick(); /* 35v: qualifying-offer compensation picks after the US draft */
+  ovnTick(); /* 35zt: contract options and bonuses on October 1 */
   ovgmTradePending();
   ovcTick();
   ovusRosterDay(); /* 35zl: US active roster and injured list */
@@ -127,7 +131,7 @@ function ovgmCallOptions(lg,c,players=ovgmCompact()){
   const major=pool.filter(e=>e.lg==='MLB'),minors=pool.filter(e=>e.lg==='AAA');
   const on=r40Count(c,players),fin=ovgmFinance('MLB',c,players),list=[];
   for(const up of minors)for(const down of major){
-    if(ovrRole(down)!==ovrRole(up))continue;
+    if(ovrRole(down)!==ovrRole(up)||ovnNoMinors(down))continue; /* 35zt: minor-league refusal clause */
     const dfa=(down.opy||[]).length>=R40.opt&&!down.opy.includes(r40OptY())||
       down.ogOptions?.y===G.year&&down.ogOptions.n>=5;
     if(on>=R40.max&&!r40On40(up)&&!dfa)continue;

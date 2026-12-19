@@ -173,12 +173,14 @@ function r40Retire(e){ r40News(e,`${e.n}(${e.a}세), 방출 뒤 새 팀을 찾�
   e.ret=G.year; delete e.dfa; delete e.r40; R40_ACT=null; }
 /* Weekly (ovqWeek): init, sync moves, waivers after R40.dfaD days, limit, free-agent signings. Cheap: one pass over ~1,800 people. */
 function r40Week(){ if(!r40On())return 0; r40Init(); const S=G.ovr.fm, wk=G.year+':'+Math.floor(G.day/7); if(S.wk===wk)return 0; S.wk=wk; R40_ACT=null;
-  let P=r40People(), n=r40Sync(P);
+  let n=r5Week(r40People()); /* 35zr: a Rule 5 pick off the active roster goes back before the option pass */
+  let P=r40People(); n+=r40Sync(P);
   for(const e of P)if(e.dfa&&G.day-e.dfa.d>=R40.dfaD){ r40Resolve(e,P); n++; }
   P=r40People(); n+=r40Sync(P); n+=r40Trim(P); n+=r40SignFree(r40People()); return n; }
 /* Winter (after the overseas season close): renewed contracts end release status, option years for the season, out-of-options
    AAA 40-man people are designated, then each club protects its best minor leaguers up to R40.fill (rule-5-style protection). */
 function r40Winter(){ if(!r40On())return 0; r40Init(); const S=G.ovr.fm; if(S.wy>=G.year)return 0; S.wy=G.year; R40_ACT=null; let n=0;
+  r5Settle(r40People()); /* 35zr: last season's Rule 5 picks now belong to their new clubs */
   for(const e of r40People()){ if(e.rel&&e.ct&&e.ct.y>0){ delete e.rel; delete e.fa; } if(e.outr&&e.outr<G.year-3)delete e.outr; }
   let P=r40People(); n+=r40Sync(P);
   for(const e of P){ if(e.lg!=='AAA'||e.r40!==1||e.dfa||r40Free(e))continue; const played=(e.L||[]).some(l=>l.y===G.year&&ovlKey(l.l||l.lvl)==='AAA'), O=e.opy=e.opy||[];
