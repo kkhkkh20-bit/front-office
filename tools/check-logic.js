@@ -51530,6 +51530,34 @@ T('[12-18 지역 팬 화면 QA] 지역 순위에서도 키보드로 시도를 �
   const h=__regionFanQa103();
   ok(h.includes('<th scope="row"><button type="button" class="lnk" data-a="fanMapR" data-v="서울" aria-pressed="true">서울</button></th>'),'지역 순위 항목이 키보드 버튼이 아님');
 });
+function __digestQa104(games){
+  const G0={user:1,games}; const X={G:G0,fmt3:x=>x.toFixed(3),ipStr:String,esc:String,raceRankU:()=>4,wkPlayerTotals:()=>[],playersOf:()=>[],dmd:String,dsh:String,tnick:String};
+  const K=Object.keys(X), D=__src1122('src/ui/career/57_play_review.js').split('function digestDiag')[1].split('/* 선수단 목적별')[0], C=__src1122('src/ui/home/05_home.js').split('function digestCard')[1].split('/* 경기 성격')[0];
+  return {G:G0,...new Function(...K,'function digestDiag'+D+'function digestCard'+C+';return {digestDiag,digestCard};')(...K.map(k=>X[k]))};
+}
+const __digestGame104=(day,side,home=1,away=2)=>({day,home,away,box:{[home===1?'h':'a']:side}});
+const __digestWeek104={from:20,to:25,games:[20,22]};
+T('[12-18 주간 진단 QA] 이전 구단이나 다른 경기의 타격·투구로 현재 우리 팀을 평가하지 않는다',()=>{
+  const h=__digestQa104([__digestGame104(20,{bat:[],pit:[]}),__digestGame104(22,{bat:[],pit:[]}),__digestGame104(20,{bat:[],pit:[{outs:27,er:9}]},5,6)]).digestDiag(__digestWeek104);
+  ok(!h,'다른 구단 선발을 우리 선발 부진으로 표시');
+});
+T('[12-18 주간 진단 QA] 같은 기간이라도 진행 요약에 기록되지 않은 날짜 경기는 합산하지 않는다',()=>{
+  const h=__digestQa104([__digestGame104(20,{bat:[],pit:[]}),__digestGame104(22,{bat:[],pit:[]}),__digestGame104(21,{bat:[],pit:[{outs:27,er:9}]})]).digestDiag(__digestWeek104);
+  ok(!h,'진행한 경기 날짜가 아닌 기록을 포함');
+});
+T('[12-18 주간 진단 QA] 한쪽 박스나 투구 기록이 일부 없는 옛 경기는 남은 자료로만 평가한다',()=>{
+  const h=__digestQa104([__digestGame104(20,{bat:[{ab:36,h:4}]}),__digestGame104(22,{bat:[{ab:36,h:5}]}),{day:22,home:1,away:3,box:{a:{bat:[],pit:[]}}},{day:20,home:1,away:4,box:{a:{bat:[],pit:[]}}}]).digestDiag(__digestWeek104);
+  ok(h.includes('타선이 터지지 않습니다')&&h.includes('경기 수가 적어 추정'),'유효한 타격 기록 진단 또는 표본 안내가 사라짐');
+});
+T('[12-18 주간 진단 QA] 몸에 맞는 공을 타격 진단의 출루와 분모에 포함한다',()=>{
+  const b={bat:[{ab:32,h:8,hbp:13}],pit:[]};
+  const h=__digestQa104([__digestGame104(20,b),__digestGame104(22,b)]).digestDiag(__digestWeek104);
+  ok(!h,'몸에 맞는 공을 빼고 타선 부진으로 표시');
+});
+T('[12-18 주간 진단 QA] 이동한 뒤 해당 기간에 내 구단 기록이 없으면 0경기 무승부 요약을 표시하지 않는다',()=>{
+  const x=__digestQa104([__digestGame104(20,{bat:[],pit:[]},5,6)]); x.G.dig=__digestWeek104;
+  ok(x.digestCard()==='','0경기인데 지난 요약을 무승부로 표시');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

@@ -40,15 +40,33 @@ function trustWhy(){ let g=null; try{ g=goalStatus(); }catch(e){} if(!g)return '
   if(g.rank.cur!=null)L.push(g.rank.ok?'성적 목표 안':'성적 목표 미달'); L.push(g.sup.ok?'지원 목표 지킴':'지원 목표 초과'); L.push(g.fan.ok?'여론 목표 안':'여론 목표 미달'); try{ const o=cwOrdLine(); if(o)L.push(o); }catch(e){} return L.join(' · '); }
 
 /* 주간 요약 진단: 기간 안 우리 경기 기록으로 가장 부진한 쪽을 찾는다 */
-function digestDiag(D){ const me=G.user; const gs=(G.games||[]).filter(g=>g.box&&g.day>=D.from&&g.day<=D.to); if(gs.length<2)return '';
-  let spO=0,spE=0,rpO=0,rpE=0,pa=0,ob=0,tb=0,ab=0;
-  for(const g of gs){ const s=g.box[g.home===me?'h':'a']; s.pit.forEach((x,i)=>{ if(i===0){ spO+=x.outs; spE+=x.er; } else { rpO+=x.outs; rpE+=x.er; } }); for(const b of s.bat){ const bpa=(b.ab||0)+(b.bb||0)+(b.sf||0); pa+=bpa; ab+=b.ab||0; ob+=(b.h||0)+(b.bb||0); tb+=(b.h||0)+(b.d||0)+2*(b.tr||0)+3*(b.hr||0); } }
+function digestDiag(D){
+  const me=G.user, days=new Set(D.games||[]);
+  const gs=(G.games||[]).filter(g=>g?.box&&days.has(g.day)&&(g.home===me||g.away===me));
+  let nBat=0,nPit=0,spO=0,spE=0,rpO=0,rpE=0,pa=0,ob=0,tb=0,ab=0;
+  for(const g of gs){
+    const s=g.box[g.home===me?'h':'a'];
+    if(!s)continue;
+    if(Array.isArray(s.pit)&&s.pit.some(Boolean)){
+      nPit++;
+      s.pit.forEach((p,i)=>{ if(!p)return;
+        if(i===0){ spO+=p.outs||0; spE+=p.er||0; } else { rpO+=p.outs||0; rpE+=p.er||0; }
+      });
+    }
+    if(Array.isArray(s.bat)&&s.bat.some(Boolean)){
+      nBat++;
+      for(const b of s.bat){ if(!b)continue; const hbp=b.hbp||0;
+        pa+=(b.ab||0)+(b.bb||0)+hbp+(b.sf||0); ab+=b.ab||0;
+        ob+=(b.h||0)+(b.bb||0)+hbp; tb+=(b.h||0)+(b.d||0)+2*(b.tr||0)+3*(b.hr||0);
+      }
+    }
+  }
   const spEra=spO?spE*27/spO:0, rpEra=rpO?rpE*27/rpO:0, ops=(pa?ob/pa:0)+(ab?tb/ab:0);
-  const C=[]; if(spO>=27&&spEra>=5.2)C.push({k:'sp',v:(spEra-4.4)/4.4,t:`최근 선발진이 버티지 못하고 있습니다. 선발 평균자책점 ${spEra.toFixed(2)}, 경기당 ${ipStr(Math.round(spO/gs.length))}이닝.`,a:[['내부 대체 선발','posSheet','P'],['선발 트레이드 후보','go','trade:market'],['감독 의견','meetOpen','mgr']]});
-  if(rpO>=15&&rpEra>=5.5)C.push({k:'rp',v:(rpEra-4.6)/4.6,t:`불펜이 흔들립니다. 불펜 평균자책점 ${rpEra.toFixed(2)}.`,a:[['불펜 자원 보기','posSheet','P'],['불펜 트레이드 후보','go','trade:market'],['감독 의견','meetOpen','mgr']]});
-  if(pa>=60&&ops<.67)C.push({k:'bat',v:(.74-ops)/.74,t:`타선이 터지지 않습니다. 팀 OPS ${fmt3(ops)}.`,a:[['타순·주전 보기','go','roster'],['타자 트레이드 후보','go','trade:market'],['감독 의견','meetOpen','mgr']]});
+  const C=[]; if(nPit>=2&&spO>=27&&spEra>=5.2)C.push({k:'sp',v:(spEra-4.4)/4.4,t:`최근 선발진이 버티지 못하고 있습니다. 선발 평균자책점 ${spEra.toFixed(2)}, 경기당 ${ipStr(Math.round(spO/nPit))}이닝.`,a:[['내부 대체 선발','posSheet','P'],['선발 트레이드 후보','go','trade:market'],['감독 의견','meetOpen','mgr']]});
+  if(nPit>=2&&rpO>=15&&rpEra>=5.5)C.push({k:'rp',v:(rpEra-4.6)/4.6,t:`불펜이 흔들립니다. 불펜 평균자책점 ${rpEra.toFixed(2)}.`,a:[['불펜 자원 보기','posSheet','P'],['불펜 트레이드 후보','go','trade:market'],['감독 의견','meetOpen','mgr']]});
+  if(nBat>=2&&pa>=60&&ops<.67)C.push({k:'bat',v:(.74-ops)/.74,t:`타선이 터지지 않습니다. 팀 OPS ${fmt3(ops)}.`,a:[['타순·주전 보기','go','roster'],['타자 트레이드 후보','go','trade:market'],['감독 의견','meetOpen','mgr']]});
   if(!C.length)return ''; C.sort((a,b)=>b.v-a.v); const c=C[0];
-  return `<div class="dg-diag"><p class="small"><b>진단</b> ${esc(c.t)}${gs.length<4?' <span class="muted">(경기 수가 적어 추정)</span>':''}</p><div class="row">${c.a.map(([l,a,v])=>`<button class="btn small" data-a="${a}" data-v="${v}">${l}</button>`).join('')}</div></div>`; }
+  return `<div class="dg-diag"><p class="small"><b>진단</b> ${esc(c.t)}${(c.k==='bat'?nBat:nPit)<4?' <span class="muted">(경기 수가 적어 추정)</span>':''}</p><div class="row">${c.a.map(([l,a,v])=>`<button class="btn small" data-a="${a}" data-v="${v}">${l}</button>`).join('')}</div></div>`; }
 
 /* 선수단 목적별 보기: 열 구성을 한 번에 바꾼다 */
 const RVIEW={base:['기본',null],full:['상세 기록',null],status:['상태 중심',{bat:['pos','cur','mor','cond','fat','age','sal'],pit:['pos','cur','mor','cond','fat','arm','ip','sal']}],add:['전력 보강',{bat:['cur','pos','war','ops','pa','sal'],pit:['cur','pos','war','era','ip','sal']}],reb:['리빌딩',{bat:['age','fut','cur','pos','pa','ct'],pit:['age','fut','cur','pos','ip','ct']}],pay:['연봉 정리',{bat:['sal','ct','war','age','cur'],pit:['sal','ct','war','age','cur']}],inj:['부상 대응',{bat:['inj','cur','pos','fat','war'],pit:['inj','cur','pos','fat','war']}]};
