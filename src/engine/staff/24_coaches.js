@@ -141,19 +141,19 @@ function refreshCoachMarket(){ const L=[]; for(const k of CBASE){ const n=ri(2,4
   let obc=[]; try{ obc=G.ob?obCands('coach').filter(o=>!res.some(c=>c.ob===o.id)).map(obCoach):[]; }catch(e){} G.cmarket=[...res,...obc,...L];
   /* 기존 OB 후보까지 먼저 확정해 추가 후보가 같은 은퇴 선수를 다시 고르지 않게 한다. */
   const used=coachDepthIds(),anchor=L[0]?.id||res[0]?.id||'none';for(const k of CKEYS){const tag='market:'+G.user+':'+anchor+':'+k,target=withRng(rngHash('coach-depth-count',G.year,G.day,tag),()=>ri(4,6)),base=L.filter(c=>c.role===k).length;for(let i=base;i<target;i++)G.cmarket.push(coachDepthMake(k,tag+':'+i,used,true));} }
-/* cafe 12-19: a wider coach market. Each month CM_MORE more outside candidates (x clubs/10, hashed, px like the 12-10 extras) with a slightly better mix
+/* cafe 12-19: a wider coach market. Each month CM_MORE more outside candidates (x clubs/10, hashed; cmx: like the 12-10 px extras they leave by a hashed roll and stay out of the per-role floor, so the old main draws keep their place) with a slightly better mix
    than mkCandCoach (stars 15% instead of 10%, good 35% instead of 22%), never a retired player: the OB and coach-pool paths (33_ob, 91d) stay the only way in
    for them. The per-role market cap rises from 6 to 7. Off during world build, so the new-game world is unchanged. */
 const CM_MORE=4, CM_CAP_ROLE=()=>typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0?6:7;
 function cmMoreCoach(k){ const x=R(), c=x<.15?mkCoach(k,{boost:ri(9,15)}):x<.5?mkCoach(k,{boost:ri(3,7)}):mkCoach(k);
-  if(x<.15){ c.car=pick(['우승 코치진 출신','국가대표 코치 경력','타 구단 수석코치 출신','해외 리그 코치 출신']); c.star=true; } c.px=1; return c; }
+  if(x<.15){ c.car=pick(['우승 코치진 출신','국가대표 코치 경력','타 구단 수석코치 출신','해외 리그 코치 출신']); c.star=true; } c.cmx=1; return c; }
 /* review11 12-12: an OB an AI GM's personal sponsorship put on the market (reserved for that club) stays off the main monthly draws */
 const coachAiObRes=c=>c?.aob!=null&&c.res===c.aob;
 /* 매달 초: 새 후보가 들어오고 오래된 후보 일부는 다른 일을 찾아 떠난다 */
 function coachMarketMonth(){ const o=dobj(G.day); const mk=o.y*100+o.m; if(G.cmMonth===mk)return; G.cmMonth=mk; const cp0=cpSnap(); /* coaches who drop out unhired stay in baseball (91d_coach_pool) */
   if(o.m===8&&!G.unemp&&G.coach&&G.coach[G.user]&&G.cExpY!==G.year){ G.cExpY=G.year; staffExpNote(); } /* 같은 사람 만료 안내는 한 해 한 번(8월·9월 중복 방지, 검수 11-06) */ G.cmarket=G.cmarket||[];
-  const leave=G.cmarket.filter(c=>c.res!==G.user&&!loyWait(c)&&(c.px?stPxR(mk,c)<.12:c.cpx||coachAiObRes(c)?cpU('cmLeave',c.id+':'+mk)<.12:R()<.12)&&c.res==null).map(c=>c.id); /* cpx: back from the coach pool (91d), a person the old market never had: hashed draw so the others' main draws stay as before */ /* 타 구단 우선권도 보호한다. 기존 월간 추첨 순서는 유지한다(검수 #516). */ G.cmarket=G.cmarket.filter(c=>!leave.includes(c.id)); const n=ri(6,10); for(let i=0;i<n;i++)G.cmarket.push(mkCandCoach(pick(CKEYS)));
-  for(const k of CKEYS){let n=G.cmarket.filter(c=>c.role===k&&!c.px&&!cpMarketExtra(c)&&!coachAiObRes(c)).length;while(n++<3)G.cmarket.push(mkCandCoach(k));} /* 월간 교체 뒤에도 분야별 후보층을 유지한다. */
+  const leave=G.cmarket.filter(c=>c.res!==G.user&&!loyWait(c)&&(c.px||c.cmx?stPxR(mk,c)<.12:c.cpx||coachAiObRes(c)?cpU('cmLeave',c.id+':'+mk)<.12:R()<.12)&&c.res==null).map(c=>c.id); /* cpx: back from the coach pool (91d), a person the old market never had: hashed draw so the others' main draws stay as before */ /* 타 구단 우선권도 보호한다. 기존 월간 추첨 순서는 유지한다(검수 #516). */ G.cmarket=G.cmarket.filter(c=>!leave.includes(c.id)); const n=ri(6,10); for(let i=0;i<n;i++)G.cmarket.push(mkCandCoach(pick(CKEYS)));
+  for(const k of CKEYS){let n=G.cmarket.filter(c=>c.role===k&&!c.px&&!c.cmx&&!cpMarketExtra(c)&&!coachAiObRes(c)).length;while(n++<3)G.cmarket.push(mkCandCoach(k));} /* 월간 교체 뒤에도 분야별 후보층을 유지한다. */
   if(stPoolK()>1)withRng(rngHash('cmPx',mk,G.teams.length),()=>{ const add=c=>{ c.px=1; G.cmarket.push(c); }; for(let i=stPoolX(8);i>0;i--)add(mkCandCoach(pick(CKEYS))); const f=Math.round(3*stPoolK()); for(const k of CKEYS){ let n=G.cmarket.filter(c=>c.role===k).length; while(n++<f)add(mkCandCoach(k)); } }); /* 12-10: more clubs, more candidates (monthly inflow ~8 and the per-role floor 3 scale by clubs/10) */
   if(!(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0))withRng(rngHash('cmMore',mk,G.teams.length),()=>{ for(let i=Math.round(CM_MORE*stPoolK());i>0;i--)G.cmarket.push(cmMoreCoach(pick(CKEYS))); }); /* cafe 12-19: wider market */
   const regular=G.cmarket.filter(c=>!cpMarketExtra(c)&&!coachAiObRes(c)), capN=Math.round(CKEYS.length*CM_CAP_ROLE()*stPoolK()), keepN=Math.round(3*stPoolK()); /* 12-10: the market cap and the per-role keep scale with clubs/10; pool extras (91d) stay outside the cap */

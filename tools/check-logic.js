@@ -51134,9 +51134,9 @@ T('[12-19 코치 나이 하락] 겨울 코치 계약 정리에서 우리 구단�
 T('[12-19 코치 시장 확대] 매달 외부 코치 후보가 더 들어오고(상위 코치 비율이 기존 후보보다 높음), 은퇴 선수 출신은 섞이지 않으며, 분야별 상한이 7명이고 새 세계 만들기 중에는 그대로다',()=>{fresh();
   ok(CM_CAP_ROLE()===7,'상한 '+CM_CAP_ROLE());WORLD_BUILD=1;try{ok(CM_CAP_ROLE()===6,'세계 생성 상한');}finally{WORLD_BUILD=0;}
   const r0=__rngCalls(),A=[],B=[];for(let i=0;i<300;i++){A.push(withRng(rngHash('t1219m',i),()=>cmMoreCoach(CKEYS[i%CKEYS.length])));B.push(withRng(rngHash('t1219c',i),()=>mkCandCoach(CKEYS[i%CKEYS.length])));}ok(__rngCalls()===r0,'주 난수 사용');
-  const top=L=>L.filter(c=>cmVal(c)>=122).length,star=L=>L.filter(c=>c.star).length/L.length;ok(A.every(c=>!c.ob&&!c.cpx&&c.px===1),'은퇴 선수 출신·풀 후보 섞임');ok(top(A)>top(B),'상위 후보 '+top(A)+' vs '+top(B));ok(star(A)>.1&&star(A)<.2,'스타 비율 '+star(A));
+  const top=L=>L.filter(c=>cmVal(c)>=122).length,star=L=>L.filter(c=>c.star).length/L.length;ok(A.every(c=>!c.ob&&!c.cpx&&!c.px&&c.cmx===1),'은퇴 선수 출신·풀 후보 섞임');ok(top(A)>top(B),'상위 후보 '+top(A)+' vs '+top(B));ok(star(A)>.1&&star(A)<.2,'스타 비율 '+star(A));
   ok(stPoolK()===1,'10구단 기준');G.day=KD(6,1);delete G.cmMonth;const old=new Set(G.cmarket.map(c=>c.id));
-  coachMarketMonth();const add=G.cmarket.filter(c=>!old.has(c.id)&&c.px===1);ok(add.length>=3&&add.length<=4&&add.every(c=>!c.ob&&!c.cpx),'이번 달 추가 후보 '+add.length);
+  coachMarketMonth();const add=G.cmarket.filter(c=>!old.has(c.id)&&c.cmx===1);ok(add.length>=3&&add.length<=4&&add.every(c=>!c.ob&&!c.cpx),'이번 달 추가 후보 '+add.length);
   const cap=Math.round(CKEYS.length*7*stPoolK());ok(G.cmarket.filter(c=>!cpMarketExtra(c)&&!coachAiObRes(c)).length<=cap,'상한 초과');});
 function fo89Ui(show,tab='pit'){const V={UI:{ls:{pit:{k:'whip',dir:-1}}},rcolControl:()=>'',rcolResolve:()=>show,esc:String,hiI:()=>'',fmt3:v=>String(v)};return new Function(...Object.keys(V),__qc1217Src('src/ui/league/16i_stats_tables.js')+';return {stxTable,stxRanked}')(...Object.values(V));}
 function fo89Rows(){return [{id:3,name:'가나다',club:'A',g:5,era:3,whip:1.5},{id:1,name:'라마바',club:'B',g:4,era:1,whip:.85}];}
