@@ -51193,6 +51193,17 @@ T('[12-18 프로모션 화면 QA] 서스펜디드 예약을 취소된 홈경기�
 T('[12-18 프로모션 화면 QA] 요건을 잃은 기존 행사에 취소와 대체 예약이 함께 보인다',()=>{const q=fo93Promo(fo93State({bk:{12:{a:2,k:'star'}},valid:true}),12);ok(q.box().includes('스타 없음')&&q.box().includes('promoCancel')&&q.box().includes('12:women'),'대체 행사만 있고 기존 예약의 취소·사유 누락');});
 T('[12-18 프로모션 화면 QA] 옛 저장의 행사 종류를 모르면 달력과 마케팅 목록이 멈추지 않는다',()=>{const q=fo93Promo(fo93State({log:[{d:9,k:'old',a:2,att:150,xa:3,net:20}]}),9);ok(q.box().includes('이전 행사')&&q.ev()[0]?.t.includes('이전 행사')&&q.card().includes('이전 행사'),'지원하지 않는 종류가 결과 화면을 깨뜨림');});
 T('[12-18 프로모션 화면 QA] 행사 이력 접기 제목에 최근 여섯 건만 표시한다는 점을 알린다',()=>{const q=fo93Promo(fo93State({log:Array.from({length:8},(_,i)=>({d:i,k:'women',a:2,att:120,xa:3,net:20}))}),9);const html=q.card();ok(html.includes('치른 행사 8번 · 최근 6번 표시')&&(html.match(/class="promo-r"/g)||[]).length===6,'전체 8번이라고 표시하나 실제 목록이 6건으로 잘림');});
+/* 12-19 통합 번호 c3단계: 연대기 탭의 구단 시기, 에디터 창의 번호 (35u_club_eras) */
+T('[12-19 통합 번호] 화면: 바뀐 적 있는 구단만 연대기에 구단 시기를 최신순으로 보이고, 에디터 머리줄에 번호가 붙는다',()=>{ const {tid,y,t}=cera1219(); stadOf(tid);
+  const f='src/ui/finance/35u_club_eras.js', src=__p2s1203(f,'const CLUB_ERA_EV=','function uidTag(')+__fnSrc1122(f,'uidTag'), F=new Function('clubEras','uidOf','esc',src+';return {clubErasBlock,uidTag};')(clubEras,uidOf,x=>String(x??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'));
+  ok(F.clubErasBlock(tid)==='','바뀐 적 없는 구단에 구단 시기가 나옴');
+  const old=tfull(t); G.tnames={[tid]:[{y0:-Infinity,y1:y-2,city:t.city,nick:t.nick},{y0:y-1,y1:null,d0:dnum(y-2,11,20),city:t.city,nick:'검수<이름>',why:'새 운영 주체'}]}; t.nick='검수<이름>';
+  const s=G.ownership.clubs[tid]; s.history=(s.history||[]).concat([{y:y-2,d:dnum(y-2,11,1),kind:'acquired',from:{parent:'옛모기업'},to:{parent:s.parent.name,effectiveYear:y-1}}]);
+  const h=F.clubErasBlock(tid), a=h.indexOf('검수&lt;이름&gt;'), b=h.indexOf(old);
+  ok(h.includes('구단 시기 2개')&&a>0&&b>a&&!h.includes('<이름>'),'최신순·이름 이스케이프 '+a+'/'+b);
+  ok(h.includes('이름 변경')&&h.includes('매각')&&h.includes('모기업 옛모기업')&&h.includes('모기업 '+s.parent.name)&&h.includes('~'+(y-2)+'년')&&h.includes((y-1)+'년~')&&h.includes('새 운영 주체'),'시기 줄 내용');
+  const p=playersOf(G.user)[0]; ok(F.uidTag('P',p.id)===' · P'+p.id&&F.uidTag('C',tid)===' · C'+tid&&F.uidTag('P','staff:없는사람')===''&&F.uidTag('P',null)==='','번호 표시');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

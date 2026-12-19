@@ -12,7 +12,7 @@
 
 ## unified-id-1219
 
-- [Plan](UNIFIED-ID-PLAN.md): owner decided no deletion of retired records; order a -> c -> d. Stage a deployed: 22ia_roster_numbers (rsNoPrep in exlStyJoin, G.rosterSet.pmap), roster file 인물번호·구단번호. Stage c1: 96u_uid (registry G.uid, uidOf/personOf/clubOf, uidSync at newGame/migrateDraft/daily; nothing reads it yet), same-output via STRIP=tools/same-output-strip-uid-1219.cjs. Test `12-19 통합 번호`. Stage c2: 87u_club_eras (clubEraAt/clubEras/clubLogoAt, read-only merge of G.tnames + ownership history + lg2 + stad.names + successors; stores nothing; fold/merge slots t.fold, tnames[].from). Next: ask owner before c3 (screens read clubOf/personOf; wait for the league-parity menu work).
+- [Plan](UNIFIED-ID-PLAN.md): owner decided no deletion of retired records; order a -> c -> d. Stage a deployed: 22ia_roster_numbers (rsNoPrep in exlStyJoin, G.rosterSet.pmap), roster file 인물번호·구단번호. Stage c1: 96u_uid (registry G.uid, uidOf/personOf/clubOf, uidSync at newGame/migrateDraft/daily; nothing reads it yet), same-output via STRIP=tools/same-output-strip-uid-1219.cjs. Test `12-19 통합 번호`. Stage c2: 87u_club_eras (clubEraAt/clubEras/clubLogoAt, read-only merge of G.tnames + ownership history + lg2 + stad.names + successors; stores nothing; fold/merge slots t.fold, tnames[].from). Stage c3: 35u_club_eras (clubErasBlock at the top of the chronicle tab, uidTag in editor headers); screens were NOT mass-converted to clubOf (league-parity files untouched). Next: stage d (pre-start people and folded clubs from roster files).
 
 ## hover-card-1217
 

@@ -548,6 +548,7 @@
       "src/ui/staff/34c_train_coach.js",
       "src/ui/staff/34d_med_overview.js",
       "src/ui/finance/35_club.js",
+      "src/ui/finance/35u_club_eras.js",
       "src/ui/finance/35d_club_charts.js",
       "src/ui/finance/35c_stad_expand.js",
       "src/ui/players/36_roster_tab.js",
