@@ -50888,7 +50888,7 @@ T('[12-19 아시아쿼터 상한] 해외 리그 명단 NPB 1군 선수를 직접
   const main=__rngCalls();ok(/1군 주전급/.test(foreignCheck(U,p))&&/1군 주전급/.test(foreignCheck(ai,p)),'NPB 1군급이 아시아쿼터 상한 연봉으로 계약 가능 '+foreignCheck(U,p));
   ok(signForeign(ai,p.id)&&p.team==null,'AI 기본 계약 경로로 계약됨');ok(__rngCalls()===main,'판정이 본게임 난수 사용');
 });
-function srel1219(n){fresh();const y=G.year-1,T=tryInit(y);schList();const C=(G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&!p.college&&p.school&&G.schools[p.school]).slice(0,n||40);for(const p of C){tryUdKeep(p,y);T.ids.push(p.id);}return {y,T,C};}
+function srel1219(n){fresh();const y=G.year-1,T=tryInit(y);schList();const C=(G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&!p.college&&p.school&&G.schools[p.school]).slice(0,n||40);for(const p of C)tryUdKeep(p,y);return {y,T,C};}
 T('[12-19 학교 관계 효과] 미지명 신인의 육성 제안 수락 가능성은 출신 고교와의 관계(60·70·80·90+)로 단계만큼 오르고, 우리 구단과 AI 구단이 같은 식이며 화면에는 말로만 나온다',()=>{const {C}=srel1219(6);ok(C.length>=3,'미지명 신인 준비 '+C.length);const p=C[0],S=G.schools[schUdSchool(p)],ai=G.teams.find(t=>t.id!==G.user).id;
   const at=(tid,r)=>{S.rel[tid]=r;return schUdAcc(p,tid);};const L=[20,59,60,70,80,90,100].map(r=>[at(G.user,r),at(ai,r)]);ok(L.every(([a,b])=>a===b),'같은 관계인데 구단마다 수락 가능성이 다름 '+JSON.stringify(L));
   ok(L[0][0]===.85&&L[1][0]===.85&&L[2][0]>L[1][0]&&L[3][0]>L[2][0]&&L[4][0]>L[3][0]&&L[5][0]>L[4][0]&&L[6][0]===L[5][0],'관계 단계별 상승 '+JSON.stringify(L.map(x=>x[0])));
