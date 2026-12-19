@@ -6,7 +6,12 @@ function gmHistoryClub(tid,y,size){
 }
 function gmCardView(){ if(G.unemp)return ''; const C=myCInit(); if(!C)return ''; const S=myCStats(); const left=C.y1-G.year;
   const stint=x=>`<div class="row between small"><span>${gmHistoryClub(x.tid,x.y1,18)} · ${x.y0}~${x.y1}</span><span class="muted">${money(x.sal)} · ${esc(x.how)}</span></div>`;
-  const chT=S.chT.length?`<div class="small">우승한 구단: ${S.chT.map(t=>`${badge(t,16)} ${esc(tshort(t))}`).join(' · ')}</div>`:'';
+  const champions=new Map();
+  for(const x of S.chRows){
+    const era=finClubId(x.tid,x.y), prev=champions.get(era);
+    if(!prev||x.y>prev.y)champions.set(era,x);
+  }
+  const chT=champions.size?`<div class="small">우승한 구단: ${[...champions.values()].map(x=>gmHistoryClub(x.tid,x.y,16)).join(' · ')}</div>`:'';
   return `<section class="card gmcard"><div class="row between"><div><div class="eyebrow">단장 카드${G.gmP?` · ${esc(G.gmP.name)} ${meAge()}세`:''}</div><h2 class="sec">${esc(tname(C.tid))} 단장${(()=>{ const n=meNick(); return n?` <span class="pill acc">${esc(n)}</span>`:''; })()}</h2></div>${badge(C.tid,44)}</div>
     <div class="gmc-grid">
       <div><span class="muted">연봉</span><b>${money(C.sal)}</b></div>
