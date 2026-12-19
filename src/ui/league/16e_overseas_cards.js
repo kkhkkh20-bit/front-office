@@ -277,12 +277,20 @@ function ovClubPageBody(value,tab){
   const filters=`<div class="ov-roster-filters ov-public-filters">${seg}<details class="ov-filt-det"${mob&&!UI.ovFiltOpen?'':' open'}><summary data-a="ovFiltFold"><b>검색 옵션</b> <span class="small muted">${esc(fsum)}</span></summary><div class="ov-public-selects">${select('포지션','ovClubPos',[['all','전체 포지션'],...opts],f.pos)}${select('시즌','ovClubYear',[...new Set([G.year,...years,y])].sort((a,b)=>b-a).map(y=>[y,y+'년']),y)}${dealFilter?select('계약','ovClubDeal',choices,selected):!job&&y===G.year?select('한국행','ovClubWill',[['all','전체'],['30','반반 이상'],['50','긍정적 이상'],['free','FA·방출만'],['kop','이적 검토 중']],f.will):''}${select('열 구성','ovClubView',[['record','공개 시즌 기록'],['tools','스카우트 추정'],['bio','선수 정보']],f.view)}${select('보기','ovClubLayout',[['list','선수 명단'],['lineup','기본 선발·보직'],['composition','포지션 구성']],f.layout)}</div></details></div>`;
   const list=f.layout==='lineup'?ovClubRosterLineup(players.map(p=>ovClubRosterPerson(p,y)),f.kind,lg,c,y):f.layout==='composition'?ovClubRosterComposition(shown,f.kind):ovClubRosterList(shown,f.kind,f.view,y,y===G.year?ovClubTiers(lg,c):null),note=`<p class="small muted ov-public-note">${y===G.year?'현재 소속 기준 · 기록은 선택한 시즌·구단 몫입니다.':'해당 시즌·구단의 보관 기록 · 당시 나이·능력 자료는 —로 표시합니다.'} 공개되지 않은 정보는 —입니다.${y===G.year?' 능력은 스카우트 추정 범위입니다.':''}</p>`;
   const kopL=!job&&y===G.year?players.map(p=>ovClubRosterPerson(p,y)).filter(p=>p.kop!=null).sort((a,b)=>a.kop-b.kop):[], kopN=kopL.length?`<p class="small ov-kop-note"><span class="pill good">이적 검토</span> 원 구단이 기한까지 무상 방출에 동의한 선수: ${kopL.map(p=>`<button class="lnk" data-a="ovlPlayer" data-v="${esc(String(p.id))}">${esc(p.name)}</button> ${dmd(p.kop)}까지`).join(' · ')}</p>`:''; /* cafe 12-03 다다고 */
-  const rosterSec=`<section class="ov-card-section ov-public-roster"><h3>${y} 선수단 <span class="small muted">전체 ${players.length}명 · 표시 ${shown.length}명</span></h3>${kopN}${filters}${note}${list}</section>`;
+  const rosterSec=`<section class="ov-card-section ov-public-roster"><h3>${y} 선수단 <span class="small muted">전체 ${players.length}명 · 표시 ${shown.length}명</span></h3>${kopN}${filters}${note}${list}</section>`+(lg==='AAA'&&y===G.year?ovClubAAH(c):'');
   /* owner 12-03: 구단 정보 · 선수단 · 역사 are the page's top tabs (shell second row); this returns one tab's body */
   if(tab==='home')return ovClubFm(lg,c,y,players);
   if(tab==='lineup')return ovClubLineupPage(lg,c,y,players);
   if(tab==='sched')return ovClubSchedPage(lg,c,y);
   return `<section class="club-page-body ws-own ov-club-card" data-ov-club="${lg}:${c}" data-ov-club-tab="${tab}">${tab==='rec'?`<div class="ov-club-scroll"><div class="ov-public-club-summary">${facts}<p class="small muted">${titles.length?'우승 · '+titles.join(', '):'보관된 우승 기록이 없습니다.'}</p></div>${ovClubRecords(lg,c)}<div class="ov-card-actions"><button class="btn" data-a="ovlTeam" data-v="${lg}:${c}:${y}">리그 순위 보기</button></div></div>`:`${affiliates?`<div class="ov-club-aff">${affiliates}${y===G.year?r40ClubH(lg,c):''}</div>`:''}${rosterSec}`}</section>`;
+}
+/* 4b (12-19): the organization's Double-A club under its Triple-A page; public facts and the last Double-A line only */
+function ovClubAAH(c){
+  if(typeof ovusAAClub!=='function')return '';
+  const L=ovusAAClub(c).slice().sort((a,b)=>!!a.P-!!b.P||(a.ps||'').localeCompare(b.ps||'')||a.a-b.a||a.i-b.i);if(!L.length)return '';
+  const last=e=>(e.L||[]).filter(l=>l.lvl===OVUS_AA.lv).slice(-1)[0];
+  const row=e=>{const l=last(e);return `<tr><td>${esc(e.n)}</td><td class="num">${e.a}</td><td>${esc(e.P?(e.ro==='SP'?'선발':'불펜'):(POSK[e.ps]||e.ps||'—'))}</td><td class="wps-ln">${l?`${l.y} · ${lineTxt(l,!!e.P)}`:'—'}</td></tr>`;};
+  return `<section class="ov-card-section ov-aa-roster"><h3>더블A 선수단 <span class="small muted">${L.length}명</span>${hiI('같은 조직의 더블A 구단입니다. 트리플A 인원이 28명보다 적으면 더블A에서 승격하고, 30명을 넘으면 40인 명단 밖 27세 이하 선수를 더블A로 내립니다. 기록은 더블A에서 시즌을 마친 선수의 지난 시즌 기록입니다.')}</h3><div class="tw"><table class="tbl"><thead><tr><th>이름</th><th>나이</th><th>포지션</th><th>최근 더블A 기록</th></tr></thead><tbody>${L.map(row).join('')}</tbody></table></div></section>`;
 }
 Object.assign(A,{
   ovlPlayer(v){if(!ovPlayerData(v))return toast('선수를 찾을 수 없습니다.');ovCardOpen('ovp:'+String(v));},

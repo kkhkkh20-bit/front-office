@@ -24774,7 +24774,8 @@ T('[ovs-league1-1212 해외 리그] 5개 리그 경기 합과 타자·투수 기
   ovsPlateFixture();const state=__rngState(), calls=__rngCalls(), [a,b]=[ovusStart(G.year),ovgmBounds('NPB')[1]], old=JSON.stringify(G.ovr.L[0].L);
   for(let day=a-1;day<=b;day++){G.day=day;ovgDaily();}
   /* old→new (12-19 미국 현역 명단): big leaguers now move between MLB and Triple-A during the season (35zl); a finished stint is kept in e.L, so count it with the current one. */
-  const all=[...G.ovr.L,...G.wps.L].flatMap(p=>[p.cu,...(p.L||[]).filter(l=>l.y===G.year&&l.sim&&l.stint!=null&&l.stint!==p.cu?.stint)]).concat(G.abroad.map(p=>p.plate),G.ovp.L.map(p=>p.plate),(G.fmarket||[]).map(id=>G.players[id]?.ovPlateLive)).filter(p=>p?.sim);
+  /* old→new (12-19 미국 더블A): a Triple-A player sent down to Double-A keeps his finished Triple-A stint in e.L while he lives in G.ovr.AA, so count those people too. */
+  const all=[...G.ovr.L,...G.wps.L,...(G.ovr.AA||[])].flatMap(p=>[p.cu,...(p.L||[]).filter(l=>l.y===G.year&&l.sim&&l.stint!=null&&l.stint!==p.cu?.stint)]).concat(G.abroad.map(p=>p.plate),G.ovp.L.map(p=>p.plate),(G.fmarket||[]).map(id=>G.players[id]?.ovPlateLive)).filter(p=>p?.sim);
   for(const lg of OVL_LGS){
     const gm=G.ovl[lg].cur.gm;
     /* old→new: include draws, pitcher batting lines and unearned automatic runners. */
@@ -49873,6 +49874,68 @@ T('[12-18 public club finance snapshots] 옛 관중 자료에 누계가 없으�
 T('[12-18 public club finance snapshots] 구단 요약은 없는 결산 수입을 0원으로 표시하지 않지만 실제 0원은 유지한다',()=>{const src=__fnSrc1122('src/ui/finance/35_club.js','clubProfileOverview'),T={city:'도시',owner:'plain'},S={day:50,user:2,sea:{att:{1:{n:2}}},clubT:{}};let fins=[];const f=eval('const G=S,team=()=>T,ownershipView=()=>null,clubProfileFact=(l,v)=>l+":"+(v??"기록 없음")+":",clubProfileFinances=()=>fins,capInfo=()=>({pay:0,cap:0}),csec=(l,v)=>l+v,esc=String,clubFameH=()=>"",clubPrestige=()=>0,modeLabel=()=>"",OWNER={},money=v=>String(v)+"원",sum=L=>L.reduce((n,v)=>n+v,0),clubProfileFinanceHistory=()=>"",emptyState=String,FACKA=[],FACI={},BUS=[],ownershipCard=()=>"",clubLoreView=()=>"",uniRow=()=>"",STAD_NM={},STAD_BUILT={},STAD_CAP={1:1000},STAD_ITEMS=[],PRICE=[],stadPower=v=>v??2,stadXpSeats=(s,d)=>d>=80?100:d>=40?-100:0;'+src+';clubProfileOverview');fins=[{y:2026,fin:{exp:[]}}];const h=f(1,false);ok(h.includes('결산 수입:기록 없음')&&h.includes('결산 지출:0원'),'보관되지 않은 결산 수입을 실제 0원과 같이 표시');});
 T('[12-18 public club finance snapshots] 연도별 결산 표에서도 미보관 수입과 계정이 있는 실제 0원을 구분한다',()=>{const src=__fnSrc1122('src/ui/finance/35_club.js','clubProfileFinanceHistory'),S={};const f=eval('const G=S,esc=String,money=v=>String(v)+"원",sum=L=>L.reduce((n,v)=>n+v,0);'+src+';clubProfileFinanceHistory');const h=f([{y:2026,d:null,fin:{exp:[],net:5,cash:10}}],1);ok(h.includes('<td>기록 없음</td><td>0원</td><td>5원</td>'),'연도별 표가 수입 미보관을 지출 0원과 같은 숫자로 표시');});
 T('[12-18 public club finance snapshots] 같은 해 마지막 장부가 더 완전하면 빠진 항목만 읽고 연도나 실제 보관값을 중복시키지 않는다',()=>{const src=__fnSrc1122('src/ui/finance/35_club.js','clubProfileFinances'),S={history:[{y:2026,fins:{1:{exp:[],net:0}}}],last:{y:2026,d:25,fins:{1:{inc:[],cash:25}}}};const f=eval('const G=S;'+src+';clubProfileFinances');const before=JSON.stringify(S),R=f(1);ok(R.length===1&&R[0].d===25&&R[0].fin.inc?.length===0&&R[0].fin.cash===25&&R[0].fin.net===0&&R[0].fin.exp.length===0&&JSON.stringify(S)===before,'동일 시즌의 상세 보충을 무시하거나 원래 있던 장부까지 덮음');});
+T('[12-19 미국 더블A] 새 세계에는 더블A가 없고, 미국 시즌 첫날 조직마다 28명을 해시로 만들며 주 난수는 그대로, 트리플A보다 약함',()=>{
+  __seed(1219);DEMO.on=false;buildWorld({lite:true});claimTeam(6);
+  ok(!Array.isArray(G.ovr?.AA),'새 세계에는 더블A 없음');
+  ovgmFixture();G.day=ovusStart(G.year)-1;ovgDaily();
+  const calls=__rngCalls(),st=__rngState(),[a]=ovgmBounds('MLB');G.day=a;ovgDaily();
+  const AA=ovusAA();
+  ok(AA.length===OVL_C.MLB.length*OVUS_AA.n-ovrAll().filter(e=>e.lg==='AAA'&&(e.moves||[]).some(m=>m.from==='AA')).length+AA.filter(e=>e.aaF!=null).length,'조직마다 28명(승강 반영) '+AA.length);
+  ok(OVL_C.MLB.every((_,c)=>ovusAAClub(c).length>=20),'모든 조직에 더블A');
+  ok(__rngCalls()===calls&&__rngState()===st,'주 난수 그대로');
+  const av=L=>L.reduce((s,e)=>s+wpsOvr(e),0)/L.length,aaa=ovrAll().filter(e=>e.lg==='AAA');
+  ok(av(AA)<av(aaa)&&AA.every(e=>(e.aaF!=null||e.a<=26)&&e.lg==='AA'),'더블A 평균 능력 '+av(AA).toFixed(1)+' < 트리플A '+av(aaa).toFixed(1));
+  ok(ovrGet(AA[0].i)===AA[0]&&!ovrAll().includes(AA[0]),'선수 조회는 되지만 해외 명단 순회에는 없음');
+  const snap=JSON.stringify(G.ovr.AA);delete G.ovr.AA;delete G.ovr.aaY;ovusAABuild();
+  const ids=new Set(AA.map(e=>e.n));ok(ovusAABuild()===0&&G.ovr.AA.length===OVL_C.MLB.length*OVUS_AA.n,'한 번만 생성');
+  ok(snap.length>0&&G.ovr.AA.filter(e=>ids.has(e.n)).length>AA.length*.8,'같은 해시면 같은 선수');
+});
+T('[12-19 미국 더블A] 트리플A가 28명보다 적으면 더블A에서 승격, 30명을 넘으면 40인 밖 27세 이하를 강등',()=>{
+  ovgmFixture();G.day=ovusStart(G.year)-1;ovgDaily();const y=G.year,[a]=ovgmBounds('MLB');G.day=a;ovgDaily();
+  const c=3,pool=()=>ovsPlateGroups('AAA',y)[c]||[],calls=__rngCalls();
+  ok(pool().length>=OVUS_AA.lo,'개막일 트리플A '+pool().length);
+  for(const p of pool().filter(p=>!r40On40(p.e)&&!p.e.usDown).slice(0,pool().length-OVUS_AA.lo+3))ovusAADown(p.e,c,'시험');
+  const short=pool().length;ok(short<OVUS_AA.lo,'모자란 트리플A '+short);
+  G.day=a+1;ovgDaily();
+  const up=pool().filter(p=>(p.e.moves||[]).some(m=>m.d===a+1&&m.from==='AA'&&/더블A에서 트리플A 승격/.test(m.why)));
+  ok(pool().length>=OVUS_AA.lo&&up.length===pool().length-short,'더블A 승격 '+up.length);
+  ok(up.every(p=>p.e.lg==='AAA'&&p.e.cu&&!ovusAA().includes(p.e)),'승격 선수는 트리플A 기록 시작');
+  for(const e of ovusAAClub(c).slice(0,6))ovusAAUp(e,c,'시험');
+  const over=pool().length;ok(over>OVUS_AA.hi,'넘치는 트리플A '+over);
+  G.day=a+2;ovgDaily();
+  const down=ovusAAClub(c).filter(e=>(e.moves||[]).some(m=>m.d===a+2&&m.to==='AA'));
+  ok(pool().length<over&&down.length>0&&down.every(e=>e.a<=OVUS_AA.young&&e.r40==null&&e.aaF!=null),'40인 밖 유망주 강등 '+down.length);
+  ok(ovgmSlot('AAA',c).log.some(l=>l.d===a+2&&/더블A 강등/.test(l.t)),'단장실 기록');
+  ok(__rngCalls()===calls,'주 난수 그대로');
+});
+T('[12-19 미국 더블A] 사용자 조직도 같은 규칙, 우선 기용 선수는 남고 트리플A 구단 화면에 더블A 선수단',()=>{
+  ovgmFixture();G.day=ovusStart(G.year)-1;ovgDaily();ok(ovgmTake('MLB',2)==='','취임');
+  const y=G.year,[a]=ovgmBounds('MLB');G.day=a;ovgDaily();
+  const c=2,o=ovgmSlot('AAA',c),pool=()=>ovsPlateGroups('AAA',y)[c]||[];
+  ok(o&&ovgmSlot('MLB',c).user&&!o.user,'사용자 조직 · 트리플A는 같은 규칙');
+  const young=pool().filter(p=>!r40On40(p.e)&&p.e.a<=OVUS_AA.young&&!p.p).sort((x,z)=>ovgmClubValue(x.e,o)-ovgmClubValue(z.e,o));
+  ok(young.length>0,'유망주 '+young.length);
+  o.focus=o.focus||{};o.focus.bat=young[0].id;
+  for(const e of ovusAAClub(c).filter(e=>!e.P).slice(0,8))ovusAAUp(e,c,'시험');
+  G.day=a+1;ovgDaily();
+  ok(pool().some(p=>p.id===young[0].id),'우선 기용 선수는 남음 · '+pool().length);
+  const f=eval('const esc=String,POSK={},hiI=t=>"<i>"+t+"</i>",lineTxt=()=>"기록";'+__fnSrc1122('src/ui/league/16e_overseas_cards.js','ovClubAAH')+';ovClubAAH'),h=f(c);
+  ok(h.includes('더블A 선수단')&&h.includes(ovusAAClub(c)[0].n)&&h.includes('class="tw"')&&!h.includes('KBO'),'더블A 섹션');
+  const src=__fnSrc1122('src/ui/league/16e_overseas_cards.js','ovClubPageBody');ok(src.includes("lg==='AAA'&&y===G.year?ovClubAAH(c)"),'트리플A 선수단 탭');
+});
+T('[12-19 미국 더블A] 정규시즌 뒤 더블A에서 시즌을 마친 선수만 더블A 기록, 새해에는 나이·계약·방출·충원',()=>{
+  ovgmFixture();G.day=ovusStart(G.year)-1;ovgDaily();const y=G.year,[a,b]=ovgmBounds('MLB');G.day=a;ovgDaily();
+  const calls=__rngCalls(),stay=ovusAA().filter(e=>e.aaF==null),moved=ovusAA().filter(e=>e.aaF!=null);
+  G.day=b+1;ovusSeasonRecall();
+  ok(stay.length>500&&stay.every(e=>(e.L||[]).some(l=>l.y===y&&l.lvl==='더블A'&&(e.P?l.outs>=0:l.pa>=0))),'더블A 기록 '+stay.length);
+  ok(moved.every(e=>!(e.L||[]).some(l=>l.y===y&&l.lvl==='더블A')),'중간에 내려온 선수는 제외 '+moved.length);
+  const snap=JSON.stringify(G.ovr.AA);ok(ovusAALines(y)===0&&JSON.stringify(G.ovr.AA)===snap,'시즌마다 한 번');
+  const age=new Map(ovusAA().map(e=>[e.i,e.a]));G.year++;const n=ovusAAYear();
+  ok(n>0&&ovusAA().every(e=>!age.has(e.i)||e.a===age.get(e.i)+1),'나이 +1 · 방출 '+n);
+  ok(OVL_C.MLB.every((_,c)=>ovusAAClub(c).length===OVUS_AA.n)&&ovusAA().every(e=>e.a<30),'조직마다 28명 충원');
+  ok(ovusAAYear()===0&&__rngCalls()===calls,'한 해 한 번·주 난수 그대로');
+  G.year--;
+});
 const extRk1219=(age,o)=>{ const P=Object.values(G.players).filter(q=>q.team!=null&&q.team!==G.user&&!q.foreign&&!q.ys&&!q.prospect&&!q.isP&&ovr(q)>=54).sort((a,b)=>a.id-b.id); const p=P[(o&&o.k)||0]; ok(p,'준비 선수 없음'); p.age=age; p.pot=ovr(p); p.sal=Math.max(MIN_SAL,minSalOf(ctSeason())); p.mor=60; initPers(p); p.pers.amb=(o&&o.amb)||11; p.pers.loy=(o&&o.loy)||10; p.inj=0; if(!(o&&o.ag))delete p.agId; p.svc=faSvc(p)-((o&&o.ytf)||0); p.faC=false; p.ext=false; delete p.extNext; delete p.extY; return p; };
 T('[12-19 다년 위험 선호] 같은 선수면 젊을 때는 시장 평가 이상, 나이 들면 시장 평가 아래를 요구한다(4년)',()=>{ fresh(); faMktNow(); const n=__rngCalls(); const y=extRk1219(27), ry=extDemandAll(y,4)/extParts(y,4).faP; const o=extRk1219(33), ro=extDemandAll(o,4)/extParts(o,4).faP; ok(ry>=1&&ro<=.95&&ry>ro,'젊은 '+ry.toFixed(2)+' / 베테랑 '+ro.toFixed(2)); ok(__rngCalls()===n,'요구 계산이 난수를 씀'); });
 T('[12-19 다년 위험 선호] 야망 큰 젊은 선수는 FA 직전 요구보다 많이 줘도 연장을 자주 거절한다',()=>{ fresh(); let mk=0, N=0; for(let k=0;k<30;k++){ let p=null; try{ p=extRk1219(26,{k,amb:18,loy:6}); }catch(e){ break; } const d=extDemandAll(p,4,p.team); const j=extJudge(p,round5(d*1.1),4,p.team); N++; if(j.st==='market')mk++; } ok(N>=10&&mk/N>=.15,'시장 보자 거절 '+mk+'/'+N); });
