@@ -169,7 +169,7 @@ function* dayWork(sliced){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BU
   if(o.d===1&&o.m>=6&&o.m<=9&&period()==='season')try{ titleRaceNews(); }catch(e){}
   try{ awRaceDaily(); }catch(e){ console.error(e); } /* MVP 레이스·신인왕 경쟁 기사(93_award_race) */
   try{campAttendanceDay(day);}catch(e){}
-  if(day===KD(11,1))try{ mlbScoutMail(); }catch(e){} /* owner 11-28: MLB scout grades */
+  if(day===KD(11,1))try{ mlbScoutMail(); }catch(e){} /* owner 11-28: MLB scout grades */ try{ pgoDaily(day); }catch(e){} /* 12-19 club posting offers by AI clubs (61q) */
   if(day===KD(11,5))try{ fcampStart(); }catch(e){} if(day===KD(11,25))try{ fcampEnd(); }catch(e){}
   try{ combineDaily(day); }catch(e){ console.error(e); }
   try{ amDaily(day); }catch(e){ console.error(e); } try{ famDaily(); }catch(e){ console.error(e); } /* family ties: one boot pass on the first played day (84d) */ /* 고교·대학 경기(13_amateur_league): 단장 관전(gmPlanDaily)보다 먼저 */ try{ draftPressNews(day); }catch(e){} try{ dmDaily(day); }catch(e){ console.error(e); } try{ ovsStoryDaily(); }catch(e){}

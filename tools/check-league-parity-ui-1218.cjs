@@ -139,8 +139,8 @@ const OUT=process.env.LP1218_OUT||path.join(os.tmpdir(),'league-parity-1218');
      return {ids:L.map(o=>o.id),t,btn,p0};});
     await page.screenshot({path:path.join(OUT,'ob-careers-'+width+'.png')});
     const pc=await page.evaluate(id=>{const e=[...document.querySelectorAll('.obc')].find(x=>x.getAttribute('data-v')==='ob:'+id);e&&e.click();const sh=document.querySelector('.sheet');return {txt:sh?sh.textContent:'',sw:document.documentElement.scrollWidth};},oc.ids[1]);
-    const ok=oc.t[0]==='야구 유튜버 · 3년째'&&oc.t[1]==='야구 외 제2의 직업'&&oc.t[2]==='야구 아카데미 운영 · 3년째'&&oc.t[3].startsWith('해설위원 · 3년째')&&oc.btn[0]===false&&oc.btn[1]===false&&oc.btn[2]===false&&oc.btn[3]===true&&pc.txt.includes('지금은 코치 후보가 아닙니다')&&pc.txt.includes('야구를 떠남')&&!pc.txt.includes('KBO')&&oc.p0.sw<=width+1&&pc.sw<=width+1&&(width<1100||oc.p0.sh<=height+1);if(!ok)fails++;
-    console.log((ok?'PASS ':'FAIL ')+width+' OB careers · '+oc.t.join(' / ')+' · buttons '+oc.btn.join(',')+' · card '+(pc.txt.includes('지금은 코치 후보가 아닙니다'))+' · scroll '+oc.p0.sw+'x'+oc.p0.sh);
+    const ok=oc.t[0]==='야구 유튜버 · 3년째'&&oc.t[1]==='야구 외 제2의 직업'&&oc.t[2]==='야구 아카데미 운영 · 3년째'&&oc.t[3].startsWith('해설위원 · 3년째')&&oc.btn[0]===false&&oc.btn[1]===false&&oc.btn[2]===false&&oc.btn[3]===true&&pc.txt.includes('코치 시장 후보가 아닙니다')&&pc.txt.includes('야구를 떠남')&&!pc.txt.includes('KBO')&&oc.p0.sw<=width+1&&pc.sw<=width+1&&(width<1100||oc.p0.sh<=height+1);if(!ok)fails++;
+    console.log((ok?'PASS ':'FAIL ')+width+' OB careers · '+oc.t.join(' / ')+' · buttons '+oc.btn.join(',')+' · card '+(pc.txt.includes('코치 시장 후보가 아닙니다'))+' · scroll '+oc.p0.sw+'x'+oc.p0.sh);
     await page.screenshot({path:path.join(OUT,'ob-careers-card-'+width+'.png')});}
    /* 12-19 overseas league news: the overseas screen's 리그 뉴스 button opens the 해외 뉴스 page filtered to that league (league chips + category chips) */
    {await page.evaluate(()=>{DEMO.on=false;withRng(121904,()=>{buildWorld({lite:true});claimTeam(6);});ovlInit();wpsMigrate();ovsWorldStart();G.tut={done:true,step:99};G.medSet=true;G.evs=[];G.stops=[];UI.title=false;UI.trimHidden=true;
@@ -153,6 +153,17 @@ const OUT=process.env.LP1218_OUT||path.join(os.tmpdir(),'league-parity-1218');
     const ok=nw.btn&&nw.kwl==='NPB'&&nw.on.startsWith(nw.lbl)&&nw.rows>=3&&!nw.all.includes('KBO')&&nw.sw<=width+1&&(width<1100||nw.sh<=height+1);if(!ok)fails++;
     console.log((ok?'PASS ':'FAIL ')+width+' overseas league news · btn '+nw.btn+' · filter '+nw.kwl+' chip '+JSON.stringify(nw.on)+' · rows '+nw.rows+' of '+nw.n+' · '+nw.txt.join(' | ')+' · scroll '+nw.sw+'x'+nw.sh+' · kbo '+nw.all.includes('KBO')+(nw.all.includes('KBO')?' '+nw.all.slice(Math.max(0,nw.all.indexOf('KBO')-60),nw.all.indexOf('KBO')+20):''));
     await page.screenshot({path:path.join(OUT,'ovs-news-'+width+'.png')});}
+   /* 12-19 club posting offer: player sheet card (multi-year player without a clause), acceptance level + one offer per winter */
+   {const po=await page.evaluate(()=>{DEMO.on=false;withRng(121905,()=>{buildWorld({lite:true});claimTeam(6);});G.tut={done:true,step:99};G.medSet=true;G.evs=[];G.stops=[];UI.title=false;UI.trimHidden=true;
+     G.rolled=G.year;G.day=KD(11,10);const p=Object.values(G.players).filter(x=>x.team===G.user&&!x.foreign&&!milServing(x)).sort((a,b)=>ovr(b)-ovr(a))[0];Object.assign(p,{svc:8,age:27,faC:1,yrs:3,cyrs:4,mor:60,mlb:45});delete p.postC;delete p.pgo;
+     A.player(p.id);UI.ptab='mgmt';renderSheet();const b=document.querySelector('[data-a="pgoAsk"]');b&&b.scrollIntoView({block:'center'});const card=b?b.closest('section'):null;
+     return {id:p.id,prot:postProt(p),btn:!!b&&!b.disabled&&b.offsetParent!==null,txt:card?card.innerText:'',sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};});
+    await page.screenshot({path:path.join(OUT,'post-offer-'+width+'.png')});
+    const p2=await page.evaluate(id=>{const b=document.querySelector('[data-a="pgoAsk"]');if(b)b.click();UI.ptab='mgmt';renderSheet();const p=G.players[id];const b2=document.querySelector('[data-a="pgoAsk"]');b2&&b2.scrollIntoView({block:'center'});const card=b2?b2.closest('section'):null;
+     return {pgo:p.pgo,posted:(G.posting||[]).some(x=>x.pid===id),btn2:b2?b2.disabled:null,txt:card?card.innerText:'',sw:document.documentElement.scrollWidth};},po.id);
+    await page.screenshot({path:path.join(OUT,'post-offer-after-'+width+'.png')});
+    const ok=po.prot&&po.btn&&po.txt.includes('선수 수락 가능성')&&po.txt.includes('포스팅 제안')&&!!p2.pgo&&(p2.pgo.ok?p2.posted:(p2.btn2===true&&p2.txt.includes('거절')))&&!po.txt.includes('KBO')&&po.sw<=width+1&&p2.sw<=width+1;if(!ok)fails++;
+    console.log((ok?'PASS ':'FAIL ')+width+' posting offer · protected '+po.prot+' · btn '+po.btn+' · '+JSON.stringify(po.txt.slice(0,140))+' · answer '+JSON.stringify(p2.pgo)+' posted '+p2.posted+' · after btn '+p2.btn2+' · scroll '+po.sw+'x'+po.sh);}
    if(errors.length){fails++;console.error('FAIL '+width+' page errors: '+errors.slice(0,3).join(' | '));}
    await ctx.close();
   }

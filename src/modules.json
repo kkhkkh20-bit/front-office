@@ -288,6 +288,7 @@
       "src/engine/contracts/61_contract_terms.js",
       "src/engine/contracts/61b_contract_promise.js",
       "src/engine/contracts/61p_post_clause.js",
+      "src/engine/contracts/61q_post_offer.js",
       "src/engine/draft/62_fd_eval.js",
       "src/engine/draft/63_draft_claim.js",
       "src/engine/draft/64_scout_obs.js",
