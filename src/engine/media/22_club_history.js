@@ -605,7 +605,7 @@ function histSnapSeason(h){ if(!h||h.y==null)return; const y=h.y; if(!h.mgrFinis
   if(h.champ!=null&&!h.cr)h.cr=histChampionSnap(h);
   G.mgrH=G.mgrH||{}; for(const t of G.teams){ const m=histManagerSnapshot(h,t.id); if(!m)continue; const i=(h.order||[]).findIndex(o=>o.tid===t.id), o=h.order[i]; if(!o)continue; const H=G.mgrH[t.id]=G.mgrH[t.id]||[];
     if(H.some(st=>Array.isArray(st.ys)?st.ys.includes(y):st.y0<=y&&st.y1>=y))continue; /* 한 구단의 완료 시즌은 이미 그해를 마친 감독에게 귀속되어 있다. */
-    let st=H[H.length-1]; if(!st||st.id!==m.id||st.y1!==y-1){ st={id:m.id,name:m.name,y0:y,y1:y,w:0,l:0,t:0,ps:0,ch:0,ru:0,best:null,act:!!m.interim}; H.push(st); }
+    let st=H[H.length-1]; if(!st||st.id!==m.id||st.y1!==y-1||finClubId(t.id,st.y1)!==finClubId(t.id,y)){ st={id:m.id,name:m.name,y0:y,y1:y,w:0,l:0,t:0,ps:0,ch:0,ru:0,best:null,act:!!m.interim}; H.push(st); }
     if(st.y1===y&&st.ys&&st.ys.includes(y))continue; st.y1=y; (st.ys=st.ys||[]).push(y); st.w+=o.w||0; st.l+=o.l||0; st.t+=o.t||0; if(psQualified(h,t.id))st.ps++; if(h.champ===t.id)st.ch++; if(h.runner===t.id)st.ru++; if(!st.best||i+1<st.best.rk)st.best={y,rk:i+1}; if(!m.interim)st.act=false; } }
 /* 명예의 전당 예정(OOTP Upcoming Eligible 참고): 이 게임은 은퇴하면 기준(통산 WAR 38, MVP 2회, 골든글러브 6회, WAR 30+MVP 1회)으로 바로 헌액한다.
    현역 중 이미 기준을 채운 선수와 가까운 선수(WAR 30 이상, 또는 MVP·골든글러브 1개 차) */

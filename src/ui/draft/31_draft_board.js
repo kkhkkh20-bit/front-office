@@ -1,6 +1,10 @@
 /* ---------- 신인 드래프트 보드 ---------- */
 let _dbO=null; /* 그리는 동안 쓰는 예상 확률(65_draft_odds), 저장 안 함 */
 const DPOS={all:'전체',P:'투수',C:'포수',IF:'내야',OF:'외야'};
+/* cafe 12-19 (1151): every pick we hold before the draft, round·slot·overall, founding priority and traded picks, so nobody has to open the trade screen to count */
+function draftMyPicksHtml(){ const {mine,gone}=draftMyPicks(G.user); if(!mine.length&&!gone.length)return '';
+  const chip=x=>`<span class="dpre-pk${x.k.pri||x.k.terr?' pri':''}">${esc(dpkTxt(x.k))}<small> 전체 ${x.i+1}번${x.k.from!=null?` · ${esc(tshort(x.k.from))}에서 받음`:''}</small></span>`;
+  return `<div class="dpre-mine"><b class="small">우리 지명 ${mine.length}번</b>${mine.map(chip).join('')}${gone.length?`<span class="small muted">보낸 지명권: ${esc(gone.map(k=>`${dpkTxt(k)} → ${tshort(k.tid)}`).join(' · '))}</span>`:''}</div>`; }
 function dposOf(p){ return p.isP?'P':p.pos==='C'?'C':['1B','2B','3B','SS'].includes(p.pos)?'IF':'OF'; }
 function dval(rp,p){ return draftVal(rp,p); }
 function draftPool(){ return draftBoardPool(); }
@@ -149,6 +153,7 @@ function draftBoard(){
     const dn=draftNo(G.user);
     head=`<section class="card hero dhead"><div class="row between"><span class="eyebrow">${G.year} 신인 드래프트 · ${dmd(G.cal.draft)}</span><span class="pill">D-${left}</span></div>
       <p class="dpre-no">${dn?`우리 첫 지명은 <b>${draftFirstTxt(dn)}</b>${dn.first&&dn.first.rd===0?` (창단 구단 우선지명 · 1라운드 앞)`:dn.first&&(dn.first.rd!==1||dn.first.no!==dn.r1)?` (원래 1라운드 ${dn.r1}순위 · 지명권 거래 반영)`:dn.r2!==dn.r1?`, 2라운드부터 ${dn.r2}순위`:''}`:`참가 ${pool.length}명`} ${hiI(`참가 선수 ${pool.length}명 중 ${DRAFT_ROUNDS}라운드 순번 ${(draftPlan()||[]).length}개만큼 지명합니다. 구단은 어느 라운드든 지명을 건너뛸(패스) 수 있어 실제 지명 인원은 더 적을 수 있습니다. 지명 순서는 지난 시즌 성적의 역순입니다.`)}</p>
+      ${dn?draftMyPicksHtml():''}
       ${(()=>{ const T=(draftPlan()||[]).filter(k=>k.from!=null); return T.length?`<p class="small muted">지명권 거래 반영: ${esc(T.map(k=>`${tshort(k.from)} ${G.year} ${k.rd}라운드(${k.no}순위) → ${tshort(k.tid)}`).join(' · '))}</p>`:''; })()}
       ${dn?(fmOn()?drestBox(draftRestPre(),'드래프트 전에 미리 정해 두기'):`<details class="dpre-rest" data-k="draftRest" ${UI.open?.draftRest?'open':''}><summary class="small">자동 지명 기준 · 미리 정해 두기</summary>${drestBox(draftRestPre(),'드래프트 전에 미리 정해 두기')}</details>`):''}
       <details class="frule"><summary class="small">로스터·순위 안내</summary><p class="small">지금 정식 로스터는 ${rosterN(G.user)}/${ROSTER_MAX}명입니다. 지명한 신인은 내년 1월에 합류하므로, 그만큼 기존 선수를 방출해야 합니다. 지명은 어느 라운드든 건너뛸 수 있고, 다른 구단도 로스터가 차면 건너뜁니다.</p><p class="small"><b>대졸 의무 지명</b> 구단마다 1명 이상 ${hiI("리그 규정상 구단마다 대학 졸업 예정 선수를 1명 이상 지명해야 합니다(2019 드래프트부터). 마지막 지명까지 대졸이 없으면 그 지명은 대졸 선수만 고를 수 있고 건너뛸 수 없습니다. 다른 구단도 같습니다.")}</p>

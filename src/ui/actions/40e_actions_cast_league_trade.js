@@ -28,6 +28,7 @@ Object.assign(A,{
     const btn=document.getElementById('cs-trace');
     if(btn){btn.setAttribute('aria-pressed',String(on));btn.textContent=on?'공 궤적 켬':'공 궤적 끔';}
   },
+  castZoom(v){ const L=CAST_ZOOM, z=castZoomPref(); let i=L.reduce((b,x,k)=>Math.abs(x-z)<Math.abs(L[b]-z)?k:b,0); i=Math.max(0,Math.min(L.length-1,i+(+v>0?1:-1))); castZoomSet(L[i]); },
   castLens(v){
     if(!['broadcast','hitter','plate','wide','park'].includes(v))return;
     try{localStorage.setItem('fo_pitch_view',v);}catch(e){}

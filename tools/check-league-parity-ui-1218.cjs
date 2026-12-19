@@ -92,6 +92,30 @@ const OUT=process.env.LP1218_OUT||path.join(os.tmpdir(),'league-parity-1218');
      return {want:ovusAAClub(2).length,n:s?s.querySelectorAll('tbody tr').length:0,tip:s?.querySelector('.hi-i')?.getAttribute('data-tip')||'',sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,tw:s?s.querySelector('.tw').scrollWidth-s.querySelector('.tw').clientWidth:-1};});
    {const ok=aa.n>=20&&aa.n===aa.want&&aa.tip.includes('더블A')&&aa.sw<=width+1&&(width<1100||aa.sh<=height+1);if(!ok)fails++;console.log((ok?'PASS ':'FAIL ')+width+' Triple-A page Double-A section · rows '+aa.n+' · scroll '+aa.sw+'x'+aa.sh+' · table overflow '+aa.tw+' · Double-A people '+aa.want);}
    await page.screenshot({path:path.join(OUT,'aa-'+width+'.png')});
+   /* 12-19 league bodies: league › 협회 › 해외 기구 opened from the overseas league row (MLB, Triple-A -> US office, NPB, CPBL) and 고교 기구, same shape as the domestic pages */
+   for(const lg of ['MLB','AAA','NPB','CPBL','hs']){
+    const lb=await page.evaluate(lg=>{const before=JSON.stringify(G);UI.it=UI.it||{};
+      let link=true;
+      if(lg==='hs'){UI.tab='league';UI.lseg='assoc';UI.it.mg_league_assoc='hsb';render();}
+      else{UI.tab='overseas';UI.it.ovlv='stand';UI.it.ovls=lg;UI.it.ovlh='stand';render();const btn=document.querySelector('[data-a=lgbGo],[data-a=secgo][data-v*="|lgbGo|"]');link=!!btn||innerWidth<1100;if(btn)btn.click();else A.lgbGo();}const v=document.querySelector('.lgb-view'),tabs=[...document.querySelectorAll('button')].map(b=>b.textContent.trim());
+      const chain=[];for(let e=v;e&&chain.length<5;e=e.parentElement)chain.push((e.className||e.tagName)+':'+e.clientWidth);return {chain:chain.join(' < '),cards:v?v.querySelectorAll('.card,section').length:0,tab:lg==='hs'?MERGE.league.assoc.includes('hsb')&&secLabel('league','hsb')==='고교 기구':link&&MERGE.league.assoc.includes('ovb')&&secLabel('league','ovb')==='해외 기구'&&UI.it.lgbLg===(lg==='AAA'?'MLB':lg),txt:v?v.textContent:'',kbo:!!v&&v.innerHTML.includes('KBO'),
+        sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,same:before===JSON.stringify(G)};},lg);
+    const want=lg==='hs'?['회장','임기','주최 대회','프로 관여']:['커미셔너','임기','최근 결정',lg==='NPB'?'국내 FA':lg==='CPBL'?'규정 협상':'최저 연봉'];
+    const ok=lb.cards>=(lg==='hs'?3:4)&&lb.tab&&want.every(w=>lb.txt.includes(w))&&!lb.kbo&&lb.same&&lb.sw<=width+1&&(width<1100||lb.sh<=height+1);if(!ok)fails++;
+    console.log((ok?'PASS ':'FAIL ')+width+' league bodies '+lg+' · tab '+lb.tab+' · kbo '+lb.kbo+' · '+lb.chain+' · cards '+lb.cards+' · scroll '+lb.sw+'x'+lb.sh+(lb.same?'':' · save changed')+(want.every(w=>lb.txt.includes(w))?'':' · missing '+want.filter(w=>!lb.txt.includes(w)).join('/')));
+    await page.screenshot({path:path.join(OUT,'bodies-'+lg+'-'+width+'.png')});
+   }
+   /* 12-19 overseas managers: the agency card button + condition, and the overseas line on the manager candidate card */
+   {const om=await page.evaluate(()=>{G.cfg=G.cfg||{};delete G.cfg.staffOff;const st=agcState('ns',G.user);st.rel=40;delete st.ovmY;team(G.user).cash=Math.max(team(G.user).cash||0,5000);
+     UI.it=UI.it||{};UI.it.scoutpg='agc';A.go('staff:scouts');render();const btn=document.querySelector('[data-a="ovmAsk"][data-v="ns"]'),note=document.body.textContent.includes('감독 후보 소개 가능');
+     const a={btn:!!btn&&!btn.disabled,note,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};
+     if(btn)btn.click();const got=(G.mmarket||[]).filter(m=>m.ovm);G.mmarket=got.concat(G.mmarket.filter(m=>!m.ovm));UI.it.mgrv='cand';A.go('staff:mgr');UI.it.mgrv='cand';render();
+     const line=document.querySelector('.ovm-line');line&&line.scrollIntoView({block:'center'});
+     return {a,got:got.length,line:line?line.textContent:'',sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,pct:!!line&&/%/.test(line.textContent)};});
+    const ok=om.a.btn&&om.a.note&&om.got===2&&om.line.includes('함께 올 코치')&&!om.pct&&om.a.sw<=width+1&&om.sw<=width+1&&(width<1100||(om.sh<=height+1&&om.a.sh<=height+1));if(!ok)fails++;
+    console.log((ok?'PASS ':'FAIL ')+width+' overseas managers · agency btn '+om.a.btn+' note '+om.a.note+' · candidates '+om.got+' · line '+JSON.stringify(om.line.slice(0,80))+' · scroll '+om.a.sw+'x'+om.a.sh+' / '+om.sw+'x'+om.sh);
+    await page.screenshot({path:path.join(OUT,'ovs-mgr-'+width+'.png')});
+    await page.evaluate(()=>{UI.it.scoutpg='agc';A.go('staff:scouts');render();});await page.screenshot({path:path.join(OUT,'ovs-mgr-agc-'+width+'.png')});}
    if(errors.length){fails++;console.error('FAIL '+width+' page errors: '+errors.slice(0,3).join(' | '));}
    await ctx.close();
   }
