@@ -175,7 +175,7 @@ function twDevelop(p,r0,T,age,svc){ const W=p.tw; if(!W||W.m==='am')return; cons
 /* ---- games (06_game gameSide) ---- */
 /* cafe 12-19 (등판일·다음 날 타자 출장): two game-plan settings per club, tw={sd,nd}. sd 등판일 타석 0 안 함 / 1 함 (today's starter may take the DH spot),
    nd 다음 날 지명타자 0 쉼 / 1 출장 (the day after a start). The manager's default comes from his rest tendency (mgrRestEff); AI clubs never have a plan,
-   so they always use it (parity). Over TW_DH_FAT fatigue he never bats, whatever the settings. Same-day rule from leagueRules(lg).game.twoWay:
+   so they always use it (parity). Over his fatigue line (twDHFat, around TW_DH_FAT) he never bats, whatever the settings. Same-day rule from leagueRules(lg).game.twoWay:
    'out' (domestic/Japan/Taiwan: the starter bats in the DH spot, the club loses the DH and he leaves the game with the mound), 'stay' (US: pitcher and DH,
    stays as DH). Batting on a pitching day or the day after adds TW_SD_LOAD / TW_ND_LOAD fatigue scaled by 내구성·회복력 (twLoadF); injury risk follows
    fatigue through the existing fatigueGameRisk. No RNG anywhere here. */
@@ -186,9 +186,12 @@ function twPlanOf(tid){ let g=null; try{ g=typeof gpOn==='function'&&gpOn()?gpCu
 function twRuleOf(tid){ let r=null; try{ r=leagueRules('kr'); }catch(e){} return r&&r.game&&r.game.twoWay||'out'; }
 const twDurV=p=>clamp(80-(clamp((p.inj??.1)*(typeof injStam==='function'?injStam(p):1),.03,.42)-.03)/.39*60,20,80);
 const twLoadF=p=>clamp((1+(50-twDurV(p))/60)*(1+(50-(typeof recV==='function'?recV(p):50))/80),.6,1.6);
-function twDHReady(p,sp,day,nd){ if(nd==null)nd=p.lastStart!=null&&day-p.lastStart===1?twPlanOf(p.team).nd:0; return p!==sp&&!fatigueWeekRest(p,day)&&p.lastApp!==day&&(p.lastStart==null||day-p.lastStart>1||(nd&&day-p.lastStart===1))&&(p.fat||0)<=TW_DH_FAT&&healthy(p)&&!(p.susp>day); }
+/* cafe 23152152 (12-19): the fatigue line over which an 이도류 does not bat moves with 회복력 (recV) and 내구성 (twDurV): 50 at 50/50, up to 60 for a
+   very sturdy quick recoverer, down to 45. Monotone, clamped, no RNG; twDHReady, twSdOk and the screens use this one line */
+const twDHFat=p=>clamp(TW_DH_FAT+((typeof recV==='function'?recV(p):50)-50)*.24+(twDurV(p)-50)*.12,45,60);
+function twDHReady(p,sp,day,nd){ if(nd==null)nd=p.lastStart!=null&&day-p.lastStart===1?twPlanOf(p.team).nd:0; return p!==sp&&!fatigueWeekRest(p,day)&&p.lastApp!==day&&(p.lastStart==null||day-p.lastStart>1||(nd&&day-p.lastStart===1))&&(p.fat||0)<=twDHFat(p)&&healthy(p)&&!(p.susp>day); }
 /* today's starter may also bat (plan sd, rested enough, never in a farm/world-build game) */
-function twSdOk(p,day){ return !!p&&twIs(p)&&p.isP&&twPlanOf(p.team).sd===1&&!fatigueWeekRest(p,day)&&(p.fat||0)<=TW_DH_FAT&&healthy(p)&&!(p.susp>day); }
+function twSdOk(p,day){ return !!p&&twIs(p)&&p.isP&&twPlanOf(p.team).sd===1&&!fatigueWeekRest(p,day)&&(p.fat||0)<=twDHFat(p)&&healthy(p)&&!(p.susp>day); }
 /* same-day batting entry: the box key 'b'+id keeps his batting line apart from his pitching line (both under one id otherwise) */
 const bbx=(s,p)=>s.box.get(p&&p.bk||p.id);
 /* rule 'out': once relieved he leaves the game; the best bench bat takes his spot at the start of his club's next turn at bat (no RNG) */
@@ -204,7 +207,7 @@ function twDHCands(tid,d){ if(WORLD_BUILD>0||!G.twIds||!G.twIds.length)return nu
 /* cafe 12-19: the 이도류 of a club as batting candidates (depth chart, plan screens): [{p, face (batting side, pos DH), ready (could bat as DH on 'day'), why}].
    Read only, no RNG. */
 function twBatOpts(tid,day=G.day+1,sp=null){ let c=null; try{ c=twDHCands(tid,depth(tid)); }catch(e){ return []; } if(!c)return [];
-  return c.map(p=>{ const ready=p===sp?twSdOk(p,day):twDHReady(p,sp,day); return {p,face:twBatFace(p),ready,why:ready?'':!healthy(p)?'부상':(p.fat||0)>TW_DH_FAT?'피로':p===sp?'선발 등판일':p.lastStart!=null&&day-p.lastStart<=1?'선발 다음 날':''}; }); }
+  return c.map(p=>{ const ready=p===sp?twSdOk(p,day):twDHReady(p,sp,day); return {p,face:twBatFace(p),ready,why:ready?'':!healthy(p)?'부상':(p.fat||0)>twDHFat(p)?'피로':p===sp?'선발 등판일':p.lastStart!=null&&day-p.lastStart<=1?'선발 다음 날':''}; }); }
 /* manager's call, same for every club: the best rested 이도류 bats as DH when his bat beats the current DH */
 function twDHSet(ln,bench,cands,sp,day){ let best=null, bv=-1e9; for(const c of cands){ const sd=c===sp; if(sd?!twSdOk(c,day):!twDHReady(c,sp,day))continue; const v=twView(c,sd), s=offV(v); if(s>bv){ bv=s; best=v; } }
   if(!best)return null; const cur=ln.DH; if(cur&&offV(cur)>=bv-TW_DH_EDGE)return null; if(cur)bench.push(cur); ln.DH=best; return best; }

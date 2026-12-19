@@ -50343,7 +50343,7 @@ T('[12-19 겸업 출장] 4. 기본값은 감독 성향, 피로 기준 넘으면 
   G.gplan={tid:U,mid:m.id,d:G.day,y:G.year,L:{pc:95}}; ok(JSON.stringify(twPlanOf(U))===JSON.stringify(twPlanNat(U)),'옛 계획(이도류 설정 없음)이 감독 기본값을 안 따름'); delete G.gplan;
   const D=gpNat(U); D.tw={sd:1,nd:1}; const r=gpTry(D,r=>r.res==='agree'||r.res==='note'); ok(r&&twPlanOf(U).sd===1&&twPlanOf(U).nd===1,'설정 합의 '+(r&&r.res));
   p.lastStart=G.day-1; p.lastApp=G.day-1; p.fat=20; ok(twDHReady(p,null,G.day),'다음 날 출장 설정인데 못 나섬'); ok(twSdOk(p,G.day),'등판일 타석 설정인데 못 섬');
-  p.fat=TW_DH_FAT+1; ok(!twDHReady(p,null,G.day)&&!twSdOk(p,G.day),'피로 기준을 넘었는데 출장'); p.fat=0;
+  p.fat=Math.floor(twDHFat(p))+1; ok(!twDHReady(p,null,G.day)&&!twSdOk(p,G.day),'피로 기준을 넘었는데 출장'); p.fat=0; /* old TW_DH_FAT+1 -> new: his own line (twDHFat, cafe 23152152) */
   const q=Object.assign(Object.create(Object.getPrototypeOf(p)),p,{r:{...p.r}}); q.inj=.03; const hi=twLoadF(q); q.inj=.4; const lo=twLoadF(q); ok(lo>hi,'내구성이 낮은데 피로가 덜 쌓임 '+[hi,lo]);
   ok(gpChanged({...gplDefault(U),tw:{sd:0,nd:0}},U).has('tw'),'이도류 설정 변경이 계획 줄로 안 잡힘');
 });
@@ -50887,6 +50887,16 @@ T('[12-19 아시아쿼터 상한] 해외 리그 명단 NPB 1군 선수를 직접
   ok(p.foreign==='아시아'&&ovr(p)>AQ_HARD+2,'준비: 아시아쿼터 대상·시장 상한 초과 '+ovr(p));
   const main=__rngCalls();ok(/1군 주전급/.test(foreignCheck(U,p))&&/1군 주전급/.test(foreignCheck(ai,p)),'NPB 1군급이 아시아쿼터 상한 연봉으로 계약 가능 '+foreignCheck(U,p));
   ok(signForeign(ai,p.id)&&p.team==null,'AI 기본 계약 경로로 계약됨');ok(__rngCalls()===main,'판정이 본게임 난수 사용');
+});
+T('[12-19 이도류 피로 기준] 타석 피로 기준이 회복력·내구성을 따른다: 평균(50·50)이면 50, 아주 높으면 60, 낮으면 45, 기준 안이면 등판일·다음 날 출장, 주 난수를 쓰지 않는다',()=>{
+  const {p}=tw1219sp({sd:1,nd:1}); ok(typeof twDHFat==='function','선수별 피로 기준 없음'); const st=injStam(p);
+  const set=(rec,inj)=>{ p.rx=Object.assign({},p.rx||{}); p.rx.rec=0; p.rx.rec=rec-recV(p); p.inj=inj/st; }; const c0=__rngCalls();
+  set(50,.225); ok(Math.abs(recV(p)-50)<.01&&Math.abs(twDurV(p)-50)<.01,'준비: 회복력·내구성 50'); ok(Math.abs(twDHFat(p)-50)<.01,'평균인데 기준 '+twDHFat(p));
+  const mid=twDHFat(p); set(80,.03); const hi=twDHFat(p); set(20,.42); const lo=twDHFat(p); ok(hi===60&&lo===45,'끝값 '+[hi,lo]);
+  set(65,.225); const r1=twDHFat(p); set(50,.1); const d1=twDHFat(p); ok(r1>mid&&d1>mid,'회복력·내구성이 높은데 기준이 안 오름 '+[mid,r1,d1]);
+  set(80,.03); p.lastStart=G.day-1; p.lastApp=G.day-1; p.fat=55; ok(twDHReady(p,null,G.day)&&twSdOk(p,G.day),'회복력 높은 이도류가 피로 55에 결장');
+  set(50,.225); p.fat=51; ok(!twDHReady(p,null,G.day)&&!twSdOk(p,G.day),'평균 이도류가 피로 51에 출장'); p.fat=0;
+  ok(__rngCalls()===c0,'기준 계산이 주 난수를 씀');
 });
 `;
 async function main(){
