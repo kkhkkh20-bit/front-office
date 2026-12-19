@@ -51161,6 +51161,13 @@ T('[12-18 프로모션 화면 QA] 서스펜디드 예약을 취소된 홈경기�
 T('[12-18 프로모션 화면 QA] 요건을 잃은 기존 행사에 취소와 대체 예약이 함께 보인다',()=>{const q=fo93Promo(fo93State({bk:{12:{a:2,k:'star'}},valid:true}),12);ok(q.box().includes('스타 없음')&&q.box().includes('promoCancel')&&q.box().includes('12:women'),'대체 행사만 있고 기존 예약의 취소·사유 누락');});
 T('[12-18 프로모션 화면 QA] 옛 저장의 행사 종류를 모르면 달력과 마케팅 목록이 멈추지 않는다',()=>{const q=fo93Promo(fo93State({log:[{d:9,k:'old',a:2,att:150,xa:3,net:20}]}),9);ok(q.box().includes('이전 행사')&&q.ev()[0]?.t.includes('이전 행사')&&q.card().includes('이전 행사'),'지원하지 않는 종류가 결과 화면을 깨뜨림');});
 T('[12-18 프로모션 화면 QA] 행사 이력 접기 제목에 최근 여섯 건만 표시한다는 점을 알린다',()=>{const q=fo93Promo(fo93State({log:Array.from({length:8},(_,i)=>({d:i,k:'women',a:2,att:120,xa:3,net:20}))}),9);const html=q.card();ok(html.includes('치른 행사 8번 · 최근 6번 표시')&&(html.match(/class="promo-r"/g)||[]).length===6,'전체 8번이라고 표시하나 실제 목록이 6건으로 잘림');});
+function fo94Inc(L,unemp=false,arch={}){const V={G:{inc:{L},user:1,players:{},arch,unemp},UI:{},dmd:d=>'날짜'+d,csec:(title,h)=>h,tshort:(i,y)=>'시즌'+y+'구단'+i,tnameOn:(i,d)=>'당시구단'+i+'-'+d,esc:s=>String(s??'')};return new Function(...Object.keys(V),__p2s1203('src/ui/league/77_league_events.js','const INC_K=','Object.assign(A,')+';return incSeasonCard()')(...Object.values(V));}
+function fo94Row(d,o={}){return {d,y:2100,k:'ej',tid:1,opp:2,t:'기록 '+d,...o};}
+T('[12-18 시즌 사건 화면 QA] 당시 날짜에 쓰던 구단명으로 사건을 표시한다',()=>{const h=fo94Inc([fo94Row(35)]);ok(h.includes('당시구단1-35')&&!h.includes('시즌undefined구단1'),'사건 발생 당시와 다른 현재 구단명을 표시');});
+T('[12-18 시즌 사건 화면 QA] 구단을 떠나면 시즌 사건에서 옛 직장을 우리 팀으로 강조하지 않는다',()=>{const L=[fo94Row(35,{tid:2,opp:1})];ok(fo94Inc(L).includes('class="me"')&&!fo94Inc(L,true).includes('class="me"'),'사임 후에도 이전 팀 맞대결이 강조됨');});
+T('[12-18 시즌 사건 화면 QA] 은퇴 선수의 징계는 보관 선수 카드로 연결한다',()=>{const h=fo94Inc([fo94Row(35,{pid:4})],false,{4:{name:'보관 선수'}});ok(h.includes('data-a="player" data-v="4"'),'은퇴 이후 시즌 사건에서 선수 카드가 열리지 않음');});
+T('[12-18 시즌 사건 화면 QA] 날짜가 보존되지 않은 기록은 잘못된 날짜 대신 날짜 미상으로 표시한다',()=>{const h=fo94Inc([fo94Row(null)]);ok(h.includes('날짜 미상')&&!h.includes('날짜null')&&h.includes('시즌2100구단1'),'날짜가 없는데 가짜 날짜 및 현재 이름으로 표시');});
+T('[12-18 시즌 사건 화면 QA] 보존 순서가 섞여도 최신 사건부터 날짜 미상 이전에 표시한다',()=>{const L=[fo94Row(null,{t:'미상 사건'}),fo94Row(6,{t:'초기 사건'}),fo94Row(34,{t:'최근 사건'})],before=JSON.stringify(L),h=fo94Inc(L);ok(h.indexOf('최근 사건')<h.indexOf('초기 사건')&&h.indexOf('초기 사건')<h.indexOf('미상 사건')&&JSON.stringify(L)===before,'최신순과 미상 표시 순서가 저장 위치에 따라 달라짐');});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
