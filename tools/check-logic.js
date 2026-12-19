@@ -51181,6 +51181,12 @@ T('[12-18 지난 경기 요약 QA] 박스스코어가 일부만 남아도 점수
 T('[12-18 지난 경기 요약 QA] 옛 승패 문구보다 저장된 양 팀 점수로 우리 팀 결과를 표시한다',()=>{const games=[fo96Match({res:'패'}),fo96Match({day:43,res:'무',home:2,away:1,hs:0,as:2})],q=fo96Views(games);const h=q.wkResSheet();ok(h.includes('위닝 시리즈! · 2승 0패')&&(h.match(/class="wk-g w"/g)||[]).length===2,'옛 저장 문자열을 우선하여 실제 기록과 반대 승패 표시');});
 T('[12-18 지난 경기 요약 QA] 리브랜딩 뒤 지난 경기에도 경기 당일 상대 구단명을 표시한다',()=>{const q=fo96Views([fo96Match()]);ok(q.wkResSheet().includes('경기 당시 구단2-42')&&!q.wkResSheet().includes('현재 구단2'),'이전 경기에서 현재 구단명으로 기록을 덮어씀');});
 T('[12-18 지난 경기 요약 QA] 당시 활약한 선수가 은퇴해도 과거 결과의 수훈 선수에 남는다',()=>{const g=fo96Match();g.box.h.bat=[{id:18,n:'보관 타자',pa:5,ab:4,h:3,hr:1,rbi:3}];const q=fo96Views([g],{18:{id:18,name:'보관 타자',isP:false}});ok(q.wkPlayers([{g}]).hot.some(x=>x.p.id===18)&&q.wkResSheet().includes('이 기간 잘한 선수'),'선수가 은퇴하자 과거 기간 활약 목록에서 제외');});
+function fo97Compare(rows){const V={rows,esc:v=>String(v),avg:v=>v.reduce((a,b)=>a+b,0)/v.length};return new Function(...Object.keys(V),__p2s1203('src/ui/staff/34b_staff_fm.js','const sfRk=','function sfSummary(')+';return sfChart("리그 검수",rows)')(...Object.values(V));}
+T('[12-18 구단 비교 막대 QA] 우리 값이 없으면 0위나 NaN 대신 순위 미확인으로 표시한다',()=>{const h=fo97Compare([{l:'득점',v:undefined,all:[1,9]}]);ok(h.includes('순위 미확인')&&!h.includes('0위')&&!h.includes('NaN'),'기록 없는 구단에 잘못된 0위와 계산값 표시');});
+T('[12-18 구단 비교 막대 QA] 집계되지 않은 구단은 리그 순위와 평균의 분모로 넣지 않는다',()=>{const h=fo97Compare([{l:'득점',v:5,all:[null,NaN,5,9]}]);ok(h.includes('리그 최고 9 · 평균 7')&&h.includes('리그 2개 구단 중 순위')&&h.includes('>2위<'),'비교 불가한 값이 평균이나 순위 수에 끼어듦');});
+T('[12-18 구단 비교 막대 QA] 값은 있어도 비교 대상 외면 과장된 막대와 0위를 표시하지 않는다',()=>{const h=fo97Compare([{l:'구장',v:22,all:[100,90]}]);ok(h.includes('>22</b>')&&h.includes('비교 대상 외')&&h.includes('width:0%')&&!h.includes('0위'),'비교 대상 이외 구단을 0위와 긴 막대로 표시');});
+T('[12-18 구단 비교 막대 QA] 실제 같은 값은 공동 순위로 표시하고 순위 막대를 그대로 둔다',()=>{const h=fo97Compare([{l:'연봉',v:20,all:[10,20,20,35],low:true}]);ok(h.includes('공동 2위')&&h.includes('width:75%'),'같은 값의 순위가 공동으로 표시되지 않음');});
+T('[12-18 구단 비교 막대 QA] 두 구단만 비교할 때 2위에 상위권 색을 붙이지 않는다',()=>{const h=fo97Compare([{l:'전력',v:7,all:[9,7]}]);ok(h.includes('<em class="bad">2위')&&!h.includes('<em class="good">2위'),'2팀 중 최하위에도 무조건 상위 3팀 색을 붙임');});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
