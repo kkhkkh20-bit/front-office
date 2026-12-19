@@ -30,7 +30,7 @@
 .ovs-facts>div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding-bottom:5px;min-width:0}
 .ovs-facts dt{color:var(--muted)}.ovs-facts dd{margin:0;text-align:right;font-weight:600}
 .ovs-assigned h3,.ovs-candidates h3{font-size:var(--ui-body,13px);margin:0 0 8px}
-.ovs-detail .item{flex-wrap:wrap;gap:6px}.ovs-detail .item>.nm{min-width:0;white-space:normal}
+.ovs-detail .item{flex-wrap:wrap;gap:6px}.ovs-act{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:5px}.ovs-detail .item>.nm{min-width:0;white-space:normal}
 .ovs-support{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .ops-med-photo{width:96px;height:54px;flex:none}
 .ops-med-heading{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex:none}

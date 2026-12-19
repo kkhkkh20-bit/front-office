@@ -50,12 +50,14 @@ const boot = () => { DEMO.on = false; newGame(6); fdStart(); fdAdvance(false); l
     await p.evaluate(() => A.l5Reload()); await p.waitForFunction(() => L5.me && L5.me.e && document.querySelector('.l6-tv'), null, { timeout: 30000 });
     const fit = async () => p.evaluate(() => { window.scrollTo(0, 9999); return { scroll: scrollY, w: document.documentElement.scrollWidth, vw: innerWidth }; });
     const check = async name => { await p.waitForTimeout(300); const f = await fit(); assert.equal(f.scroll, 0, name + ': PC 페이지 스크롤 없음 ' + JSON.stringify(f)); assert.ok(f.w <= f.vw, name + ': 가로 넘침 없음'); if (shot) await p.screenshot({ path: shot + '_' + name + '_1366.png' }); };
-    /* the club-screen frame: field with 9 filled spots, mound, staff (rotation + bullpen), compact roster with photos */
-    const tv = () => p.evaluate(() => { const c = document.querySelector('.l6-tv'); if (!c) return null; const pos = [...c.querySelectorAll('.dc-field .dc-pos')];
-      return { pos: pos.length, filled: pos.filter(x => x.querySelector('.dc-no')).length, mound: c.querySelectorAll(".dc-field .dc-p").length, rot: c.querySelectorAll('.dc-rot .dc-r').length, pen: c.querySelectorAll('.dc-pen .dc-r').length,
+    /* the club-screen frame: field with 9 filled spots, mound, staff (rotation + bullpen), compact roster with photos.
+       12-19 depth chart third round: old = nine .dc-pos boxes with a DH box, mound .dc-p, the full bullpen beside the field (pen >= 5);
+       new = eight .dc-cell cells at the real spots (no DH; the nine batting numbers are on the cards), mound .dc-mnd, the bullpen core on the field (four) */
+    const tv = () => p.evaluate(() => { const c = document.querySelector('.l6-tv'); if (!c) return null; const pos = [...c.querySelectorAll('.dc-field .dc-cell')];
+      return { pos: pos.length, filled: c.querySelectorAll('.dc-field .dc-cell .dc-no').length, mound: c.querySelectorAll('.dc-field .dc-mnd').length, rot: c.querySelectorAll('.dc-rot .dc-r').length, pen: c.querySelectorAll('.dc-pen .dc-r').length,
         rows: c.querySelectorAll('.l6-ros tbody tr').length, faces: c.querySelectorAll('.l6-ros tbody img, .l6-ros tbody svg').length, sum: (c.querySelector('.dc-sum') || {}).innerText || '',
         edit: c.querySelectorAll('[data-v="uld:plan"]').length, ana: /전력 분석|6각/.test(c.innerText) }; });
-    { const d = await tv(); assert.ok(d && d.pos === 9 && d.filled === 9 && d.mound === 1 && d.rot >= 5 && d.pen >= 5 && d.rows >= 10 && d.faces >= 10, '내 덱 구단 화면 ' + JSON.stringify(d));
+    { const d = await tv(); assert.ok(d && d.pos === 8 && d.filled === 9 && d.mound === 1 && d.rot >= 5 && d.pen === 4 && d.rows >= 10 && d.faces >= 10, '내 덱 구단 화면 ' + JSON.stringify(d));
       assert.match(d.sum, /팀 종합/); assert.equal(d.edit, 1, '내 덱에는 작전 바꾸기 버튼'); }
     await check('mine');
     await p.evaluate(() => { const b = document.querySelector('.l6-tvb'); b.scrollTop = b.scrollHeight; }); await check('mine_roster'); await p.evaluate(() => { document.querySelector('.l6-tvb').scrollTop = 0; });
@@ -69,11 +71,11 @@ const boot = () => { DEMO.on = false; newGame(6); fdStart(); fdAdvance(false); l
     if (await p.$('.lad-ps')) await p.evaluate(() => { closeSheets(); render(); });
     assert.ok(!(await p.$('.lad-ps')), '선수 창 닫힘');
     /* position box (candidates) in the shared sheet frame */
-    await p.click('.l6-tv .dc-field .dc-pos[data-v$=":SS"]'); await p.waitForSelector('.dc-sheet .ldc-cand table'); await check('mine_pos');
+    await p.click('.l6-tv .dc-field .dc-cell[data-v$=":SS"] .dc-h'); await p.waitForSelector('.dc-sheet .ldc-cand table'); await check('mine_pos');
     await p.evaluate(() => { closeSheets(); render(); });
     /* opponent deck page: other-club view, no edit buttons */
     await p.evaluate(v => A.l5View(v), pubs[0]); await p.waitForFunction(() => L5.view && L5.dk[L5.view] && L5.dk[L5.view].st === 'ok' && document.querySelector('.l6-tv'), null, { timeout: 20000 });
-    { const d = await tv(); assert.ok(d && d.pos === 9 && d.filled === 9 && d.rows >= 10, '상대 덱 구단 화면 ' + JSON.stringify(d)); assert.equal(d.edit, 0, '상대 덱에 수정 버튼');
+    { const d = await tv(); assert.ok(d && d.pos === 8 && d.filled === 9 && d.rows >= 10, '상대 덱 구단 화면 ' + JSON.stringify(d)); assert.equal(d.edit, 0, '상대 덱에 수정 버튼');
       assert.ok(await p.evaluate(() => !document.querySelector('.l6-tv [data-a="l6Ord"],.l6-tv [data-a="l6PSave"],.l6-tv [data-a="l5Go"]')), '상대 덱 편집·도전 버튼 없음'); }
     await check('opp');
     await p.click('.l6-tv .l6-ros tbody tr[data-a="l6PSheet"]'); await p.waitForSelector('.lad-ps');

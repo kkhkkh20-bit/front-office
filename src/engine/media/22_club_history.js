@@ -19,7 +19,7 @@ function careerBoard(){ const L=[], seen=new Set(), A=G.arch||{}; let ix=null;
   for(const id in A){ const a=A[id]; if(seen.has(id)||!a||!a.rows)continue;const rows=archCareerRows(a);if(!rows.length)continue; seen.add(id); const s=k=>rows.reduce((t,r)=>t+(r[k]||0),0),ry=a.retY!=null?a.retY:retiredYearOf(a,ix=ix||retiredYearIx());
     L.push({name:a.name,id:a.id,by:Number.isFinite(+a.age)?(a.y??G.year)-a.age:null,isP:!!a.isP,war:rows.reduce((t,r)=>t+(Number.isFinite(r.impWar)?r.impWar:r.src==='import'?0:(r.war||0)),0), /* retired QC 12-18 #1: a roster-file line keeps its WAR in impWar, as careerOf reads it */h:s('h'),hr:s('hr'),w:s('w'),sv:s('sv'),act:false,lab:ry!=null?`${ry} 은퇴`:careerAway(a.id).k==='abroad'?'해외':'소속 미확인'}); }
   for(const r of (G.legends||[]).concat(G.hof||[])){ const id=String(r.pid??r.id); if(seen.has(id))continue; /* 옛 저장의 G.hof에만 남은 헌액자도(hofList와 같은 대상, 검수 11-09zz) */ seen.add(id); const est=!!r.est&&r.warA==null;
-    L.push({name:r.name,id:r.pid??r.id,isP:!!r.isP,war:r.warA??r.war,h:r.h,hr:r.hr,w:r.w,sv:r.sv,act:false,lab:`${r.y} 은퇴${est?' · 추정 포함':''}`}); }
+    L.push({name:r.name,id:r.pid??r.id,isP:!!r.isP,war:r.warA??r.war,h:r.h,hr:r.hr,w:r.w,sv:r.sv,act:false,lab:`${r.y} 은퇴${''}`}); }
   return nameDis(L); }
 /* Same-name players in one list (cafe tomseaver 11-27): dn adds the birth year ('98년생), then I·II by id when that is equal too */
 function nameDis(L){ const by={}; for(const x of L)if(x&&x.name)(by[x.name]=by[x.name]||[]).push(x);

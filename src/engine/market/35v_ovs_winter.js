@@ -8,6 +8,7 @@ const ovgmInMarket=(e,r)=>!!e&&!!r&&e.c===r.c&&e.lg===(r.origin||r.lg)&&e.ct?.y=
   &&!e.dfa&&!e.fa&&!e.out&&!e.ret&&e.faK==null&&!ovgmDomesticHold(e)&&!ovrOpportunityActive(e)
   &&(r.us?e.us?.free===G.year:e.lg!=='AAA'||e.ct.mi&&!r40On40(e));
 function ovgmWinterOpen(expired){
+  ovxWinter(expired); /* cross-league list first: a listed Japanese player stays out of the Japan pool */
   const state=G.ovgm,deadline=Math.min(dnum(G.year,12,30),G.day+14);
   if(!state||!ovgmLive()||state.marketY===G.year||deadline<G.day+3)return;
   const pool={},final=G.ovl?.MLB?.h?.find(h=>h.y===G.year)?.post?.at(-1)?.at(-1)?.[0]??G.day;
@@ -16,8 +17,10 @@ function ovgmWinterOpen(expired){
   for(const e of ovgmCompact()){
     const us=e.us?.free===G.year,jp=e.lg==='NPB'&&ovjpLive();
     if(expired.get(e.i)!==e.lg+':'+e.c||!us&&!jp&&(!e.rr||e.a<24||e.a>=37)||!e.ct?.amt||e.ogLock===G.year)continue;
+    if(ovxListed(e))continue;
     const row={lg:e.lg,c:e.c,y:e.ct.y,amt:e.ct.amt};
     if(us)Object.assign(row,{us:1,lg:'MLB',origin:e.lg,cut:!!e.us.cut,open:e.us.cut?G.day:final+6});
+    if(us&&!ovxQO(e,row))continue; /* qualifying offer accepted: no market */
     if(jp){
       const right=ovjpRight(e);
       if(right==='구단 보유')continue;
@@ -127,6 +130,7 @@ function ovgmWinterClose(m){
           ovgmLog(ovgmSlot(lg,p.c),e.n+' 이적 · '+ovlNm(lg,c));
         }
         e.ct={...e.ct,amt};e.ogLock=G.year;e.ogEnd=G.year+e.ct.y;
+        if(!home)ovxAfterSign(e,p,lg,c,players); /* QO and Japan FA compensation */
         result=e.n+' · '+ovlNm(lg,c)+(home?' 잔류':' 영입')+' · '+p.y+'년, 연 '+amt+'만 달러';
         ovgmLog(ovgmSlot(lg,c),result);
         break;
@@ -157,4 +161,183 @@ function ovgmWinterTick(){
   if(G.day>=m.deadline){ovgmWinterClose(m);return;}
   if(!m.ai&&G.day>=Math.max(m.start+2,m.open||0)){ovgmWinterAI(m);m.ai=1;}
   if(m.jpOpen&&!m.jpAI&&G.day>=Math.max(m.start+2,m.jpOpen)){ovgmWinterAI(m,true);m.jpAI=1;}
+}
+/* ===== Cross-league winter moves (owner 12-19, "다른 리그 디테일") =====
+   Same rules for every club, the user's included; hash-based only (r40H / rngHash), never the main R(); nothing in world build.
+   - Japan -> US (ovxWinter at the winter open, resolved after OVX.days by ovxTick):
+     posting: a Japanese player under club control (domestic FA or 구단 보유) with OVX.postY+ registered years, age <= OVX.postAge
+     and big-league ability (r40Score >= the median big-league 40-man score + OVX.postBar) who wants to go (hash OVX.postP) and whose club consents
+     (AI: always for a willing player; the user's club only when it allowed it, ovxPostSet). Big-league clubs that would use him
+     as a regular bid the same price (ovusVal, the US renewal/arbitration value; years by age); the best fit signs him and pays
+     the old club the posting fee of our own posting rule (postFee of the contract total).
+     overseas FA: a Japanese player whose contract expires with 9 registered years (ovjpRight 해외 FA), age <= OVX.ifaAge, at most
+     -OVX.ifaBar below the median, who wants to go (OVX.ifaP): the same bidding without a fee. Listed players skip the Japan winter pool; an unsigned
+     one keeps his renewed contract with his club.
+   - US qualifying offer (ovxQO at the winter open): a free agent from his club's roster gets a one-year offer of the average of
+     the top OVX.qoTop big-league salaries if his value is at least 75% of it and he never had one (AI; the user's club when it
+     planned one, ovxQoSet). He accepts when his value is under 90% of it or he is 34+; otherwise he declines, and if another club
+     signs him his old club gets a compensation pick after the first round of the next US draft while the signing club loses its
+     second-round pick (ovxCompTick).
+   - Japan FA compensation (ovxJpComp, when a domestic-FA Japanese player signs with another Japan club): grade by his salary rank
+     in the old club (A top 3, B 4-10, C none). A: a player outside the new club's 28 protected plus 50% of his salary, or 75% in
+     money; B: 40% with a player or 60% in money. The old club takes the best unprotected player when he is at least its median
+     Japanese player, otherwise money (the same rule for the user's club). Money moves as owner budget.
+   - US -> Japan: released big-leaguers sign within the foreign limit (35zi ovjpSign/ovjpRecruitAI, unchanged).
+   Log: G.ovgm.xlog (last OVX.keep). */
+const OVX={postY:6,postAge:31,ifaAge:34,postP:.75,ifaP:.8,postBar:0,ifaBar:-2,qoTop:125,days:14,keep:150};
+function ovxLog(row){const L=G.ovgm.xlog??=[];L.push({y:G.year,d:G.day,...row});if(L.length>OVX.keep)L.splice(0,L.length-OVX.keep);}
+function ovxBudget(lg,c,amt){const o=ovgmSlot(lg,c);if(o&&Number.isFinite(o.budget))o.budget+=amt;}
+function ovxBar(P){const s=P.filter(e=>e.lg==='MLB'&&r40On40(e)).map(r40Score).sort((a,b)=>a-b);return s.length?s[Math.floor(s.length/2)]:60;}
+const ovxYears=a=>a<=26?6:a<=28?5:a<=30?4:a<=32?3:2;
+const ovxJapanese=e=>e.na==='일본'||ovjpLocal(e);
+function ovxQOAmt(){
+  const c=G.ovgm.qoAmt;if(c?.y===G.year)return c.amt;
+  const top=r40People().filter(ovusBig).map(e=>e.ct.amt).sort((a,b)=>b-a).slice(0,OVX.qoTop);
+  const amt=top.length?Math.round(top.reduce((a,b)=>a+b,0)/top.length):1000;
+  G.ovgm.qoAmt={y:G.year,amt};return amt;
+}
+/* User plans (the AI applies the same tests without a plan). */
+function ovxPostSet(c,id,on){
+  const e=wpsGet(id);
+  if(!ovgmAllowed('NPB',c,false)||e?.lg!=='NPB'||e.c!==c)return '담당 구단 선수만 정할 수 있습니다.';
+  e.jp??={days:ovjpPrior(e,G.year)};
+  if(on)e.jp.post={c,y:G.year};else delete e.jp.post;
+  ovgmLog(ovgmSlot('NPB',c),e.n+(on?' 올겨울 포스팅 허용':' 포스팅 허용 취소'));return '';
+}
+function ovxQoSet(c,id,on){
+  const e=wpsGet(id);
+  if(!ovgmAllowed('MLB',c,false)||!ovusBig(e)||e.c!==c)return '담당 구단 선수만 정할 수 있습니다.';
+  if(e.qo)return '퀄리파잉 오퍼는 선수 경력에 한 번만 받을 수 있습니다.';
+  if(on)e.qoPlan={c,y:G.year};else delete e.qoPlan;
+  ovgmLog(ovgmSlot('MLB',c),e.n+(on?' 퀄리파잉 오퍼 예정':' 퀄리파잉 오퍼 취소'));return '';
+}
+function ovxBidSet(c,id,on){
+  const x=G.ovgm?.xfer,row=x?.list?.find(r=>r.id===id);
+  if(!ovgmAllowed('MLB',c,false)||!row||G.day>=x.close)return '협상 기간이 아닙니다.';
+  row.bids??=[];row.bids=row.bids.filter(b=>b!==c);if(on)row.bids.push(c);
+  ovgmLog(ovgmSlot('MLB',c),(wpsGet(id)?.n||'선수')+(on?' 영입 제안':' 영입 제안 철회'));return '';
+}
+function ovxWinter(expired){
+  const S=G.ovgm;
+  if(!S||!ovgmLive()||!r40On()||S.xY===G.year)return;
+  S.xY=G.year;
+  const P=r40People(),bar=ovxBar(P),list=[];
+  for(const e of ovgmCompact()){
+    if(e.lg!=='NPB'||!ovxJapanese(e)||ovgmDomesticHold(e)||ovrOpportunityActive(e)||G.players?.[e.i]||e.dfa||e.fa)continue;
+    const right=ovjpRight(e),days=e.jp?.days??ovjpPrior(e,G.year),s=r40Score(e);
+    let k=null;
+    if(right==='해외 FA'){
+      if(expired.get(e.i)===e.lg+':'+e.c&&e.a<=OVX.ifaAge&&s>=bar+OVX.ifaBar&&r40H('ovx-wish',G.year,e.i)<OVX.ifaP)k='ifa';
+    }else if(days>=OVX.postY*OVJP_YEAR&&e.a<=OVX.postAge&&s>=bar+OVX.postBar){
+      const own=ovgmOwn('NPB',e.c);
+      if(own?e.jp?.post?.y===G.year&&e.jp.post.c===e.c:r40H('ovx-wish',G.year,e.i)<OVX.postP)k='post';
+    }
+    if(!k)continue;
+    const amt=Math.max(ovusMin(),ovusVal(e)),y=ovxYears(e.a);
+    list.push({id:e.i,k,from:e.c,amt,y,fee:k==='post'?postFee(amt*y):0});
+  }
+  if(!list.length)return;
+  S.xfer={y:G.year,open:G.day,close:Math.min(dnum(G.year,12,28),G.day+OVX.days),list};
+  for(const r of list){
+    const e=wpsGet(r.id);
+    ovxLog({k:r.k==='post'?'포스팅 신청':'해외 FA 신청',id:r.id,n:e?.n,from:r.from});
+    if(ovgmSlot('NPB',r.from)?.user)ovgmLog(ovgmSlot('NPB',r.from),e.n+(r.k==='post'?' 포스팅 공시':' 해외 FA 선언'));
+  }
+}
+const ovxListed=e=>!!G.ovgm?.xfer?.list?.some(r=>r.id===e.i);
+function ovxClubs(e,r,P){
+  const role=ovrRole(e),s=r40Score(e),k=role==='SP'?5:role==='RP'?8:2,out=[];
+  for(let c=0;c<OVL_C.MLB.length;c++){
+    if(ovgmOwn('MLB',c)&&!r.bids?.includes(c))continue;
+    const mine=P.filter(x=>x.c===c&&r40On40(x)&&ovrRole(x)===role).map(r40Score).sort((a,b)=>b-a);
+    const line=mine.length>=k?mine[k-1]:-Infinity;
+    if(s<line+1&&!(ovgmOwn('MLB',c)&&r.bids?.includes(c)))continue;
+    if(!ovgmFinance('MLB',c,P).fits(r.amt+Math.round(r.fee/r.y)))continue;
+    out.push({c,v:s-(Number.isFinite(line)?line:s-6)+r40H('ovx-bid',G.year,e.i,c)*3});
+  }
+  return out.sort((a,b)=>b.v-a.v||a.c-b.c);
+}
+function ovxTick(){
+  const x=G.ovgm?.xfer;
+  if(!x||G.day<x.close||!ovgmLive())return;
+  delete G.ovgm.xfer;
+  for(const r of x.list){
+    const e=wpsGet(r.id);
+    if(!e||e.lg!=='NPB'||e.c!==r.from||e.ret||e.out||e.dfa||e.fa){ovxLog({k:'신분 변경',id:r.id});continue;}
+    const P=r40People(),best=ovxClubs(e,r,P)[0];
+    if(!best){
+      ovxLog({k:r.k==='post'?'포스팅 미계약':'해외 FA 잔류',id:r.id,n:e.n,from:r.from});
+      if(ovgmSlot('NPB',r.from)?.user)ovgmLog(ovgmSlot('NPB',r.from),e.n+' 미국 구단과 계약하지 못해 잔류');
+      continue;
+    }
+    const c=best.c;
+    ovrSeasonMove(e,'MLB',c,r.k==='post'?'포스팅 · 메이저 계약':'해외 FA · 메이저 계약');
+    e.ct={y:r.y,amt:r.amt};e.r40=1;e.fl='MLB';e.ogLock=G.year;e.ogEnd=G.year+r.y;e.us={s:0};
+    delete e.fa;delete e.rel;delete e.outr;delete e.mlbRelease;
+    if(r.fee){ovxBudget('MLB',c,-r.fee);ovxBudget('NPB',r.from,r.fee);}
+    r40Trim(r40People(),'해외 영입 · 40인 명단 정리',c);
+    ovxLog({k:r.k==='post'?'일본→미국 포스팅':'일본→미국 해외 FA',id:e.i,n:e.n,from:r.from,c,amt:r.amt,yrs:r.y,fee:r.fee});
+    r40News(e,`${e.n}, ${r.k==='post'?'포스팅으로':'해외 FA로'} ${ovlNm('NPB',r.from)}에서 ${ovlNm('MLB',c)}와 ${r.y}년 연 ${r.amt}만 달러 계약`,6);
+    for(const [lg,cc] of [['MLB',c],['NPB',r.from]])if(ovgmSlot(lg,cc)?.user)
+      ovgmLog(ovgmSlot(lg,cc),e.n+' · '+ovlNm('MLB',c)+' '+r.y+'년 연 '+r.amt+'만 달러'+(r.fee?' · 포스팅 비용 '+r.fee+'만 달러':''));
+  }
+  ovgmInvalidate();
+}
+/* At the winter open, for a US free-agent row of the market pool. Returns false when the player accepted (no market). */
+function ovxQO(e,row){
+  if(row.cut||ovusRight(e)!=='FA'||e.qo||e.a>35)return true;
+  const qo=ovxQOAmt(),c=row.c,val=ovusVal(e);
+  const offer=ovgmOwn('MLB',c)?e.qoPlan?.c===c&&e.qoPlan.y===G.year:val>=qo*.75;
+  delete e.qoPlan;
+  if(!offer)return true;
+  e.qo=G.year;
+  if(val<qo*.9||e.a>=34){
+    e.ct={y:1,amt:qo};e.ogLock=G.year;e.ogEnd=G.year+1;delete e.us.free;delete e.us.cut;
+    ovxLog({k:'퀄리파잉 오퍼 수락',id:e.i,n:e.n,c,amt:qo});
+    if(ovgmSlot('MLB',c)?.user)ovgmLog(ovgmSlot('MLB',c),e.n+' 퀄리파잉 오퍼 수락 · 1년 '+qo+'만 달러');
+    return false;
+  }
+  row.qo=qo;
+  ovxLog({k:'퀄리파잉 오퍼 거절',id:e.i,n:e.n,c,amt:qo});
+  if(ovgmSlot('MLB',c)?.user)ovgmLog(ovgmSlot('MLB',c),e.n+' 퀄리파잉 오퍼 거절 · 다른 구단과 계약하면 보상 지명권');
+  return true;
+}
+/* After a winter award to another club (ovgmWinterClose). */
+function ovxAfterSign(e,p,lg,c,players){
+  if(lg==='MLB'&&p.qo){
+    (G.ovgm.comp??=[]).push({y:G.year+1,c:p.c,to:c,id:e.i});
+    ovxLog({k:'퀄리파잉 보상 지명권',id:e.i,n:e.n,from:p.c,c});
+  }
+  if(lg==='NPB'&&p.jp==='국내 FA')ovxJpComp(e,p,c,players);
+}
+function ovxJpComp(e,p,c,players){
+  const mates=players.filter(x=>x!==e&&x.lg==='NPB'&&x.c===p.c&&ovxJapanese(x)&&!x.fa&&!x.dfa);
+  const rank=mates.filter(x=>(x.ct?.amt||0)>p.amt).length+1,grade=rank<=3?'A':rank<=10?'B':'C';
+  if(grade==='C'){ovxLog({k:'일본 FA 보상 없음',id:e.i,n:e.n,from:p.c,c,grade});return;}
+  const roster=players.filter(x=>x!==e&&x.lg==='NPB'&&x.c===c&&!x.fa&&!x.dfa&&!x.ret&&!x.out).sort((a,b)=>r40Score(b)-r40Score(a)||a.i-b.i);
+  const open=roster.slice(28).filter(x=>ovxJapanese(x)&&x.ogLock!==G.year&&!ovgmDomesticHold(x)&&!ovrOpportunityActive(x));
+  const best=open[0],med=mates.map(r40Score).sort((a,b)=>a-b)[Math.floor(mates.length/2)]??0;
+  const take=!!best&&r40Score(best)>=med;
+  const money=Math.round(p.amt*(take?(grade==='A'?.5:.4):(grade==='A'?.75:.6)));
+  if(take)ovrSeasonMove(best,'NPB',p.c,'FA 보상 선수');
+  ovxBudget('NPB',c,-money);ovxBudget('NPB',p.c,money);
+  ovxLog({k:'일본 FA 보상',id:e.i,n:e.n,from:p.c,c,grade,money,pl:take?best.i:null});
+  for(const cc of [p.c,c])if(ovgmSlot('NPB',cc)?.user)
+    ovgmLog(ovgmSlot('NPB',cc),e.n+' FA 이적 보상('+grade+'등급) · '+(take?best.n+' + ':'')+money+'만 달러');
+}
+/* After the US draft: compensation picks and lost second-round picks. */
+function ovxCompTick(){
+  const L=G.ovgm?.comp;if(!L?.length||!ovgmLive())return;
+  const d=ovgmDraft('MLB',G.year);
+  if(!d?.done)return;
+  for(const x of L){
+    if(x.y!==G.year||x.done)continue;
+    x.done=1;
+    const taken=new Set(d.picks.map(p=>p.x)),pk=ovgmBoard(d,'MLB',x.c).find(p=>!taken.has(p.x));
+    if(pk)d.picks.push({c:x.c,r:1,x:pk.x,comp:1});
+    const i=d.picks.findIndex(p=>p.c===x.to&&p.r===2&&!p.id&&!p.comp);
+    if(i>=0)d.picks.splice(i,1);
+    if(ovgmSlot('MLB',x.c)?.user&&pk)ovgmLog(ovgmSlot('MLB',x.c),'퀄리파잉 보상 지명 · '+pk.n);
+  }
+  G.ovgm.comp=L.filter(x=>x.y>=G.year-1&&!(x.done&&x.y<G.year));
 }

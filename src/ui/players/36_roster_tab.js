@@ -102,8 +102,8 @@ function depthCards(value){
 function rosterTabs(){ const tid=UI.rosterTeam??G.user; const own=tid===G.user;
   /* 포지션별 리그 전력 진단은 전력 구성 아래에서 독립 탭으로 분리한다. */
   { UI.it=UI.it||{}; if(own&&UI.rlayout==='entry'){ UI.it.roster='ent'; UI.rlayout='table'; } const r=UI.it.roster; if(r==='bat'||r==='pit'){ UI.seg=r; UI.it.roster='list'; } else if(r==='field'||r==='glance'||r==='fut'){ UI.it.roster='depth'; } else if(r==='st'||r==='sal'){ UI.it.roster='list'; UI.rlayout=r==='st'?'growth':'table'; if(r==='sal'){ const k=UI.seg==='pit'?'pit':'bat'; UI.rview={...(UI.rview||{}),[k]:'pay'}; UI.rcols={...rcolLoad(),[k]:RVIEW.pay[1][k].slice()}; } } else if(r==='cmp')UI.it.roster='list'; }
-  const RT=[...(own?[]:[['home','개요']]),['dc','뎁스 차트'],['list','선수 명단'],...(own?[['ent','엔트리 관리'],['diag','포지션 진단']]:[]),['depth','전력 구성'],...(own?[['gplan','경기 운영 계획']]:[]),...(own?[]:[['staff','스태프']]),...(own?[['plan','선수단 계획'],['ptime','출전 시간'],['sat','만족도'],['mil','병역']]:[])]; /* owner 11-27: 선수단 만족도 (39e_profile_tabs satView) */ /* 카페 11-20: 포지션 진단을 앞쪽으로 */
-  const it=inTabs('roster',RT,'dc'); /* owner 12-19: 뎁스 차트 is the roster's first page */ it.bar=it.bar.replace('class="seg itabs','class="seg itabs rt-tabs'); if(fmOn())it.bar=it.bar.replace(new RegExp('<button[^>]*data-v="roster:(gplan|traits)"[^>]*>[^<]*</button>','g'),''); /* owner 12-13: 특성 도감 opens from the player 특성 box / 데이터 분석, not a roster tab */ /* owner 12-09: 경기 운영 계획 lives in its own sidebar entry (경기 운영); hidden from the roster top tabs */ /* 구단주 11-26: 빨간 구단색 밑줄이 진단 경고처럼 보여 선수단 탭 선택 표시는 중립색 */
+  const RT=[...(own?[]:[['home','개요']]),['list','선수 명단'],['dc','뎁스 차트'],...(own?[['ent','엔트리 관리'],['diag','포지션 진단']]:[]),['depth','전력 구성'],...(own?[['gplan','경기 운영 계획']]:[]),...(own?[]:[['staff','스태프']]),...(own?[['plan','선수단 계획'],['ptime','출전 시간'],['sat','만족도'],['mil','병역']]:[])]; /* owner 11-27: 선수단 만족도 (39e_profile_tabs satView) */ /* 카페 11-20: 포지션 진단을 앞쪽으로 */
+  const it=inTabs('roster',RT,'list'); /* owner 12-19 (second round): 뎁스 차트 is its own tab right after 선수 명단; the roster opens on 선수 명단 again */ it.bar=it.bar.replace('class="seg itabs','class="seg itabs rt-tabs'); if(fmOn())it.bar=it.bar.replace(new RegExp('<button[^>]*data-v="roster:(gplan|traits)"[^>]*>[^<]*</button>','g'),''); /* owner 12-13: 특성 도감 opens from the player 특성 box / 데이터 분석, not a roster tab */ /* owner 12-09: 경기 운영 계획 lives in its own sidebar entry (경기 운영); hidden from the roster top tabs */ /* 구단주 11-26: 빨간 구단색 밑줄이 진단 경고처럼 보여 선수단 탭 선택 표시는 중립색 */
   return {RT,it}; }
 function rosterSubRow(){ const tid=UI.rosterTeam??G.user; if(G.unemp||tid===G.user&&(UI.trimOn||trimNeed()&&!UI.trimHidden))return ''; /* 정리 모드는 단일 패널: 탭 대신 제목 */
   const {RT,it}=rosterTabs(); if(it.cur==='gplan'&&tid===G.user){ return `<nav class="subtabs gp-top" aria-label="경기 운영">${gpTabButtons()}</nav>`; } /* owner 12-10: 경기 운영 is its own section; its row is 수비·공격·투수 (gp-tabs lifted by fmTabBars) */ return `<nav class="subtabs rt-tabs" aria-label="선수단 하위 메뉴">${RT.filter(([k])=>k!=='gplan').map(([k,l])=>`<button data-a="itab" data-v="roster:${k}" class="${it.cur===k?'on':''}">${l}</button>`).join('')}</nav>`; }
@@ -147,15 +147,15 @@ function rosterView(){
   if(it.cur==='dc')return dcView(tid,headX+bar); /* 12-19 뎁스 차트 (76b_depth_chart) */
   if(it.cur==='depth'){
     const legacy=depthCards(), FS=futSquadView(tid,legacy);
-    const field=fieldC.replace('<section class="card">','<section class="card" data-wsl="포지션 배치도">');
-    const first=csec(`1군 야수 · 벤치 · 투수진 <span class="small muted">${G.mgr[tid]?esc(G.mgr[tid].name)+' 감독':''}</span>`,UI.lufView==='field'?lineupFieldPanel(tid):UI.lufView==='rest'&&own&&typeof rrPanel==='function'?rrPanel(tid):glancePitch(tid),lineupFieldToggle()).replace('<section class="card">','<section class="card" data-wsl="1군 야수·투수진">');
+    /* owner 12-19 (뎁스 차트 third round): the park picture lives in 뎁스 차트 only; 전력 구성 gives its room to the 1군 / injury / 2군 lists and links there */
+    const dcBtn='<button type="button" class="tc-i" data-a="itab" data-v="roster:dc">뎁스 차트에서 보기</button>';
+    const first=csec(`1군 야수 · 벤치 · 투수진 <span class="small muted">${G.mgr[tid]?esc(G.mgr[tid].name)+' 감독':''}</span>`,UI.lufView==='field'?lineupFieldPanel(tid):UI.lufView==='rest'&&own&&typeof rrPanel==='function'?rrPanel(tid):glancePitch(tid),dcBtn+lineupFieldToggle()).replace('<section class="card">','<section class="card" data-wsl="1군 야수·투수진">');
     const mode=`<button class="tc-i" data-a="depthCards" data-v="${legacy?'list':'cards'}">${legacy?'이어 보기':'기존 보기'}</button>`;
     const switcher=`<div class="seg depth-nav${legacy?'':' depth-inline'}">${legacy?'':['1군 야수·투수진','2군 야수','2군 투수'].map((v,i)=>`<button data-a="depthJump" data-v="${v}">${i?v:'1군'}</button>`).join('')}${mode}</div>`;
-    if(legacy)return headX+bar+switcher+fmCols(field+first)+FS.injC+FS.farm;
+    if(legacy)return headX+bar+switcher+fmCols(first.replace('data-wsl="1군 야수·투수진"','data-wsl="1군 야수·투수진" data-wsw="2"')+FS.injC)+FS.farm; /* the 1군 list takes the park card's old column: 1군 + 부상 on one page, the 2군 lists on the next */
     // One scroll per column. Keep the full card sequence on a phone.
-    const lists=first+FS.farm;
-    const content=matchMedia('(max-width:699px)').matches?field+lists+FS.injC:
-      `<div class="depth-stack" data-wsl="포지션 배치도 · 부상">${field+FS.injC}</div><div class="depth-stack" data-wsl="1군 · 2군">${lists}</div>`;
+    const content=matchMedia('(max-width:699px)').matches?first+FS.farm+FS.injC:
+      `<div class="depth-stack" data-wsl="1군 · 부상">${first+FS.injC}</div><div class="depth-stack" data-wsl="2군">${FS.farm}</div>`;
     return headX+bar+switcher+content;
   }
   if(it.cur==='gplan'&&own)return headX+gpView(); /* 12-06g 경기 운영 계획 (46_game_plan) */
@@ -484,9 +484,11 @@ function rosterTable(groups,pit,context){
   else body=`<tbody>${allR.map(row).join('')}</tbody>`;
   return cfg+sorting+`<div class="tw" data-tw-scroll tabindex="0" role="region" aria-label="선수 명단 표"><table class="sqt rt rt-slot${overview?' rt-phone':''}${ctx.classic?' rt-classic':''}"><thead>${head}</thead>${body}</table></div>`;
 }
+/* rank of club tid among vs=[{t,v}] (higher v first; ties keep the list order). Shared with the depth chart's position chips (76b dcPosRank) */
+function diagRankOf(vs,tid){ const s=vs.slice().sort((a,b)=>b.v-a.v); return s.findIndex(x=>x.t===tid)+1; }
 function posDiag(seg,fut){
   const all=G.teams.map(t=>({t:t.id,d:diagnosisDepth(t.id,fut)}));
-  const rankOf=f=>{ const vs=all.map(x=>({t:x.t,v:f(x.d)})).sort((a,b)=>b.v-a.v); return vs.findIndex(x=>x.t===G.user)+1; };
+  const rankOf=f=>diagRankOf(all.map(x=>({t:x.t,v:f(x.d)})),G.user);
   const rc=k=>k<=3?'var(--good)':k<=7?'var(--warn)':'var(--bad)';
   const me=all.find(x=>x.t===G.user).d; const ps=me.players||playersOf(G.user);
   const line=p=>fut?seasonTotal(p,G.year,'퓨처스'):curLine(p);
@@ -495,7 +497,7 @@ function posDiag(seg,fut){
   if(seg==='bat'){
     cells=['C','1B','2B','3B','SS','LF','CF','RF','DH'].map(pos=>{ const p=me.ln[pos]; const rk=rankOf(d=>d.ln[pos]?posScore(d.ln[pos],pos):0);
       const bk=pos==='DH'?0:ps.filter(q=>!q.isP&&q.pos===pos&&(!p||q.id!==p.id)).length; const h=p?line(p):null; const rp=p?scoutReport(p):null;
-      return `<button class="dg" ${fut?(p?`data-a="player" data-v="${p.id}"`: 'disabled'):`data-a="posSheet" data-v="${pos}"`} style="--rc:${rc(rk)}"><span class="dg-h"><b>${POSS[pos]}</b><i title="주전 능력 기준 리그 순위(올해 성적 순위 아님)">전력 ${rk}위</i></span><span class="dg-n">${p?esc(p.name):'빈자리'}</span><span class="dg-s">${rp?rchipG(rp.cur,rp.exact):''} ${h&&h.pa?yrTag(h)+' OPS&nbsp;'+fmt3(bRate(h).ops):''}</span><span class="dg-b ${pos!=='DH'&&bk===0?'warn':''}">${pos==='DH'?'타격 전담':bk?`백업 ${bk}명`:'백업 없음'}</span></button>`; });
+      return `<button class="dg${!fut&&UI.diagFocus===pos?' dg-focus':''}" ${fut?(p?`data-a="player" data-v="${p.id}"`: 'disabled'):`data-a="posSheet" data-v="${pos}"`} style="--rc:${rc(rk)}"><span class="dg-h"><b>${POSS[pos]}</b><i title="주전 능력 기준 리그 순위(올해 성적 순위 아님)">전력 ${rk}위</i></span><span class="dg-n">${p?esc(p.name):'빈자리'}</span><span class="dg-s">${rp?rchipG(rp.cur,rp.exact):''} ${h&&h.pa?yrTag(h)+' OPS&nbsp;'+fmt3(bRate(h).ops):''}</span><span class="dg-b ${pos!=='DH'&&bk===0?'warn':''}">${pos==='DH'?'타격 전담':bk?`백업 ${bk}명`:'백업 없음'}</span></button>`; });
   } else {
     const report=diagnosisPitch(me);
     const score=(arr,n,val)=>sum(arr.slice(0,n).map(val))/n;

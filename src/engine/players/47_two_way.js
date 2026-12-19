@@ -66,6 +66,19 @@ function twView(p,sd){ const T=p.tw; if(!T.hist)T.hist=[]; if(!T.v)T.v={}; const
   return new Proxy(p,{ get(t,k){ if(k==='hist')return T.hist; if(Object.prototype.hasOwnProperty.call(O,k))return O[k]; if(TW_VK[k])return T.v[k]; return t[k]; },
     set(t,k,v){ if(k==='hist'){ T.hist=v; return true; } if(Object.prototype.hasOwnProperty.call(O,k))return true; if(TW_VK[k]){ T.v[k]=v; return true; } t[k]=v; return true; },
     deleteProperty(t,k){ if(TW_VK[k]){ delete T.v[k]; return true; } if(k==='hist'||Object.prototype.hasOwnProperty.call(O,k))return true; delete t[k]; return true; } }); }
+/* cafe 12-19 (1167, 이도류 해외 연수): the other side as a player for overseas training. Ratings, potential, the year-growth base (gy) and the one-time
+   potential raise (ovsPot) live on p.tw; everything else (age, injuries, team, personality) is the real player. No RNG */
+function twSideView(p){ const T=p.tw; const O={isP:!p.isP,devQ:null,twV:1};
+  const W={r:1,pot:1,gy:1,ovsPot:1};
+  return new Proxy(p,{ get(t,k){ if(Object.prototype.hasOwnProperty.call(O,k))return O[k]; if(W[k])return T[k]; return t[k]; },
+    set(t,k,v){ if(Object.prototype.hasOwnProperty.call(O,k))return true; if(W[k]){ T[k]=v; return true; } t[k]=v; return true; } }); }
+/* side of an overseas trip: 'P' pitcher / 'B' batter. Only a two-way player (tw.m==='two') can go as his other side; a booking without side (old saves) and
+   every other player go as the registered side. AI picks the side with more room (potential minus current), registered side on ties. No RNG */
+function ovsSideReg(p){ return p&&p.isP?'P':'B'; }
+function ovsSideOk(p){ return !!(p&&p.tw&&p.tw.m==='two'&&p.tw.r); }
+function ovsSideOf(p,s){ return ovsSideOk(p)&&(s==='P'||s==='B')?s:ovsSideReg(p); }
+function ovsSideAuto(p){ if(!ovsSideOk(p))return ovsSideReg(p); const a=p.pot-ovr(p), q=twSideView(p), b=q.pot-ovr(q); return b>a+1e-9?ovsSideReg(q):ovsSideReg(p); }
+function ovsSideP(p,s){ return ovsSideOf(p,s)===ovsSideReg(p)?p:twSideView(p); }
 function twReg(p){ const L=G.twIds=G.twIds||[]; if(!L.includes(p.id))L.push(p.id); }
 /* cafe 12-17 (78원, 이도류 복귀): a player abroad is out of G.players (ovsLeave -> dropP), so twDaily drops his id from G.twIds; twDHCands reads only G.twIds,
    so a returning 이도류 kept his label (p.tw.m) but never batted again. twKeep = the rule twDaily uses to keep scanning; twBack re-registers at the return
