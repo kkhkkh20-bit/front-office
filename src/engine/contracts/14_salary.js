@@ -86,6 +86,8 @@ function vetRenewLimit(p,annual){
   return Math.max(salCutFloor(p),Math.min(annual,round5(value*f)));
 }
 function vetExtLimit(p,years){ const value=vetValue(p,years); return value===Infinity?value:Math.max(extFloor(p,years),value); }
+/* 12-19b: the 34+ value cap on a veteran's own ask; a security-seeker takes up to 15% under it for the guarantee (FA asks keep the plain cap) */
+function extVetAsk(p,years){ const L=vetExtLimit(p,years); if(L===Infinity||!extRiskOn()||!p||p.foreign)return L; const r=extRisk(p).r; return r>=0?L:Math.max(extFloor(p,years),round5(vetValue(p,years)*(1+.15*r))); }
 /* FA 자존심 하한(카페 11-23 클리파스: 화면 58 베테랑이 FA 마지막 날 최저 연봉 3,300만원에 계약). 시장가는 원하는 구단이 없으면 최저 연봉까지 내려가지만(08_market_engine mktClear),
    선수는 기량 시장가의 25% 또는 무적 선수 하한(freeAsk: 시장가 35%와 직전 연봉 60% 중 작은 값) 아래로는 FA 계약하지 않는다. 우리·AI 같은 규칙, 난수 없음.
    아무도 이 값을 내지 않으면 마감 때 원소속 헐값 계약·무적·은퇴 경로(기존 faClose)를 탄다 */
@@ -139,12 +141,14 @@ function extRisk(p){ initPers(p); const ytf=Math.max(0,faSvc(p)-(p.svc||0)); con
   return {r,ytf,txt:r>=.25?`시장 평가를 원합니다(${L})`:r<=-.25?`보장을 원합니다(${L})`:`시장과 보장 사이(${L})`}; }
 /* calibrated on the 12-19 measure (3 seeds x 6 seasons): actual FA pay / forecast had median 1.12 (FA this winter) to 1.23 (next winter), quartiles ~.85-1.8.
    mid = the likely deal, low = a cold market, high = a bidding war (wider with more clubs bidding near the price and more seasons to FA) */
-function extRange(p,faP,ytf){ let n=1; try{ n=mktComp(p); }catch(e){} const yc=Math.min(2,Math.max(0,ytf)), c=1.10+.05*yc;
-  const hi=round5(Math.min(salCeil(),faP*(c+.40+.10*yc+.05*Math.min(3,Math.max(0,n-1))))), mid=Math.min(hi,round5(faP*c)); return {lo:Math.min(mid,round5(faP*(c-.22-.06*yc))),mid,hi,n}; } /* the league ceiling caps the whole range */
+/* 12-19b: a veteran's value at his FA winter is below today's (decline): 31 -> 33+ scales to 7% a season until FA, at most two */
+const extAgeF=(p,ytf)=>{ const pd=typeof period==='function'?period():'off', h=(ytf||0)-(pd==='season'||pd==='post'?1:0); return 1-.07*Math.min(2,Math.max(0,h))*clamp(((p&&p.age)-30)/3,0,1); }; /* in season the service credit is still ahead: ytf 1 is FA this winter */
+function extRange(p,faP,ytf){ let n=1; try{ n=mktComp(p); }catch(e){} const yc=Math.min(2,Math.max(0,ytf)), c=1.10+.05*yc; faP*=extAgeF(p,ytf);
+  const hi=round5(Math.min(salCeil(),faP*(c+.24+.16*yc+.05*Math.min(3,Math.max(0,n-1))))), mid=Math.min(hi,round5(faP*c)); return {lo:Math.min(mid,round5(faP*(c-.22-.06*yc))),mid,hi,n}; } /* the league ceiling caps the whole range */
 /* a market-seeking player close to FA (r minus .25 when two seasons out) holds out for the market some of the time whatever the offer: per player/season hash, no RNG */
 function extMktHold(p){ const ytf=Math.max(0,faSvc(p)-(p.svc||0)); const m=extRisk(p).r-(ytf>=2?.25:0); return u01('extMkt'+extSeasonKey(),p.id)<clamp((m-EXT_MKT_R)*1.2,0,.7); }
 function extPartsRisk(p,years,ytf,base,faP,mkt){ const MS=Math.max(MIN_SAL,minSalOf(ctSeason())); const R=extRisk(p), r=R.r, M=extRange(p,faP,ytf);
-  const tgt=r>=0?M.mid+r*(M.hi-M.mid):Math.max(M.lo*.9,M.mid+r*1.6*(M.mid-M.lo)); /* security-seekers go to the low end or below */
+  const tgt=r>=0?M.mid+r*(M.hi-M.mid):Math.max(M.lo*.8,M.mid+r*1.9*(M.mid-M.lo)); /* security-seekers go to the low end or below (12-19b: steeper, measured 31+ ask/FA 1.00-1.12) */
   let preY=0, pre=0; if(ytf>0){ preY=Math.min(ytf,years); let ps=0; for(let i=1;i<=preY;i++){ const sv=(p.svc||0)+i-1; ps+=Math.min(PRE_CAP[clamp(sv,0,PRE_CAP.length-1)],marketSal(base)*NONFA_F[sv<3?0:sv<6?1:2]); } pre=ps/preY*EXT_PRE_PREM; }
   const bl=v=>preY?(pre*preY+v*(years-preY))/years:v;
   const k=r>=0?.01-.015*r:.01-.02*r, yadj=clamp(1-k*(Math.max(1,years)-1),.8,1.06);
@@ -205,7 +209,7 @@ function extFut(p,years,ytf,yadj){ const Z={v:0,post:0,txt:''}; if(!p||p.foreign
   const r5=x=>Math.round(x/5)*5, sk=1-(1-yadj)/2, v=r5(tot/years*sk); if(v<5)return Z; /* round5는 최저 연봉 바닥이 있어 쓰지 않는다 */ const n=Math.max(0,years-ytf);
   return {v,post:r5(post/years*sk),txt:`성장 기대 반영 연 +${money(v)}(${n?`FA 자격 이후 ${n}년은 시장가 기준으로 요구`:'FA 전 연봉 인상 기대'}, 잠재력 실현 ${Math.round(EXT_POT_R*100)}%·보장 할인 절반)`}; }
 const extCore=(x,d)=>x.futIn?Math.min(d+x.fut,x.lim):Math.min(d,x.lim)+x.fut; /* 12-19: near FA (ytf<=2) the growth share sits inside the market cap */
-function extDemand(p,years){ const x=extParts(p,years); const d=x.expFA*x.disc*x.yadj*x.mood; return round5(Math.min(extCore(x,d),vetExtLimit(p,years))); } /* 초특급도 시장가 상한을 넘지 않는다(예전: 초특급만 상한이 없어 연 120억까지 불렀다) */
+function extDemand(p,years){ const x=extParts(p,years); const d=x.expFA*x.disc*x.yadj*x.mood; return round5(Math.min(extCore(x,d),extVetAsk(p,years))); } /* 초특급도 시장가 상한을 넘지 않는다(예전: 초특급만 상한이 없어 연 120억까지 불렀다) */
 /* cafe 12-15 (인스타그램): an offseason extension takes effect at once and replaces the coming season's guaranteed pay, so repeated 1-year pay cuts drove
    a veteran down to ~4,000만. Rules (every club, same functions):
    - a player whose contract still pays him next season (extHeld) does not extend below his current salary;
@@ -267,16 +271,22 @@ function extDec(p){ let pf=null,pf1=null; try{ pf=perfOvr(p,3); pf1=perfOvr(p,1)
 const extFaAnchor=p=>p.age<=31?.55:p.age<=34?.45:.35;
 function extFloor(p,years){ if(!p||p.foreign||salReset(p))return 0; const veteran=!WORLD_BUILD&&p.age>=34;
   const hf=extHeldFloor(p,years); if(p.faC)return Math.max(hf,veteran?0:Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(p.sal*extFaAnchor(p)))); /* 12-01 FA-contract anchor stays: the 12-19 cap is for non-FA deals */
-  const floor=extDec(p)?salCutFloor(p,true):Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(p.sal*(1-extWill(p,years).w)));
-  return Math.max(hf,extFloorCap(p,years,veteran?Math.min(floor,salCutFloor(p,true)):floor)); } /* years 없으면 1년(할인 없음) */
+  return Math.max(hf,extFloorCap(p,years,extFloorBase(p,years))); } /* years 없으면 1년(할인 없음) */
+/* the non-FA salary floor before the 12-19 market cap: guarantee discount (owner 11-21), cut limit for declining and 34+ veterans */
+function extFloorBase(p,years){ if(!p||p.foreign||salReset(p)||p.faC)return 0; const floor=extDec(p)?salCutFloor(p,true):Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(p.sal*(1-extWill(p,years).w)));
+  return !WORLD_BUILD&&p.age>=34?Math.min(floor,salCutFloor(p,true)):floor; }
 /* 12-19: the non-FA salary floor never asks above the top of the market range (a player paid above his market does not demand more than FA would pay).
    The FA-contract anchor (12-01) and the held floor (next season already guaranteed, 12-15) stays: that is pay he has. Old rule while the world is built */
-function extFloorCap(p,years,v){ if(!extRiskOn()||!v)return v; let hi=Infinity; try{ hi=extParts(p,years).mHi; }catch(e){} return hi==null?v:Math.min(v,Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),hi)); }
+function extFloorCap(p,years,v){ if(!extRiskOn()||!v)return v; const c=extFloorTop(p,years); return c==null?v:Math.min(v,c); }
+/* 12-19b: a security-seeker (r <= -.25) does not hold out for more than his own target either; the reserve cut limit (11-17) still holds for the reserve years left in the deal. Between -.25 and .25 it moves to the range top */
+function extFloorTop(p,years){ let x=null; try{ x=extParts(p,years||1); }catch(e){} if(!x||x.mHi==null)return null; const MS=(WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason())));
+  const pd=typeof period==='function'?period():'off', h=Math.max(0,(x.ytf||0)-(pd==='season'||pd==='post'?1:0)), y=Math.max(1,years||1), pw=h>=y?1:Math.min(h,y)/y*clamp(1+Math.min(0,x.r||0),0,1); /* the cut limit protects only the reserve years left in the deal; when the deal also buys FA years, a risk-averse player (r<0) trades part of that protection for their guarantee (12-19b). A deal inside the reserve years keeps the full cut floor */
+  const tg=round5(x.tgt*x.yadj), own=Math.max(tg,round5(salCutFloor(p,true)*pw+tg*(1-pw))), k=clamp(x.r/.5,0,1); /* 12-19b: only a market-seeking player (r>0) keeps his pay floor above his target; a neutral veteran accepts the cut to it */ return Math.max(MS,Math.min(x.mHi,round5(own+k*Math.max(0,x.mHi-own)))); }
 /* 12-06d review: the winner's ask once. The market cap (lim, from faAsk) already carries it, so it goes on the uncapped demand before the cap */
-function extDemandW(p,years){ const x=extParts(p,years); return round5(Math.min(extCore(x,x.expFA*x.disc*x.yadj*x.mood*winAskMul(p)),vetExtLimit(p,years))); }
+function extDemandW(p,years){ const x=extParts(p,years); return round5(Math.min(extCore(x,x.expFA*x.disc*x.yadj*x.mood*winAskMul(p)),extVetAsk(p,years))); }
 function extDemandAll(p,years,tid){
   const floor=extFloor(p,years);
-  const ask=round5(Math.max(floor,Math.min(salCeil(),vetExtLimit(p,years),extDemandW(p,years)*(hasAgent(p)?agExtMul(p,tid):1)*(!extRiskOn()&&agExtTestMarket(p,tid)?1.08:1)*affWantMul(p,tid??G.user,extDemandW(p,years))*relWantMul(p,tid??G.user))));
+  const ask=round5(Math.max(floor,Math.min(salCeil(),extVetAsk(p,years),extDemandW(p,years)*(hasAgent(p)?agExtMul(p,tid):1)*(!extRiskOn()&&agExtTestMarket(p,tid)?1.08:1)*affWantMul(p,tid??G.user,extDemandW(p,years))*relWantMul(p,tid??G.user))));
   return extHeld(p)?Math.max(floor,ask):ask;
 } /* 에이전트 웃돈을 얹어도 리그 상한의 25%를 넘지 않는다 */ /* 요구는 감액 한도 아래로 내려가지 않는다(제보 11-17: 예상 FA 시장가 × 다년 할인만 보고 4억 선수가 3,500만 원을 요구했다) */
 /* 다년계약 판정(계약 2단계: 사용자·AI 구단이 같은 함수). annual: 환산 연평균(조건 묶음이면 termsVal). 순서도 사용자 판정과 같다:

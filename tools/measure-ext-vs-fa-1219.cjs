@@ -49,7 +49,11 @@ let pend=[]; const em0=extMark; extMark=function(p){ if(p&&!WORLD_BUILD)pend.pus
 function flush(){ for(const e of pend){ const p=G.players[e.id]; if(!p)continue; const x=p.extNext; if(x){ e.annual=x.annual+Math.round(((x.terms&&x.terms.bonus)||0)/Math.max(1,x.years)); e.years=x.years; } else { e.annual=p.sal; e.years=p.yrs; e.now=true; }
     probe(()=>{ e.mkt=S(()=>mktPrice(p)); e.faAsk=S(()=>faAsk(p).annual); const xp=S(()=>extParts(p,e.years)); if(xp){ e.expFA=xp.expFA; e.faP=xp.faP; } if(!e.now)e.ask=S(()=>extDemandAll(p,e.years,e.tid)); },'ext'); M.ext.push(e); } pend=[]; }
 let curSrc=null;
-const ae0=aiExtensions; aiExtensions=function(all,only){ if(only==null&&!WORLD_BUILD)snapAll(all,'off',[0,1]); const s=curSrc; curSrc=only==null?'ai':'deleg'; try{ return ae0(all,only); }finally{ curSrc=s; flush(); } };
+/* stars (cafe 12-18): league top 30 by OVR or top 10% FA ask among club domestic players, recorded when the winter's AI extension pass starts (FA class = ytf<=0 or an expiring FA contract) */
+M.star=[]; function starSnap(){ probe(()=>{ const L=Object.values(G.players).filter(q=>q.team!=null&&!q.foreign&&!q.ys&&!q.retired).map(q=>({q,o:ovr(q),a:S(()=>faAsk(q).annual)||0}));
+  const byO=[...L].sort((x,y)=>y.o-x.o), thrO=byO[Math.min(29,byO.length-1)].o, A=L.map(x=>x.a).sort((x,y)=>y-x), thrA=A[Math.floor(A.length*.1)];
+  M.star.push({y:G.year,thrO:Math.round(thrO*10)/10,thrA,ids:L.filter(x=>x.o>=thrO||x.a>=thrA).map(({q,o,a})=>({id:q.id,team:q.team,ovr:Math.round(o*10)/10,ask:a,age:q.age,ytf:faSvc(q)-(q.svc||0),faC:!!q.faC,yrs:q.yrs,ext:!!q.extNext,top30:o>=thrO,topA:a>=thrA}))}); },'star'); }
+const ae0=aiExtensions; aiExtensions=function(all,only){ if(only==null&&!WORLD_BUILD){ starSnap(); snapAll(all,'off',[0,1]); } const s=curSrc; curSrc=only==null?'ai':'deleg'; try{ return ae0(all,only); }finally{ curSrc=s; flush(); } };
 const de0=delegatedExtensions; delegatedExtensions=function(a,b){ const s=curSrc; curSrc='deleg'; try{ return de0(a,b); }finally{ curSrc=s; flush(); } };
 /* AI negotiations and each extJudge answer inside them */
 let negCur=null; const ej0=extJudge; extJudge=function(p,annual,years,tid,acc,eq,po){ const j=ej0(p,annual,years,tid,acc,eq,po); if(negCur&&negCur.id===p.id)negCur.j.push({a:annual,st:j.st,d:j.d}); return j; };
@@ -61,7 +65,7 @@ const fs0=faSignCommit; faSignCommit=function(p,offers,best,capC,ng,U){ const y0
 const off0=offseason; offseason=function(){ const r=off0.apply(this,arguments); if(G.fa&&G.fa.y0===G.year)M.pool.push({fy:G.year,ids:(G.fa.pool||[]).map(id=>{ const p=G.players[id]; return {id,from:p&&p.faFrom}; })}); return r; };
 let midDone=-1, closeDone=-1, payDone=-1; M.pay=[];
 const y0=G.year; let n=0;
-while(true){ if(n++>(SEASONS+1)*500)throw Error('runaway'); if(!step())throw Error('stuck at '+dmd(G.day)); flush();
+while(true){ if(n++>(SEASONS+1)*500)throw Error('runaway'); if(!step()){ const b=typeof blocker==='function'?blocker():null; throw Error('stuck at '+G.year+' '+dmd(G.day)+(b?' · '+String(b).slice(0,120):'')); } flush();
   if(period()==='season'&&G.day>=G.cal.open&&payDone!==G.year){ payDone=G.year; let tot=0,n=0; for(const q of Object.values(G.players))if(q.team!=null&&!(q.joinY>G.year)){ tot+=q.sal||0; n++; } M.pay.push({y:G.year,tot,n}); }
   if(period()==='season'&&G.day>=KD(7,15)&&midDone!==G.year){ midDone=G.year; snapAll(Object.values(G.players),'mid',[1]); }
   if(G.fa&&G.fa.closed&&closeDone!==G.fa.y0){ closeDone=G.fa.y0; M.unsigned.push({fy:G.fa.y0,ids:(G.fa.pool||[]).filter(id=>G.players[id]&&G.players[id].team==null)}); }
