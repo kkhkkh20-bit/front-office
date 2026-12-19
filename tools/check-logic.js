@@ -50266,6 +50266,15 @@ function careerChampionship64(rows){const core=__p2s1203('src/ui/career/65_gm_ca
 T('[12-18 championship club era] 후신 창단 이후에도 과거 우승은 당시 구단명으로만 표시',()=>{ok(careerChampionship64([{tid:1,y:2029,ch:1}])==='옛구단','후신 이름이나 로고가 과거 우승 기록을 대신함');});
 T('[12-18 championship club era] 같은 번호를 쓰는 전신과 후신에서 모두 우승하면 둘 다 표시',()=>{ok(careerChampionship64([{tid:1,y:2030,ch:1},{tid:1,y:2031,ch:1}])==='옛구단 · <badge-1> 후신구단','전신과 후신이 같은 구단 번호로 합쳐짐');});
 T('[12-18 championship club era] 한 구단의 여러 우승은 한 번만, 준우승 구단은 표시하지 않음',()=>{ok(careerChampionship64([{tid:1,y:2029,ch:1},{tid:1,y:2030,ch:1},{tid:2,y:2031,ch:2}])==='옛구단','같은 전신을 중복 표시하거나 준우승 구단이 섞임');});
+T('[12-19 드래프트 내 순번] 드래프트 전 화면에 우리 지명권 전부(라운드·순번·전체 순번, 받은·보낸 지명권)가 나온다',()=>{
+  fresh(); const P=draftPlan()||[]; const mine=P.filter(k=>k.tid===G.user);
+  ok(mine.length>0,'우리 지명권 없음(설정)');
+  let M=draftMyPicks(G.user); ok(M.mine.length===mine.length&&M.mine[0].i===P.indexOf(mine[0]),'우리 지명권·전체 순번 다름');
+  ok(M.mine.some(x=>x.k.rd===2),'2라운드 순번 없음');
+  const ui=globalThis.__src1205k('src/ui/draft/31_draft_board.js'); ok(ui.includes('dn?draftMyPicksHtml():')&&ui.includes('보낸 지명권')&&ui.includes('</small> 전체 ')===false&&ui.includes('<small> 전체 '),'드래프트 전 화면에 순번 목록 없음');
+  const other=G.teams.find(t=>t.id!==G.user).id; G.pkOwn=G.pkOwn||{}; G.pkOwn[G.year+':2:'+G.user]=other;
+  M=draftMyPicks(G.user); ok(M.gone.some(k=>k.rd===2&&k.tid===other)&&!M.mine.some(x=>x.k.rd===2),'보낸 지명권 반영 안 됨');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
