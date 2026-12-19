@@ -277,6 +277,37 @@ function mgrUseAsk(pid,c){ const p=G.players[pid], m=G.mgr[G.user]; if(!p||p.tea
     return {me,a:`알겠습니다. 계약 때 한 약속이니 이번 시즌은 ${role}에 넣겠습니다. 대신 결과는 선수가 책임져야 합니다.`,sys:`수락: 이번 시즌 ${role}${k==='SP'?'으로':'로'} 기용(감독이 바뀌면 다시 건의) · ${p.name} 기분 상승${cost?' · 감독 관계 조금 악화':''}`}; }
   p.promise=mkPromise(p,30); if(r)r.soft=G.day+30; p.mor=clamp((p.mor??60)+3,0,100);
   return {me,a:`그 정도는 해 보겠습니다. 한 달 안에 기회를 주겠습니다.`,sys:`수락: 30일 안에 출전 기회 · ${p.name} 기분 상승${r?' · 그동안 약속 위반 기분 하락 절반(약속 위반은 그대로)':''}${cost?' · 감독 관계 조금 악화':''}`}; }
+/* 12-19 (cafe 1163, owner OK): 2군 기용 건의 from the player screen. The GM asks the 2군 manager (coach role fm) to use a 2군 player more; the manager decides.
+   Judged like the 1군 기용 건의 (useScore): the 2군 manager's stubbornness (100 - adaptability), his relationship with the GM (staff baseline 50, the 1군 manager's is 60)
+   and the gap to the last player he now uses in that spot, scored the way the 2군 lineup/rotation/bullpen is picked. Accepted: this season, while the same 2군 manager
+   stays, +FMASK_B in the 2군 lineup, rotation or bullpen order (a lean, not an order: the weekly lineup picks it up). Refused: relationship -1, ask again in 7 days.
+   The bonus is keyed by club (every club the same rule; AI clubs do not take this GM action). No RNG; G.fmAsk/G.fmNo are created on first use (old saves untouched). */
+const FMASK_B=6;
+function fmKind(p){ return p.isP?(isSPr(p)?'SP':'RP'):'B'; }
+function fmAskOf(tid,p){ const x=G.fmAsk&&p&&G.fmAsk[p.id]; if(!x||x.tid!==tid||x.y!==G.year||p.team!==tid)return ''; const c=coachesOf(tid).fm; return c&&c.id===x.cid?x.k:''; }
+function fmAskB(tid,p,k){ return !G.fmAsk||WORLD_BUILD||fmAskOf(tid,p)!==k?0:FMASK_B; }
+function fmEgo(c){ const M=staffProfile(c,'coach').mental||{}; return 100-(M.adapt??50); }
+/* the last player the 2군 manager now uses in that spot (weekly lineup G.futLn: same position / weakest starter / 4th reliever) and the gap (>0: this player trails) */
+function fmComp(p,tid=p.team){ const k=fmKind(p), W=G.futLn&&G.futLn[tid], P=id=>G.players[id];
+  if(k==='B'){ const pos=p.pos, id=W&&W.ln?W.ln[pos]:null; if(id===p.id)return {k,c:null,gap:-3,now:true}; const at=id!=null?P(id):null; if(!at)return {k,c:null,gap:-3};
+    const sc=q=>(pos==='DH'?offV(q):posScore(q,pos))+(q.age<=24?3:0)+futYB(q); return {k,c:at,gap:Math.round(sc(at)-sc(p))}; }
+  const rot=(W&&W.rot||[]).map(P).filter(Boolean); if(rot.some(q=>q.id===p.id))return {k,c:null,gap:-3,now:k==='SP'};
+  if(k==='SP'){ if(rot.length<5)return {k,c:null,gap:-3}; const v=q=>spV(q)+futYBP(q), c=rot.slice().sort((a,b)=>v(a)-v(b))[0]; return {k,c,gap:Math.round(v(c)-v(p))}; }
+  const v=q=>penV(q)+futYBP(q), pen=depth(tid).futP.filter(q=>!rot.includes(q)&&q.id!==p.id&&healthy(q)).sort((a,b)=>v(b)-v(a)); if(pen.length<4)return {k,c:null,gap:-3}; const c=pen[3]; return {k,c,gap:Math.round(v(c)-v(p))}; }
+function fmAskWhy(p){ if(!p||p.team!==G.user||G.unemp)return '우리 구단 선수가 아닙니다.'; const c=coachesOf(G.user).fm; if(!c)return '2군 감독이 없습니다.'; if(p.e1)return '1군에 있는 선수입니다.';
+  if(period()!=='season'||G.flOn===false)return '정규시즌(퓨처스리그 기간)에만 건의할 수 있습니다.';
+  if(!futReqAvailable(p))return p.boy>G.day?`훈련 불참 중입니다(${dmd(p.boy)}부터 복귀).`:p.injOut>0||!healthy(p)?'부상 중입니다.':isAway(p)?'대표팀 차출·군 복무 중입니다.':p.joinY>G.year?'다음 시즌 입단 선수입니다.':'지금은 2군 경기에 나갈 수 없습니다.';
+  if(fmAskOf(G.user,p))return '이미 받아들였습니다(이번 시즌 2군 우선 기용).';
+  const no=G.fmNo&&G.fmNo[p.id]; if(no&&no.u>G.day&&no.cid===c.id)return `최근 거절당했습니다(${dmd(no.u)}부터 다시 건의).`; return ''; }
+function fmAsk(pid){ const p=G.players[pid], why=fmAskWhy(p); if(why)return {ok:false,t:why}; const c=coachesOf(G.user).fm, who=`${c.name} 2군 감독`, role=p.isP?(fmKind(p)==='SP'?'2군 선발 로테이션':'2군 불펜'):'2군 라인업';
+  const {c:cp,gap,now}=fmComp(p), ego=fmEgo(c), rel=staffRel(c,G.user,'gm'); const sc=4-gap-(ego-50)/10+(rel-50)/10;
+  if(sc<0){ staffRelAdd(c,'coach',G.user,'gm',-1); (G.fmNo=G.fmNo||{})[p.id]={u:G.day+7,cid:c.id};
+    mail(who,`${p.name} 2군 기용 건의 거절`,`${who}: "${cp?`${p.name}은(는) 지금 ${cp.name}보다 처집니다. `:''}2군 기용은 제가 보고 정하겠습니다. 훈련에서 보여 주면 그때 더 쓰겠습니다."\n\n건의 거절 · 2군 감독 관계 조금 악화 · ${dmd(G.day+7)}부터 다시 건의할 수 있습니다.`,{kind:'감독',ref:p.id});
+    return {ok:false,t:`${who}이(가) 건의를 받아들이지 않았습니다(7일 뒤 다시). 답장은 소식함에 있습니다.`}; }
+  const cost=ego>=65; if(cost)staffRelAdd(c,'coach',G.user,'gm',-1);
+  (G.fmAsk=G.fmAsk||{})[p.id]={k:fmKind(p),tid:G.user,cid:c.id,y:G.year,d:G.day}; p.mor=clamp((p.mor??60)+2,0,100);
+  mail(who,`${p.name} 2군 기용 건의 수락`,`${who}: "${now?`${p.name}은(는) 이미 ${role}에 넣고 있습니다. 계속 꾸준히 쓰겠습니다.`:`알겠습니다. 다음 주부터 ${p.name}을(를) ${role}에서 더 챙겨 보겠습니다. 다만 몸 상태와 경기 내용은 제가 보고 판단합니다.`}"\n\n수락: 이번 시즌 ${role} 기용 우선순위 상승(2군 감독이 바뀌면 다시 건의) · ${p.name} 기분 조금 상승${cost?' · 2군 감독 관계 조금 악화':''}`,{kind:'감독',ref:p.id});
+  return {ok:true,t:`${who}이(가) 건의를 받아들였습니다. 답장은 소식함에 있습니다.`}; }
 /* 건의할 만한 선수: 역할 약속을 못 지키는 선수 먼저, 다음은 출전 시간에 불만인 주축·고참 */
 function useCands(){ if(G.unemp)return []; const d=depth(G.user); const L=playersOf(G.user).filter(p=>!useUnavailable(p));
   const bad=L.filter(p=>rpLive(p)&&!promKept(p,p.roleProm,d)); return [...bad,...L.filter(p=>!bad.includes(p)&&ptWhyP(p)&&(p.mor??60)<55).sort((a,b)=>ovr(b)-ovr(a))].slice(0,4); }

@@ -8,6 +8,8 @@ const {Worker,isMainThread,parentPort,workerData}=require('node:worker_threads')
 const {runRules}=require('./lib/rule-runner.cjs');
 const {freshCache}=require('./lib/rule-world-cache.cjs');
 globalThis.__contactCoach1122Ui=()=>require('./lib/contact-coach-1122-ui.cjs')(path.join(__dirname,'..'));
+globalThis.__ask1219Ui=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/market/23_trade_compare.js'),'utf8');const a=s.indexOf('function mgrAskItems('),b=s.indexOf('function mgrAskMenu(');if(a<0||b<0)throw new Error('mgrAskItems missing');return s.slice(a,b)+'\n;({mgrAskItems})';};
+globalThis.__ask1219Src=()=>fs.readFileSync(path.join(__dirname,'..','src/ui/market/23_trade_compare.js'),'utf8');
 globalThis.__promotion1021Ui=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/uladder/04_uladder_series_ui.js'),'utf8');return 'const esc=x=>String(x??""),ulKind=t=>t.kind,ulPct=n=>n.toFixed(3),ulSg=n=>String(n);\n'+s.slice(s.indexOf('function ulL5Html('),s.indexOf('/* ---- 일정·결과'))+'\n;({ulStandXHtml})';};
 
 globalThis.__src1122c=rel=>__readSrc(path.join(__dirname,'..'),rel);
@@ -50597,6 +50599,30 @@ function ntCard76(stats){const path='src/ui/league/76b_nt_tour.js',src=__p2s1203
 T('[12-18 대표팀 명단 QA] 상대국 선수 카드의 당해 대회와 통산 OPS에 사구와 희생플라이를 반영',()=>{const S={g:10,pa:52,ab:40,h:10,bb:4,hbp:6,sf:2};const h=ntCard76(S);ok((h.match(/OPS [.]635/g)||[]).length===2,'대회 또는 통산 OPS에서 사구·희생플라이 누락');const {hbp,sf,...legacy}=S;ok((ntCard76(legacy).match(/OPS [.]519/g)||[]).length===2,'옛 행의 OPS 대체 계산 변경');});
 function ntKr76(G){const p='src/ui/league/76b_nt_tour.js',rates=__p2s1203(p,'const ntIP','/* 선수 이름'),names=__p2s1203(p,'function ntKeyName','function ntGameRow'),src=__p2s1203(p,'function ntKrStats','/* 참가국');const T={st:{1:{g:1,pa:4,ab:4,h:2,bb:0,rbi:1},2:{P:true,g:1,outs:9,er:1,so:3}}};return eval('const esc=String;'+rates+names+src+';ntKrStats(T)');}
 T('[12-18 대표팀 명단 QA] 한국 기록에서 현 구단만 강조하고 사임 후에는 기록은 그대로 둔다',()=>{const G={user:0,players:{1:{id:1,team:0,name:'검수타자'},2:{id:2,team:0,name:'검수투수'}}};const a=ntKr76(G);ok((a.match(/class="me"/g)||[]).length===2,'현 구단 타자·투수 강조 누락');G.unemp={from:0};const b=ntKr76(G);ok(a.replaceAll('class="me"','class=""')===b,'사임 뒤 직전 구단을 강조하거나 타자·투수 기록 변경');G.unemp=null;G.user=null;G.players[1].team=null;G.players[2].team=null;ok(!ntKr76(G).includes('class="me"'),'구단 미배정 선수 강조');});
+function ask1219(){fresh();G.day=G.cal.open+20;G.entryY=G.year;G.flOn=true;const tid=G.user,m=G.mgr[tid];mgrFix(m);m.ego=10;m.rel=99;const c=coachesOf(tid).fm;for(const p of playersOf(tid)){p.ys=false;p.prospect=false;p.joinY=Math.min(p.joinY||G.year,G.year);p.injOut=0;p.susp=0;p.boy=0;p.hold=false;p.frehab=false;p.fLeave=0;p.ntAway=0;p.mil=null;p.fat=0;delete p.downDay;delete p.futReq;}
+  if(!playersOf(tid).some(p=>p.e1))playersOf(tid).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id).slice(0,27).forEach(p=>{p.e1=true;p.upDay=G.day-20;}); if(c){staffAttach(c,'coach');}const ui=eval(__ask1219Ui());return {tid,m,c,ui,E1:playersOf(tid).filter(p=>p.e1),F:playersOf(tid).filter(p=>!p.e1)};}
+function ask1219Fm(c,adapt,rel){c.staff.mental.adapt=adapt;staffRelAdd(c,'coach',G.user,'gm',rel-staffRel(c,G.user,'gm'));}
+T('[12-19 선수 화면 건의] 1군 선수에는 말소·1군 기용 건의만, 2군 선수에는 콜업·2군 기용 건의만 보이고, 못 하는 건의(부상·최근 거절 7일·비시즌)는 이유와 함께 막는다',()=>{const {c,ui,E1,F}=ask1219();ok(c,'2군 감독 준비');ok(E1.length&&F.length,'1군·2군 선수 준비');
+  const p1=E1.find(p=>!p.isP)||E1[0],p2=F.find(p=>!p.isP&&canUp(p))||F[0],acts=p=>ui.mgrAskItems(p).map(x=>x.a).join(',');
+  ok(acts(p1)==='askDown,askUse','1군 선수 건의 '+acts(p1));ok(acts(p2)==='askUp,askFm','2군 선수 건의 '+acts(p2));
+  const rng=__rngState(),calls=__rngCalls(),before=JSON.stringify(G);ui.mgrAskItems(p1);ui.mgrAskItems(p2);ok(JSON.stringify(G)===before&&__rngState()===rng&&__rngCalls()===calls,'건의 목록 조회가 상태나 주 난수를 바꿈');
+  ok(ui.mgrAskItems(p2).every(x=>!x.off),'건강한 2군 선수 건의가 막힘 '+JSON.stringify(ui.mgrAskItems(p2).map(x=>x.s)));
+  p2.injOut=20;let L=ui.mgrAskItems(p2);ok(L.every(x=>x.off)&&L.every(x=>/부상/.test(x.s)),'부상 선수 건의 이유 '+JSON.stringify(L.map(x=>x.s)));p2.injOut=0;
+  G.fmNo={[p2.id]:{u:G.day+7,cid:c.id}};L=ui.mgrAskItems(p2);const f=L.find(x=>x.a==='askFm');ok(f.off&&/거절/.test(f.s),'최근 거절 7일 '+f.s);ok(/askFm/.test(acts(p2))&&!L.find(x=>x.a==='askUp').off,'2군 거절이 콜업 건의까지 막음');delete G.fmNo;
+  const d0=G.day;G.day=dnum(G.year,12,15);L=ui.mgrAskItems(p2);ok(L.every(x=>x.off),'비시즌에 건의가 열림 '+JSON.stringify(L.map(x=>x.s)));G.day=d0;
+  const src=__ask1219Src();ok(src.includes("const talk=(typeof plTalkMenu==='function'?plTalkMenu(p):'')+mgrAskMenu(p);")&&src.includes("cls:'mgr-ask mm-fixed'"),'선수 화면 행동 줄에 만나기와 같은 모양의 건의 메뉴');});
+T('[12-19 선수 화면 건의] 2군 감독이 2군 기용 건의를 받아들이면 그 선수가 2군 라인업에 더 자주 들고, 거절하면 관계 -1·7일 동안 막힌다(주 난수 무사용)',()=>{const {tid,c,F}=ask1219();ok(c,'2군 감독 준비');futuresWeek();
+  const B=depth(tid).futB.filter(p=>healthy(p)&&!futUpToday(p));ok(B.length>=10,'2군 타자 준비 '+B.length);const cnt=()=>{const n={};for(let i=0;i<24;i++){const ln=withRng(rngHash('ask1219',i),()=>futLineupE(tid,B));for(const k in ln)n[ln[k].id]=(n[ln[k].id]||0)+1;}return n;};
+  const n0=cnt(),p=B.filter(q=>(n0[q.id]||0)<24).sort((a,b)=>(n0[b.id]||0)-(n0[a.id]||0)||a.id-b.id)[0];ok(p,'라인업 경쟁 선수 준비');
+  ask1219Fm(c,10,10);const r0=staffRel(c,G.user,'gm'),calls=__rngCalls(),rng=__rngState();let r=fmAsk(p.id);ok(!r.ok&&G.fmNo&&G.fmNo[p.id]&&G.fmNo[p.id].u===G.day+7,'고집 세고 관계 나쁜 2군 감독이 받아들임 '+r.t);
+  ok(staffRel(c,G.user,'gm')===r0-1,'거절 관계 -1 '+r0+'→'+staffRel(c,G.user,'gm'));ok(G.mail.some(x=>x.subj===p.name+' 2군 기용 건의 거절'),'거절 답장 편지');ok(fmAskWhy(p).includes('거절')&&!fmAsk(p.id).ok,'거절 뒤 바로 다시 건의됨');
+  G.day+=7;ok(!fmAskWhy(p),'7일 뒤에도 막힘 '+fmAskWhy(p));ask1219Fm(c,90,95);r=fmAsk(p.id);ok(r.ok&&fmAskOf(tid,p)==='B'&&fmAskB(tid,p,'B')===FMASK_B,'좋은 관계 2군 감독이 거절 '+r.t);ok(G.mail.some(x=>x.subj===p.name+' 2군 기용 건의 수락'),'수락 답장 편지');
+  ok(__rngCalls()===calls&&__rngState()===rng,'건의 판단이 주 난수를 씀');
+  const n1=cnt();ok((n1[p.id]||0)>(n0[p.id]||0),'수락 뒤 2군 라인업 출장이 늘지 않음 '+(n0[p.id]||0)+'→'+(n1[p.id]||0));
+  const c0=__rngCalls();withRng(rngHash('ask1219',99),()=>0);const a0=__rngCalls();futLineupE(tid,B);const a1=__rngCalls();delete G.fmAsk;futLineupE(tid,B);const a2=__rngCalls();ok(a1-a0===a2-a1&&a0===c0,'건의 가산이 주 난수 호출 수를 바꿈 '+(a1-a0)+'/'+(a2-a1));});
+T('[12-19 선수 화면 건의] 2군 기용 건의는 그 구단·그 시즌·그 2군 감독에게만 걸리고(감독이 바뀌거나 해가 바뀌면 끝), 새 세계에는 건의 기록이 없다',()=>{const {tid,c,F}=ask1219();ok(G.fmAsk===undefined&&G.fmNo===undefined,'새 세계에 건의 기록');ask1219Fm(c,95,100);futuresWeek();const p=F.filter(q=>q.isP&&isSPr(q)&&!fmAskWhy(q)).sort((a,b)=>fmComp(a).gap-fmComp(b).gap||a.id-b.id)[0]||F[0];const r=fmAsk(p.id);ok(r.ok,'수락 준비 '+r.t);const k=fmKind(p);ok(fmAskB(tid,p,k)===FMASK_B&&fmAskB(tid,p,k==='B'?'SP':'B')===0,'자리 종류별 가산');
+  const ai=G.teams.find(t=>t.id!==tid).id;ok(fmAskB(ai,p,k)===0,'다른 구단 경기에도 가산');const y=G.year;G.year=y+1;ok(fmAskB(tid,p,k)===0,'다음 시즌까지 이어짐');G.year=y;const cid=G.fmAsk[p.id].cid;G.fmAsk[p.id].cid='other';ok(fmAskB(tid,p,k)===0,'2군 감독이 바뀌어도 이어짐');G.fmAsk[p.id].cid=cid;
+  if(k==='SP'){futuresWeek();ok(G.futLn[tid].rot.includes(p.id)||fmComp(p).gap>FMASK_B,'선발형 투수가 수락 뒤 2군 로테이션 밖(자리 차이 '+fmComp(p).gap+')');}});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

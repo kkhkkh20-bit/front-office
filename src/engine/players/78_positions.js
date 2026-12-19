@@ -111,7 +111,7 @@ function futLineupE(tid,list,priority=futReqOn){ const used=new Set(), ln={};
   if(tid===G.user||!WORLD_BUILD)for(const p of list.filter(q=>!q.isP&&priority(q)&&!used.has(q.id))){ /* owner 12-05: every club's standing 2군 requests (an AI club's core prospects, 36_relations aiCpPlan) start too, not only ours */ const k=[p.pos,...FGPOS].find(x=>!ln[x]&&(x==='DH'||x===p.pos||posExp(p,x)>=50)); if(k){ ln[k]=p; used.add(p.id); } } /* 단장의 2군 주전 기용 요청이 먼저(카페 11-11) */
   const nz=new Map(list.map(p=>[p.id,N(0,2.5)]));
   for(const k of FGPOS){ if(ln[k])continue; const free=list.filter(p=>!used.has(p.id)&&!(k==='C'&&realC&&p.pconv&&p.pconv.pos==='C'&&posExp(p,'C')<40)); /* 쉬는 순번의 포수 전환생은 빈자리 채우기에서도 포수로 고르지 않는다(검수 11-09zi) */ if(!free.length)continue;
-    const sc=p=>(k==='DH'?offV(p):posScore(p,k))+(p.age<=24?3:0)+futYB(p)-(k!=='DH'&&k!==p.pos&&posExp(p,k)<50?6:0)-(k==='C'&&p.pos!=='C'&&posExp(p,'C')<40?30:0)+nz.get(p.id); /* 포수 경험이 거의 없는 선수는 전문 포수를 제치지 못한다 */
+    const sc=p=>(k==='DH'?offV(p):posScore(p,k))+(p.age<=24?3:0)+futYB(p)+fmAskB(tid,p,'B')-(k!=='DH'&&k!==p.pos&&posExp(p,k)<50?6:0)-(k==='C'&&p.pos!=='C'&&posExp(p,'C')<40?30:0)+nz.get(p.id); /* 포수 경험이 거의 없는 선수는 전문 포수를 제치지 못한다 */
     // Stable highest score, evaluating each position just once per player.
     let c=free[0], high=sc(c);
     for(let i=1;i<free.length;i++){
