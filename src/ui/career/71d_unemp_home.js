@@ -18,7 +18,7 @@ function unempStatusCard(){ const U=G.unemp, J=(G.jobs||[]).filter(j=>!j.done&&!
 function unempResumeCard(){ const R=unempResume(), P=jobPref();
   const rec=R.seas?`${R.seas}시즌 · ${R.w}승 ${R.l}패${R.t?` ${R.t}무`:''} · 우승 ${R.ch}회${R.ru?` · 준우승 ${R.ru}회`:''}`:'단장으로 치른 시즌 없음';
   const tags=R.tags.length?R.tags.map(x=>`<span class="pill uh-tag">${esc(x.l)}${hq(x.why,x.l)}</span>`).join(''):'';
-  const st=R.stints.length?`<ul class="small uh-l">${R.stints.slice(0,4).map(x=>`<li>${badge(x.tid,12)} ${esc(tshort(x.tid))} · ${x.y0}~${x.y1} · ${x.w}승 ${x.l}패${x.best?` · 최고 ${x.best}위`:''}${x.ch?` · 우승 ${x.ch}회`:''}</li>`).join('')}</ul>`:'';
+  const st=R.stints.length?`<ul class="small uh-l">${R.stints.slice(0,4).map(x=>`<li>${flhBadge(x.tid,x.y1,12)} ${esc(tshort(x.tid,x.y1))} · ${x.y0}~${x.y1} · ${x.w}승 ${x.l}패${x.best?` · 최고 ${x.best}위`:''}${x.ch?` · 우승 ${x.ch}회`:''}</li>`).join('')}</ul>`:'';
   const mins=[0,150,200,300,400], chip=(on,a,v,l)=>`<button type="button" class="${on?'on':''}" aria-pressed="${on}" data-a="${a}" data-v="${v}">${l}</button>`;
   const pref=`<div class="uh-pref"><div class="uh-pr"><span class="uh-pl">희망 구단${hq('고르지 않으면 모든 구단을 봅니다. 고른 구단 밖의 제의에는 조건 밖 표시가 붙습니다.','희망 구단')}</span><div class="chips optrow uh-chips">${G.teams.map(t=>chip(P.tids.includes(t.id),'jobPrefTog',t.id,esc(tshort(t.id)))).join('')}</div></div>
     <div class="uh-pr"><span class="uh-pl">최소 연봉</span><div class="sopt-seg">${mins.map(m=>chip((P.min||0)===m,'jobPrefMin',m,m?money(m):'없음')).join('')}</div></div>
