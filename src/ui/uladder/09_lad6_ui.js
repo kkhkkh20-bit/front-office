@@ -29,11 +29,11 @@ function l6Pay(e){ const C=l6C(); try{ const c=C.l5Cap(e); if(c&&c.known)return 
 function l6Cands(e,pos){ const P=l6Map(e), inLn=new Map((e.ln||[]).map(([id,p])=>[id,p]));
   if(pos==='P')return (e.P||[]).filter(p=>p.isP);
   return (e.P||[]).filter(p=>l6Can(p,pos)).sort((a,b)=>l6PosAb(b,pos)-l6PosAb(a,pos)||(inLn.has(a.id)?-1:1)); }
-/* deck snapshot -> the career depth chart's data shape (76b_depth_chart.js dcData), drawn by the same dcFieldH / dcStaff.
+/* deck snapshot -> the career depth chart's data shape (76b_depth_chart.js dcData), drawn by the same dcFieldH (field, mound and pitcher groups).
    A deck has no farm: every deck fielder is 1군 and sits once in his main position's cell (dcCells: lineup starter there first, then that spot's ability).
    Every value is the deck's own (exact, no scouting); cells open this deck's candidate list (l6Pos), names its player sheet (l6PSheet). Read-only */
 function l6DcData(e,key){ const P=l6Map(e), ln=e.ln||[], at={}, no={}; ln.forEach(([id,pos],i)=>{ at[id]=pos; no[id]=i+1; });
-  const bats=(e.P||[]).filter(p=>!p.isP), cells=dcCells(bats,{at,no});
+  const bats=(e.P||[]).map(dcBat).filter(Boolean), cells=dcCells(bats,{at,no}); /* an 이도류 also bats (dcBat) */
   const roles=l6PenRoles(e), sp=(e.rot||[]).map(id=>P.get(id)).filter(Boolean);
   const pen=(e.pen||[]).map(id=>P.get(id)).filter(Boolean).map(p=>({p,role:L6_ROLE[roles.get(p.id)]||'불펜'}));
   return {tid:key,own:false,edit:false,hand:null,cells,sp,pen,next:sp[0]||null,nextLab:'경기 선발',ok:()=>true,act:'l6Pos',pa:'l6PSheet',pv:p=>key+':'+p.id}; }
@@ -43,7 +43,7 @@ function ladDepthChart(e,o){ o=o||{}; if(!e||!Array.isArray(e.P))return '<p>덱 
   const key=o.key||'d', pay=o.pay!==false?l6Pay(e):null, ov=e.ovr||{};
   const sum=`<div class="ldc-sum" role="list"><span role="listitem">팀 종합 <b class="num">${ov.t!=null?ov.t:'-'}</b></span><span role="listitem">투수 <b class="num">${ov.p!=null?ov.p:'-'}</b></span><span role="listitem">타자 <b class="num">${ov.b!=null?ov.b:'-'}</b></span>${pay?`<span role="listitem" class="${pay.ok?'':'bad'}">1군 연봉 <b class="num">${l6Won(pay.pay)}</b> / 캡 <b class="num">${l6Won(pay.cap)}</b></span>`:''}${e.mgr&&e.mgr.name?`<span role="listitem">감독 <b>${esc(e.mgr.name)}</b></span>`:''}</div>`;
   const body=dcWithRep(l6Rep,()=>{ const D=l6DcData(e,key);
-    return `<div class="dc-body"><section class="dc-field">${dcFieldH(D,o.label||'수비 배치도')}</section><section class="dc-staff" aria-label="투수진">${dcStaff(D)}</section></div>`; });
+    return `<div class="dc-body"><section class="dc-field">${dcFieldH(D,o.label||'수비 배치도')}</section></div>`; }); /* 12-19 third round: rotation and bullpen core sit on the field (dcGroupH) */
   const list=L6.sel&&L6.sel.k===key?l6CandList(e,L6.sel.pos==='SP'||L6.sel.pos==='RP'?'P':L6.sel.pos,key):'';
   return `<div class="ldc${o.compact?' compact':''}" data-ldc="${esc(key)}">${sum}${body}${list}</div>`; }
 /* sortable candidate list for one position (or all pitchers) */

@@ -1,12 +1,11 @@
-/* 12-19 뎁스 차트 (src/ui/players/76b_depth_chart.js), second round: its own roster tab. PC: header + field / pitching columns,
-   each column scrolls inside itself (no page scroll at 1366x768). The field (.dc-fld) is the park picture with eight position cells placed at the
-   fielders' real spots (--x/--y from DC_SPOT) and the next starter on the mound. Below 1100px the page scrolls as one stack; at 390px the field
-   keeps the viewport width (narrow cards, long names end in an ellipsis). Tokens only (90_ui_frame_1213.css). */
+/* 12-19 뎁스 차트 (src/ui/players/76b_depth_chart.js), third round: its own roster tab. PC: header + one field card filling the page (no page scroll
+   at 1366x768); the field (.dc-fld) is the park picture with eight position cells, the next starter on the mound and the pitcher groups, all at the
+   real spots (--x/--y wide, --xn/--yn narrow, from DC_GEO). Below 1100px the page scrolls as one stack; at 390px the narrow picture keeps the
+   viewport width (narrow cards, long names end in an ellipsis). Tokens only (90_ui_frame_1213.css). */
 .dc-page{display:flex;flex-direction:column;min-width:0;min-height:0;gap:var(--space-2)}
 #app main.ws-frame>.dc-page.ws-own{flex:1 1 0;min-height:0;overflow:hidden}
 .dc-page>:not(.dc-body){flex:none}
 .dc-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);min-width:0}
-.dc-club{display:flex;align-items:center;gap:var(--space-1);min-width:0}
 .dc-club select{max-width:11rem;min-width:0}
 .dc-sum{display:flex;flex-wrap:wrap;gap:var(--space-1);flex:1 1 auto;min-width:0}
 .dc-m{display:flex;align-items:center;gap:var(--space-1);padding:0 var(--space-2);min-height:var(--h-ctl);background:var(--sf1);border-radius:var(--r-sm);font-size:var(--fs-ctl);white-space:nowrap}
@@ -14,11 +13,9 @@
 .dc-m>b{color:var(--ink);font-weight:600}
 .dc-m>em{font-style:normal;color:var(--muted)}
 .dc-tools{display:flex;align-items:center;gap:var(--space-1);margin-left:auto}
-.dc-body{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:var(--space-2);flex:1 1 0;min-height:0;min-width:0}
+.dc-body{gap:var(--space-2);flex:1 1 0;min-height:0;min-width:0}
 #app .dc-body>.card{margin:0;min-height:0;min-width:0;padding:var(--space-2)}
-.dc-field{position:relative;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.dc-park{position:absolute;inset:0;pointer-events:none;opacity:.5}
-.dc-fld .dc-park{opacity:.62}
+.dc-lu .dc-park{position:absolute;inset:0;pointer-events:none;opacity:.5}
 .dc-park .lf-bg{filter:none}
 .dc-grid{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-areas:"lf lf cf cf rf rf" ". ss ss b2 b2 ." "b3 b3 p p b1 b1" "dh dh c c out out";gap:var(--space-2);align-content:space-between;min-height:100%}
 .dc-staff{display:flex;flex-direction:column;gap:var(--space-2);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
@@ -70,76 +67,114 @@ button.dc-box:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 @media(max-width:699px){.dc-p .dc-rl{display:none}}
 #app .dc-staff>.dc-box{border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 90%,transparent);border-radius:var(--r);padding:var(--space-1) 6px}
 #app .dc-staff>button.dc-box:hover{background:var(--fr-hover)}
-/* ---- field: cells at the real spots (v2) ---- */
-.dc-field{display:flex;flex-direction:column}
-.dc-fld{position:relative;flex:1 1 auto;min-height:calc(var(--h-ctl)*18);min-width:0;container-type:inline-size}
-.dc-cell{position:absolute;left:var(--x);top:var(--y);transform:translateX(-50%);z-index:1;display:flex;flex-direction:column;gap:1px;width:clamp(96px,21.5cqw,168px);padding:2px;background:color-mix(in srgb,var(--panel) 84%,transparent);border:1px solid var(--line);border-radius:var(--r);color:var(--ink)}
+/* ---- field (third round): one stage keeping the park picture's aspect; cells, mound and pitcher groups at % spots of the same units (76b DC_GEO).
+   Wide layout (16:10) by default; a narrow field (phones, narrow ladder panels, by the field's own width) switches to the 100:186 picture and spots.
+   PC career page: the field fills the page height (size container), so the stage is as large as fits without a page scroll ---- */
+.dc-body{display:flex;flex-direction:column}
+.dc-field{display:flex;flex-direction:column;overflow:hidden}
+.dc-fld{position:relative;flex:1 1 auto;min-width:0;container-type:inline-size}
+.dc-stage{--ar:1.6;--cw:17%;--gw:18.5%;position:relative;width:100%;aspect-ratio:var(--ar);margin:0 auto}
+@media(min-width:1100px){
+  .dc-page .dc-body>.dc-field{flex:1 1 0;min-height:0}
+  .dc-page .dc-fld{container-type:size;min-height:0}
+  .dc-page .dc-stage{width:min(100cqw,calc(100cqh*var(--ar)))}
+}
+.dc-park{position:absolute;inset:0;pointer-events:none;opacity:.78}
+.dc-park svg{display:block;width:100%;height:100%}
+.dc-park.n{display:none}
+.dc-cell,.dc-pg,.dc-mnd{position:absolute;left:var(--x);top:var(--y);transform:translateX(-50%);z-index:1}
+.dc-cell,.dc-pg{display:flex;flex-direction:column;gap:1px;padding:2px;background:color-mix(in srgb,var(--panel) 86%,transparent);border:1px solid var(--line);border-radius:var(--r);color:var(--ink)}
+.dc-cell{width:var(--cw)}
+.dc-pg{width:var(--gw)}
 .dc-cell[data-dcp="C"]{z-index:2}
-.dc-cell .dc-h{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-1);width:100%;padding:0 2px 1px;background:none;border:0;border-bottom:1px solid var(--line);font:inherit;font-size:var(--fs-ctl);color:var(--muted);text-align:left;cursor:pointer}
-.dc-cell .dc-h b{font-size:var(--fs-ctl)}
-.dc-cell .dc-h:hover{color:var(--ink)}
+.dc-stage .dc-h{display:flex;align-items:center;gap:4px;padding:0 2px 1px;border-bottom:1px solid var(--line);font-size:var(--fs-ctl);color:var(--muted)}
+.dc-hb{flex:1 1 auto;min-width:0;display:flex;align-items:center;padding:0;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.dc-hb b{color:var(--ink);font-size:var(--fs-ctl);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dc-hb:hover b{text-decoration:underline}
+.dc-stage .dc-h em{flex:none;font-style:normal}
+.dc-rk{flex:none;padding:0 4px;border:0;border-radius:var(--r-sm);font:inherit;font-size:var(--fs-ctl);font-style:normal;font-weight:700;line-height:1.4}
+.dc-rk.good{background:var(--good-bg);color:var(--good)}
+.dc-rk.warn{background:var(--warn-bg);color:var(--warn)}
+.dc-rk.bad{background:var(--bad-bg,var(--warn-bg));color:var(--bad)}
+button.dc-rk{cursor:pointer}
+button.dc-rk:hover{filter:brightness(1.15)}
 .dc-cell.empty .dc-r.none{color:var(--warn);padding:0 2px}
+.dc-stage .dc-r.none{font-size:var(--fs-ctl);font-style:italic;color:var(--muted)}
 .dc-pc{display:flex;align-items:center;gap:3px;min-width:0;width:100%;min-height:var(--h-tag);padding:0 2px;background:none;border:1px solid transparent;border-radius:var(--r-sm);color:var(--muted);font:inherit;font-size:var(--fs-ctl);text-align:left;cursor:pointer;line-height:1.2}
-.dc-pc.st{color:var(--ink);font-weight:700;min-height:var(--h-ctl)}
+.dc-pc.st{color:var(--ink);font-weight:700;min-height:calc(var(--face-sm) + 2px)}
 .dc-pc:hover{background:var(--fr-hover)}
-.dc-pc:focus-visible{outline:2px solid var(--focus);outline-offset:0}
+.dc-pc:focus-visible,.dc-pb:focus-visible,.dc-x:focus-visible{outline:2px solid var(--focus);outline-offset:0}
+div.dc-pc{padding:0}
+.dc-pb{flex:1 1 auto;display:flex;align-items:center;gap:3px;min-width:0;align-self:stretch;padding:0 2px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:inherit}
+.dc-x{flex:none;width:var(--h-tag);height:var(--h-tag);display:grid;place-items:center;padding:0;background:none;border:0;border-radius:var(--r-sm);color:var(--muted);font:inherit;font-size:var(--fs-body);line-height:1;cursor:pointer;opacity:.7}
+.dc-x:hover{opacity:1;color:var(--bad);background:var(--sf2)}
 .dc-pc .dc-mk{min-width:1.3em}
-.dc-pc.off .dc-mk{background:var(--warn-bg);color:var(--warn)}
+.dc-pc.off .dc-mk,.dc-mk.off{background:var(--warn-bg);color:var(--warn)}
 .dc-pc .dc-no{min-width:1.3em;font-size:var(--fs-ctl)}
 .dc-fc{flex:none;display:flex}
-.dc-fc .av{width:var(--h-ctl);height:var(--h-ctl);min-width:0;border-radius:50%;font-size:var(--fs-ctl);pointer-events:none;-webkit-user-drag:none}
+.dc-fc .av{width:var(--face-xs);height:var(--face-xs);min-width:0;border-radius:50%;font-size:var(--fs-ctl);pointer-events:none;-webkit-user-drag:none}
+.dc-pc.st .dc-fc .av{width:var(--face-sm);height:var(--face-sm)}
+.dc-pg .dc-fc .av{width:var(--face-xs);height:var(--face-xs)}
+.dc-pc.pr{color:var(--ink)}
+.dc-pc.pr .dc-rl{flex:none;min-width:2.9em;font-style:normal;color:var(--muted);font-weight:400}
+.dc-pc.pr .dc-rl.nx{color:var(--good);font-weight:700}
+.dc-more,.dc-add{align-self:stretch;padding:0 4px;background:none;border:0;border-radius:var(--r-sm);font:inherit;font-size:var(--fs-ctl);color:var(--muted);text-align:left;cursor:pointer;min-height:var(--h-tag)}
+.dc-add{color:var(--info)}
+.dc-more:hover,.dc-add:hover{background:var(--fr-hover);color:var(--ink)}
 .dc-fld.edit .dc-pc{cursor:grab;-webkit-user-select:none;user-select:none}
 .dc-pc.sel{background:var(--info-bg);border-color:var(--info);color:var(--ink)}
 .dc-pc.drag{opacity:.45}
-.dc-cell.tgt{border-style:dashed;border-color:var(--info)}
-.dc-cell.over{border-color:var(--info);background:color-mix(in srgb,var(--info-bg) 70%,var(--panel))}
-.dc-mnd{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);z-index:1;display:flex;align-items:center;gap:3px;max-width:clamp(96px,17cqw,140px);padding:2px 4px;background:color-mix(in srgb,var(--panel) 84%,transparent);border:1px solid var(--line);border-radius:var(--r);color:var(--ink);font:inherit;font-size:var(--fs-ctl);text-align:left}
-button.dc-mnd{cursor:pointer}
-button.dc-mnd:hover{background:var(--fr-hover)}
-.dc-mt{display:flex;flex-direction:column;min-width:0;line-height:1.15}
-.dc-mt em{font-style:normal;color:var(--muted);font-size:var(--fs-ctl)}
-.dc-mnd>.dc-h{border:0;padding:0}
+.dc-cell.tgt,.dc-pg.tgt{border-style:dashed;border-color:var(--info)}
+.dc-cell.over,.dc-pg.over{border-color:var(--info);background:color-mix(in srgb,var(--info-bg) 70%,var(--panel))}
+.dc-mnd{display:flex;align-items:center;gap:3px;max-width:13%;padding:1px 4px 1px 1px;background:color-mix(in srgb,var(--panel) 80%,transparent);border:1px solid var(--line);border-radius:var(--r);color:var(--ink);font:inherit;font-size:var(--fs-ctl);text-align:left;cursor:pointer}
+.dc-mnd:hover{background:var(--fr-hover)}
+.dc-mt{display:flex;flex-direction:column;min-width:0;line-height:1.1}
+.dc-mt em{font-style:normal;color:var(--muted);font-size:calc(var(--fs-ctl)*.85)}
+.dc-mt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dc-selb{display:flex;align-items:center;gap:var(--space-1);padding:0 var(--space-1);background:var(--info-bg);border-radius:var(--r-sm)}
 .dc-selb b{max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dc-tools .btn[disabled]{opacity:.5}
-/* ladder decks (09_lad6_ui ladDepthChart): the same field at a fixed height inside a ladder panel */
+.dc-club{display:flex;align-items:center;gap:2px;min-width:0}
+.dc-club>label{display:flex;align-items:center;gap:var(--space-1);min-width:0}
+.dc-arw{flex:none;min-width:32px;height:var(--h-ctl);padding:0 6px;background:var(--sf1);border:1px solid var(--line);border-radius:var(--r-sm);color:var(--ink);font:inherit;font-size:var(--fs-body);line-height:1;cursor:pointer}
+.dc-arw:hover{background:var(--fr-hover)}
+.dc-plan{flex:none;align-self:center;padding:0 6px;font-style:normal;font-size:var(--fs-ctl);border-radius:var(--r-sm);background:var(--info-bg);color:var(--info)}
+.dg.dg-focus{outline:2px solid var(--info);outline-offset:1px}
+.dc-addsh .dc-adl{display:flex;flex-direction:column;gap:2px;max-height:min(60vh,520px);overflow:auto}
+.dc-ad{display:flex;align-items:center;gap:6px;min-height:var(--h-ctl);padding:2px 6px;background:none;border:1px solid var(--line);border-radius:var(--r-sm);color:var(--ink);font:inherit;font-size:var(--fs-ctl);text-align:left;cursor:pointer}
+.dc-ad:hover{background:var(--fr-hover)}
+/* ladder decks (09_lad6_ui ladDepthChart): the same field, as wide as the panel */
 #app .ldc .dc-field{display:block}
-#app .ldc .dc-fld{min-height:0;height:clamp(calc(var(--h-ctl)*21),72cqw,calc(var(--h-ctl)*25))}
 /* club page (other clubs, 35_club teamProfile tab 'dc') */
 .dc-page.club-dc{flex:1 1 auto;min-height:0}
-@media(max-width:1099px){
-  .dc-fld{flex:none;height:calc(var(--h-ctl)*23)}
-}
-/* narrow fields (phones, narrow ladder panels): wider cells on a 3-column spread, by the field's own width */
+/* narrow fields: the 100:186 picture and its spots; cells on a 3-column spread, groups side by side under the plate */
 @container (max-width:560px){
-  .dc-cell{width:31%;padding:1px}
-  .dc-cell[data-dcp="LF"]{--x:16.5%!important}
-  .dc-cell[data-dcp="RF"]{--x:83.5%!important}
-  .dc-cell[data-dcp="CF"]{--x:50%!important}
-  .dc-cell[data-dcp="3B"]{--x:16.5%!important}
-  .dc-cell[data-dcp="1B"]{--x:83.5%!important}
-  .dc-cell[data-dcp="SS"]{--x:33%!important}
-  .dc-cell[data-dcp="2B"]{--x:67%!important}
-  .dc-pc{gap:2px;padding:0 1px}
+  .dc-stage{--ar:.5376;--cw:33%;--gw:49%}
+  .dc-park.w{display:none}
+  .dc-park.n{display:block}
+  .dc-cell,.dc-pg,.dc-mnd{left:var(--xn);top:var(--yn)}
+  .dc-cell{padding:1px}
+  .dc-pc{gap:2px}
+  .dc-pb{gap:2px;padding:0 1px}
   .dc-pc .dc-mk{display:none}
   .dc-pc.sub .dc-nm{color:var(--info)}
   .dc-pc.off .dc-nm{color:var(--warn)}
-  .dc-pc .dc-no{min-width:1.1em}
+  .dc-pc .dc-no{display:none} /* narrow: the batting order stays in 경기 운영 and the cell list */
   .dc-pc .dc-tg{padding:0 2px}
-  .dc-fc .av{width:var(--h-tag);height:var(--h-tag)}
-  .dc-mnd{max-width:30%}
+  .dc-pc.st .dc-fc .av{width:var(--face-xs);height:var(--face-xs)}
+  .dc-pg .dc-fc{display:none}
+  .dc-mnd{max-width:26%}
   .dc-mt em{display:none}
+  .dc-x{width:calc(var(--h-tag) - 4px)}
 }
-/* very narrow fields (ladder panels on phones): the starter's batting no. sits on his face so the name keeps its room */
 @container (max-width:340px){
-  .dc-cell{width:32.5%}
   .dc-pc.st{position:relative}
   .dc-mnd .dc-fc{display:none}
-  .dc-pc.st .dc-no{position:absolute;left:calc(var(--h-tag) - 6px);top:-1px;min-width:0;padding:0 1px;font-size:calc(var(--fs-ctl)*.75);line-height:1.1}
+  .dc-pc.st .dc-no{position:absolute;left:calc(var(--face-xs) - 6px);top:-1px;min-width:0;padding:0 1px;font-size:calc(var(--fs-ctl)*.75);line-height:1.1}
 }
 @media(max-width:699px){
   .dc-selb b{max-width:4.5em}
-  #app .ldc .dc-fld{height:calc(var(--h-ctl)*23)}
+  .dc-arw{min-height:max(var(--h-ctl),calc(var(--h-icon)*2));height:auto}
 }
 /* 12-19 club pages on phones (16h_club_page.js clubFoldScroll): pushing a long inner table up folds the club card and tab rows into one thin line */
 .club-page-mini{display:none}
