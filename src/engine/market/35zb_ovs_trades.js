@@ -77,6 +77,7 @@ function ovgmUnassign(lg,c,ids){
 }
 function ovgmTradePackage(lg,c,other,outIds,inIds,ai=false){
   if(!ovgmAllowed(lg,c,ai)||!ovgmAllowed(lg,other,true))return '맡은 구단에서만 거래를 제안할 수 있습니다.';
+  if(lgbFrozen(lg))return lgbFrozen(lg); /* 12-19 US lockout (68d) */
   const q=ovgmTradeQuote(lg,c,other,outIds,inIds);
   if(q.why)return q.why;
   const {give,get}=q,why='단장 간 트레이드 · 계약 승계';
