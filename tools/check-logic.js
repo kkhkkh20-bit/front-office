@@ -50068,6 +50068,68 @@ T('[12-19 단장실 메뉴] 왼쪽·모바일 메뉴는 국내 이름(선수단�
   ok(fm.includes('ovgmSectionOf(UI.ovgmTab)')&&!fm.includes("l='계약 연장'"),'왼쪽 메뉴 불빛은 단장실 탭의 항목');
   ok(desk.includes("tabs.filter(([k])=>ovgmSectionOf(k)===ovgmSectionOf(tab))")&&desk.includes('own&&navTabs.length>1')&&desk.includes('navTabs.map('),'단장실은 현재 항목의 탭만');
 });
+T('[12-19 해외 기구] 커미셔너·선수 단체·고교 기구는 해시로 정해지고 읽어도 저장·메인 난수가 바뀌지 않으며, 가상 이름만 씀',()=>{
+  ovgmFixture();const calls=__rngCalls(),st=__rngState(),snap=JSON.stringify(G);
+  const B=['MLB','AAA','NPB','CPBL'].map(lg=>lgbBody(lg)),H=['kr','jp','us'].map(k=>lgbSchool(k));
+  ok(B.every(b=>b&&b.head.name&&b.union.name&&b.head.since<=G.year&&G.year<=b.head.until)&&lgbBody('LMB')===null&&B[1].lg==='MLB','리그마다 기구 하나, 트리플A는 미국 사무국');
+  ok(H.every(h=>h&&h.head.name&&h.union===null&&h.rules.length>=3&&h.runs.length>=2),'나라마다 고교 기구, 학생 선수 단체 없음');
+  ok(JSON.stringify(lgbBody('NPB'))===JSON.stringify(lgbBody('NPB'))&&JSON.stringify(lgbSchool('jp'))===JSON.stringify(lgbSchool('jp')),'결정적');
+  ok(__rngCalls()===calls&&__rngState()===st&&JSON.stringify(G)===snap&&G.lgbN===undefined,'메인 난수·저장 그대로');
+  for(const lg of ['MLB','NPB','CPBL'])for(const role of ['head','union'])for(let p=1;p<6;p++)ok(lgbPerson(lg,role,p).name!==lgbPerson(lg,role,p-1).name,lg+' '+role+' 후임 이름이 전임과 같음');
+  const txt=JSON.stringify([B,H,['MLB','NPB','CPBL'].map(lg=>lgbEvents(lg,Infinity,2060))]);
+  ok(!txt.includes('KBO')&&!/선수노조|선수회\b|야구소프트볼|고교야구연맹|야구기구/.test(txt),'실제 단체 정식 명칭·KBO 없음');
+});
+T('[12-19 해외 기구] 협약 값은 2026년까지 예전 값, 적용된 규정(일본 외국인 1군 한도)은 모든 구단이 같은 값을 읽음',()=>{
+  ok(lgbTerm('MLB','min',2026)===78&&lgbTerm('MLB','tax',2026)===24400&&lgbTerm('MLB','super2',2026)===.22,'미국 2026 값');
+  ok(lgbTerm('NPB','fa',2026)===8&&lgbTerm('NPB','faAdult',2026)===7&&lgbTerm('NPB','faIntl',2026)===9&&lgbTerm('NPB','foreign',2026)===4,'일본 2026 값');
+  ok(LGB_APPLY.foreign===true,'외국인 한도는 적용 중');
+  for(let y=2026;y<=2070;y++){
+    for(const k of Object.keys(LGB_APPLY))if(!LGB_APPLY[k])ok(lgbTerm(k in LGB.MLB.base?'MLB':'NPB',k,y)===(k in LGB.MLB.base?LGB.MLB.base:LGB.NPB.base)[k],'적용 안 된 '+k+' '+y+'년이 바뀜');
+    const L=ovgmLimits('NPB',dnum(y,5,1),y);
+    ok(L.foreign===lgbTerm('NPB','foreign',y)&&L.imports===L.foreign+1&&L.foreign>=4&&L.foreign<=5,'일본 '+y+'년 외국인 한도 '+L.foreign);
+  }
+  ok(Array.from({length:60},(_,i)=>lgbTerm('NPB','foreign',2027+i)).some(v=>v===5),'외국인 한도 협상은 언젠가 일어남');
+  const R2=leagueRules('NPB',2090);ok(R2.foreign.active===lgbTerm('NPB','foreign',2090),'리그 규정표도 같은 값');
+});
+T('[12-19 해외 기구] 미국 노사협약 만료 때 드물게 직장폐쇄, 그 기간에는 모든 빅리그 구단 트레이드가 막힘',()=>{
+  const K=Array.from({length:40},(_,k)=>lgbCba(k)),locks=K.filter(c=>c.lock);
+  ok(locks.length>=1&&locks.length<=16,'직장폐쇄 빈도 '+locks.length+'/40');
+  ok(K.every(c=>c.from===c.Y+1&&c.to===c.Y+5&&(c.lock?c.lockTo>c.lockFrom&&c.lockTo<=dnum(c.Y,12,31):c.lockFrom===null)),'협약 기간·폐쇄 기간');
+  const c=locks[0],gy=G.year,gd=G.day;
+  try{
+    G.year=c.Y;
+    ok(lgbFrozen('MLB',c.lockFrom).includes('직장폐쇄')&&lgbFrozen('MLB',c.lockTo-1)!==''&&lgbFrozen('MLB',c.lockFrom-1)===''&&lgbFrozen('MLB',c.lockTo)==='','폐쇄 기간만');
+    ok(lgbFrozen('NPB',c.lockFrom)===''&&lgbFrozen('AAA',c.lockFrom)==='','미국 빅리그만');
+    G.year=c.Y+1;ok(lgbFrozen('MLB',dnum(c.Y,12,20))==='','다른 해는 없음');
+  }finally{G.year=gy;G.day=gd;}
+  const src=__fnSrc1122('src/engine/market/35zb_ovs_trades.js','ovgmTradePackage');
+  ok(src.includes('if(lgbFrozen(lg))return lgbFrozen(lg);')&&src.indexOf('lgbFrozen')<src.indexOf('ovgmTradeQuote'),'트레이드 제안·수락 모두 같은 검사(구단 구분 없음)');
+});
+T('[12-19 해외 기구] 협상·선거 결과는 그날 해외 뉴스로 한 번만, 고교 기구 회장 교체는 아마 뉴스',()=>{
+  ovgmFixture();const gy=G.year,gd=G.day,w=(G.wire||[]).length;
+  try{
+    const c=lgbCba(0);G.year=c.Y;G.day=c.signed-1;delete G.lgbN;lgbDaily();
+    const pre=(G.wire||[]).length;
+    G.day=c.signed;lgbDaily();
+    const W=(G.wire||[]).slice(0,(G.wire||[]).length-pre);
+    ok(W.some(x=>x.k==='해외'&&x.t.includes('노사협약')),'노사협약 뉴스 '+JSON.stringify(W.map(x=>x.t)));
+    ok(G.lgbN===c.signed,'뉴스 낸 날만 기록');
+    const n=(G.wire||[]).length;lgbDaily();ok((G.wire||[]).length===n,'같은 날 두 번 내지 않음');
+    G.year=2026;G.day=dnum(2026,12,20);const hs=lgbSchool('jp',2026).events[0];ok(hs&&hs.d===G.day,'일본 고교 기구 2026년 회장 선출');
+    G.lgbN=hs.d-1;lgbDaily();ok(G.wire.some(x=>x.k==='아마'&&x.t===hs.t),'고교 기구 뉴스');
+    G.day=dnum(c.Y,6,3);delete G.lgbN;lgbDaily();ok(G.lgbN===undefined,'뉴스 없는 날은 저장 안 함');
+  }finally{G.year=gy;G.day=gd;}
+  ok(__fnSrc1122('src/engine/progression/07_daily.js','dayWork').includes('lgbDaily()')||/lgbDaily\(\)/.test(__p2s1203('src/engine/progression/07_daily.js','try{ kpaDaily(day)','try{ lgrDaily')),'매일 진행에 연결');
+});
+T('[12-19 해외 기구] 화면: 리그 › 협회에 해외 기구·고교 기구, 국내 협회와 같은 모양(기구·회장·임기·최근 결정), 해외 리그 줄에서 바로 열림',()=>{
+  const v=__fnSrc1122('src/ui/league/16o_league_bodies.js','lgbBodyView'),hs=__fnSrc1122('src/ui/league/16o_league_bodies.js','lgbSchoolView');
+  ok(v.includes("'임기'")&&v.includes("'최근 결정'")&&v.includes('hiI(')&&v.includes('club-profile-grid panel-flow')&&hs.includes("'임기'")&&hs.includes("'프로 관여'"),'같은 틀');
+  ok(!/KBO/.test(v+hs),'KBO 없음');
+  const menu=__p2s1203('src/ui/shell/03_menu.js','const MERGE=','const ALIAS=');
+  ok(menu.includes("assoc:['assoc','kpa','ovb','hsb','city']"),'협회 안쪽 탭');
+  const sh=__p2s1203('src/ui/shell/01b_fm_shell.js','function ovsRow(','/* owner 12-04');
+  ok(sh.includes('data-a="lgbGo"')&&__p2s1203('src/ui/shell/01b_fm_shell.js',' overseas:()=>[',"'league:am'").includes("SP('리그 기구','','lgbGo','')"),'해외 리그 줄에서 열기');
+});
 function starReviewUi1218(S,Y={}){const e='src/ui/league/45c_allstar_history.js',h='src/ui/league/77b_all_star_hub.js';const a=__p2s1203(e,'const ASG_SLOT_ORD=','// Imported honours'),b=__p2s1203(h,'function asgHubYears(','/* ---- 올스타전 중계'),c=__p2s1203(h,'Object.assign(A,',null);return eval('const G=S,UI=Y,A={},render=()=>{},asgHas=()=>false,POSS={},POSK={},ASG_SIDES=["나눔","드림"],PS_RD_ALL=[],esc=x=>String(x??""),dmd=x=>String(x),csec=(l,v)=>v,avImg=()=>"",asgGN=(o,s)=>o?.lg?.[s==="드림"?0:1]||s,asgSideName=(s,y)=>asgGN(G.allStars?.[y],s),asgVs=()=>"",asgEventStatus=()=>"",awardHistoryRows=()=>G.rows||[],rsAwardHistory=()=>[],inTab=(k,v)=>{(UI.it??={})[k]=v;},inTabs=(k,L,def)=>({cur:UI.it?.[k]||def,bar:""});'+a+b+c+';({asgHubRoster,asgHubGame,asgEventCard,awardHistView,actions:A,asgHubView})');}
 T('[12-18 all-star history presentation] 양대 리그 올스타 명단에 그 시즌의 리그명이 표시된다',()=>{const y=2029,A={y,lg:['북부 리그','남부 리그'],teams:{나눔:[],드림:[]}},ui=starReviewUi1218({players:{},allStars:{[y]:A}});const h=ui.asgHubRoster(A,y);ok(h.includes('남부 리그 올스타')&&h.includes('북부 리그 올스타')&&!h.includes('나눔 올스타'),'명단 탭에 리그명 대신 내부 진영명 표시');});
 T('[12-18 all-star history presentation] 양대 리그 경기 점수와 MVP와 박스스코어가 같은 팀 이름을 쓴다',()=>{const y=2029,side={bat:[],pit:[]},A={y,game:{lg:['북부 리그','남부 리그'],hs:3,as:1,win:'나눔',mvp:{id:1,n:'검수 MVP',side:'나눔',line:'2안타'},box:{a:side,h:side}}},ui=starReviewUi1218({players:{},allStars:{[y]:A}});for(const h of [ui.asgHubGame(A,y),ui.asgEventCard(A,y)])ok(h.includes('남부 리그 · 2안타')&&h.includes('eyebrow">남부 리그</div>')&&h.includes('eyebrow">북부 리그</div>'),'MVP 또는 박스스코어에서 경기 점수와 다른 팀명이 표시됨');});
@@ -50137,6 +50199,18 @@ T('[12-18 chronicle tenure events] 새 구단이 부임 전에 세운 대기록�
 T('[12-18 chronicle tenure events] 이직하는 날의 기록은 순서를 모를 때 구단 기록으로만 표시한다',()=>{const h=tenureEvents61([tenureFeat61(2,100,'이직일 선수')],tenureSwap61());ok(h.includes('<i>구단 기록</i>이직일 선수'),'순서를 모르는 이벤트를 확정된 재임 중 기록으로 단정');});
 T('[12-18 chronicle tenure events] 직접 맡았을 때 적힌 MVP와 프랜차이즈 스타는 이직 전 구단도 보존한다',()=>{const h=tenureEvents61([],tenureSwap61().concat([{tid:1,k:'award',y:2030,d:90,gm:1,t:'옛 구단 MVP'},{tid:1,k:'star',y:2030,d:95,gm:1,t:'옛 구단 스타'},{tid:2,k:'award',y:2030,d:91,gm:0,t:'AI 구단 MVP'}]));ok(h.includes('옛 구단 MVP')&&h.includes('옛 구단 스타')&&!h.includes('AI 구단 MVP'),'명확한 과거 기록을 버리거나 AI 기록을 붙임');});
 T('[12-18 chronicle tenure events] 오래된 대기록에 날짜가 없으면 출처를 단정하지 않는다',()=>{const h=tenureEvents61([tenureFeat61(2,null,'장부만 남은 선수')],[]);ok(h.includes('<i>구단 기록</i>장부만 남은 선수'),'날짜 없는 구단 기록을 개인 재임 중 기록으로 단정');});
+function profileHistLib62(){return 'const esc=String,csec=(a,b)=>a+b,badge=()=>"<old-badge>",SEAS_BADGE_N=5,finCurrentSeason=(t,y)=>y>=2033,tshort=(t,y)=>"구단"+t+"-"+(y??"현재"),money=String,finTable=()=>"";';}
+function profileHistSrc62(name,end){return __p2s1203('src/ui/career/71_gm_me.js','function '+name+'(',end);}
+function gmHistClub62(){return __p2s1203('src/ui/career/65_gm_card.js','/* Historical career labels','function gmCardView');}
+T('[12-18 profile history labels] 시즌별 경력은 현재 이름과 로고를 옛 구단에 붙이지 않는다',()=>{const src=profileHistSrc62('meCareerSeasons','function meLastFin');const common=__src1122('src/ui/career/65_gm_card.js').includes('/* Historical career labels')?gmHistClub62():'';const f=eval(profileHistLib62()+common+src+';meCareerSeasons');const h=f({seas:[{y:2029,tid:2,w:70,l:64}]});ok(h.includes('구단2-2029')&&!h.includes('구단2-현재')&&!h.includes('<old-badge>'),'시즌별 경력에 현재 구단명·로고가 올라옴');});
+T('[12-18 profile history labels] 물러나기 전 마지막 결산은 해당 결산 연도의 구단명이다',()=>{const f=eval(profileHistLib62()+profileHistSrc62('meLastFin','function meView')+';meLastFin');const h=f({stints:[{tid:2,y1:2032,how:'이직',fin:{y:2029,w:70,l:64}}]});ok(h.includes('2029 구단2-2029 결산'),'과거 결산 제목이 현재 구단명');});
+T('[12-18 profile history labels] 지난 계약 요약은 계약을 마친 해 구단명을 쓴다',()=>{const src=__p2s1203('src/ui/career/65_gm_card.js','  const stint=','  const chT=');const common=__src1122('src/ui/career/65_gm_card.js').includes('/* Historical career labels')?gmHistClub62():'';const f=eval(profileHistLib62()+common+src+';stint');const h=f({tid:2,y0:2028,y1:2030,sal:100,how:'이직'});ok(h.includes('구단2-2030')&&!h.includes('<old-badge>'),'지난 계약에 해체 뒤 새 구단명이 붙음');});
+function profileCard62(){const common=__src1122('src/ui/career/65_gm_card.js').includes('/* Historical career labels')?gmHistClub62():'';const src=__p2s1203('src/ui/career/65_gm_card.js','function gmProfileView(');return eval(profileHistLib62()+common+'const hiI=()=>"",tr=[{y:2028,with:3,snap:{byTeam:{}}},{y:2030,with:3,snap:{byTeam:{}}}],G={myC:{seas:[{y:2029,tid:2,w:70,l:64,rank:null}]}},meStats=()=>({M:{},T:{n:2,net:0,best:{t:tr[0],r:{net:1}},worst:{t:tr[1],r:{net:-1}}}}),meTags=()=>[],meNick=()=>null,meTrades=()=>tr,tradeReport=()=>({net:0}),trSide=()=>"";'+src+';gmProfileView')();}
+T('[12-18 profile history labels] 트레이드 상대와 최고 최악 요약은 실제 거래 연도의 구단명이다',()=>{const h=profileCard62();ok(h.includes('2028 구단3-2028')&&h.includes('2030 구단3-2030')&&!h.includes('구단3-현재'),'거래 목록과 최고 최악의 상대가 현재 구단명');});
+T('[12-18 profile history labels] 보관된 시즌 순위가 없으면 null위를 표시하지 않는다',()=>{const h=profileCard62();ok(h.includes('구단2-2029')&&!h.includes('null위')&&!h.includes('undefined위'),'단장 프로필 옛 시즌에 현재 이름과 null위가 표시됨');});
+function lineageBadge63(){const core=__p2s1203('src/ui/career/65_gm_card.js','/* Historical career labels','function gmCardView');const view=__p2s1203('src/ui/career/71_gm_me.js','function gmLineDetail','Object.assign(A,');return eval('const esc=String,badge=t=>"<badge-"+t+">",tshort=(t,y)=>t===1?(y===2030?"옛구단":"신규구단"):"현구단",team=t=>t!=null,finCurrentSeason=(t,y)=>t!==1||y>2030,money=String,csec=(a,b)=>a+b,meAge=()=>40,G={gameOver:true,user:2,gmSince:2032,gmP:{name:"현직단장"},gmLine:[{tid:1,from:2029,to:2030,name:"전임단장",seasL:[{tid:1,y:2030,w:71,l:62}]}]};'+core+view+';({gmLineDetail,gmSuccView})');}
+T('[12-18 genealogy historical badge] 단장 계보 퇴임 행에 후신 구단 로고를 붙이지 않는다',()=>{const h=lineageBadge63().gmSuccView();ok(h.includes('<td>옛구단</td>')&&!h.includes('<badge-1>'),'전임 요약 또는 하위 표가 신생 구단 로고를 붙임');});
+T('[12-18 genealogy historical badge] 펼친 시즌 행에 해당 연도의 구단명만 남기고 후신 로고는 붙이지 않는다',()=>{const h=lineageBadge63().gmLineDetail({seasL:[{tid:1,y:2030,w:71,l:62},{tid:2,y:2031,w:73,l:61}]});ok(h.includes('<td>옛구단</td>')&&!h.includes('<badge-1>')&&h.includes('<badge-2> 현구단'),'전임 시즌의 과거 구단은 이름만, 같은 구단 비교행에는 유효한 로고');});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
