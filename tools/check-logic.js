@@ -50888,6 +50888,10 @@ T('[12-19 아시아쿼터 상한] 해외 리그 명단 NPB 1군 선수를 직접
   const main=__rngCalls();ok(/1군 주전급/.test(foreignCheck(U,p))&&/1군 주전급/.test(foreignCheck(ai,p)),'NPB 1군급이 아시아쿼터 상한 연봉으로 계약 가능 '+foreignCheck(U,p));
   ok(signForeign(ai,p.id)&&p.team==null,'AI 기본 계약 경로로 계약됨');ok(__rngCalls()===main,'판정이 본게임 난수 사용');
 });
+T('[12-19 출장 체력] 타자 선수 화면은 체력·회복력으로 본 출장 체력을 단계 말로 보이고, 종합 능력(OVR)에는 체력이 들어가지 않는다',()=>{
+  const s=globalThis.__src1205k('src/ui/players/09_player_detail.js'); ok(s.includes("body.push(['출장 체력',batPlayWord(p,tv),'t'])")&&s.includes("'풀타임 가능'")&&s.includes("'자주 휴식'"),'출장 체력 단계 말 없음');
+  ok(s.includes("'출장 체력':'"),'출장 체력 도움말 없음'); fresh(); const p=Object.values(G.players).find(q=>!q.isP&&q.team!=null); const o=ovr(p); p.r.vit=(p.r.vit||50)+20; ok(ovr(p)===o,'타자 체력이 OVR을 바꿈');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
