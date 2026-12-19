@@ -396,6 +396,7 @@ function newPlayer(o){
       else { const c=v=>v>TOP_TH?TOP_TH+(v-TOP_TH)*k:v; o=Object.assign({},o,{base:c(o.base),pot:o.pot!=null?c(o.pot):o.pot}); } } }
   const th=isP?(R()<.28?'좌':'우'):(['C','2B','3B','SS'].includes(pos)?'우':R()<.24?'좌':'우'); /* 포수·내야(1루 제외)는 우투만 */
   const bt=isP?th:(th==='좌'?'좌':R()<.3?'좌':R()<.06?'양':'우');
+  if(G.nextId>800000&&G.nextId<=900000)G.nextId=uidMainId(G.nextId); /* 12-19 unified ids c1 (96u_uid): main ids skip the band ovsNid owns; about 400 seasons away */
   const p={id:G.nextId++,name:o.name||genName(),age:o.age,isP,pos,r:genRatings(isP,o.base,pos),pot:0,
     inj:injRoll(),injOut:0,team:o.team??null,sal:MIN_SAL,yrs:0,faC:false,ext:false,svc:o.svc||0,lastFA:null,
     hist:[],injHist:[],draft:null,region:o.region||pick(REG),college:!!o.college,dev:!!o.dev,
