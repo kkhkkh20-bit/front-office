@@ -1,8 +1,8 @@
 /* ===== 단장 구인 게시판 · 면접 창 (owner 12-16, engine 07b_gm_jobs) ===== */
 function gmJobStatus(r){ const j=r.job||(r.app&&r.app.jid?(G.jobs||[]).find(x=>x.id===r.app.jid):null);
-  if(j&&!j.done){ const ref=esc(j.id||j.tid); const no=`<button class="btn small" data-a="jobNo" data-v="${ref}">거절</button>`; /* QC 12-17: same decline path as the mail (A.jobNo -> jobAnswer) */
+  if(j&&!j.done&&!j.hid&&(j.exp==null||G.day<j.exp)&&(j.who==null||j.who===legMeK())){ const ref=esc(j.id||j.tid); const no=`<button class="btn small" data-a="jobNo" data-v="${ref}">거절</button>`; /* QC 12-17: same decline path as the mail (A.jobNo -> jobAnswer) */
     return jobIvNeed(j)?`<button class="btn small primary" data-a="jobYes" data-v="${ref}">면접 보기</button> ${no}`:`<span class="pill good">${j.ivOk?'합격':'제의'}</span> <button class="btn small" data-a="jobYes" data-v="${ref}">수락 검토</button> ${no}`; }
-  if(j&&j.done)return `<span class="pill">${j.ivRes&&j.ivRes.res==='fail'?'면접 탈락':'제의 종료'}</span>`;
+  if(j)return `<span class="pill">${j.ivRes&&j.ivRes.res==='fail'?'면접 탈락':'제의 종료'}</span>`;
   const a=r.app; if(a)return !a.done?`<span class="pill">서류 심사 · ${dmd(a.resD)} 발표</span>`:`<span class="pill">${a.res==='fail'?'서류 탈락':'공모 종료'}</span>`;
   if(r.why)return `<span class="small muted">${esc(r.why)}</span>`;
   return `<button class="btn small primary" data-a="gmApply" data-v="${r.tid}">지원</button> <span class="small">서류 ${r.lv}${hq('명성, 최근 3시즌 성적, 그 구단과의 관계, 구단주 성향을 보고 서류를 봅니다. 실제 결과는 조금씩 다를 수 있습니다.','서류 가능성')}</span>`; }

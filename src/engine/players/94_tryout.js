@@ -77,6 +77,7 @@ function tryRegN(tid){ return domesticRegN(tid,tryNextY()); }
 function tryWhy(p,tid,ys,noCap){ const T=tryCur(); if(!T||!p||!T.ids.includes(p.id))return '트라이아웃 대상이 아닙니다.'; if(p.team!=null)return '이미 다른 구단과 계약했습니다.';
   const k=tryKindOf(p); if(k==='ovs')return p.ovsWait?`해외 복귀 2년 유예 중이라 ${p.ovsWait}년 신인 드래프트로만 데려올 수 있습니다.`:`${tryDraftY(p)}년 신인 드래프트 참가 선수라 드래프트로만 데려올 수 있습니다.`;
   if(k!=='ud'&&!(T.ran&&G.day>=T.day))return `${dmd(T.day)} 테스트가 끝나야 계약할 수 있습니다.`; if(k==='ud'&&!ys)return '미지명 신인은 육성선수로만 계약할 수 있습니다.';
+  if(k==='ud'&&schUdNo(p,tid,T.y))return `${p.name}이(가) 이 구단의 육성 제안을 거절했습니다(다른 길을 알아보는 중).`; /* 12-19 stage 4 (91c schUdDecide) */
   if(G.day>T.close)return '계약 기간이 끝났습니다.';
   if((p.relT===tid&&G.day-(p.relD??-999)<365)||(p.relBan&&p.relBan[tid]>G.day&&!retOwnMin(p,tid)))return '방출한 구단은 1년 동안 다시 계약할 수 없습니다.'; if(retOwnMin(p,tid))return '해외 복귀 우선협상을 마친 원소속 구단은 무적 선수 계약(복귀 요구액 이상)으로만 다시 데려올 수 있습니다.';
   if(p.wv)return '웨이버 공시 중입니다.';
@@ -101,9 +102,10 @@ function trySal(p,ys,tid){ const m=WORLD_BUILD?MIN_SAL:minSalOf(tryCapSeason());
 /* What signing him costs the club now: salary plus a one-time unsigned-FA compensation to his old club (freeFaSettle). Shared by the list, button and confirm (QC 12-18 #1) */
 function tryCost(p,ys,tid){ const sal=trySal(p,ys,tid), comp=faLeftComp(p,tid), L=p&&p.faLeft; return {sal,comp,from:L?L.from:null,g:L?L.g:null}; }
 function trySign(id,tid,ys){ tid=tid??G.user; const p=G.players[id]; const why=tryWhy(p,tid,!!ys); if(why)return why; const T=tryCur(), k=tryKindOf(p), sal=trySal(p,!!ys,tid);
+  if(k==='ud'&&!schUdDecide(p,tid,T.y))return `${p.name}이(가) 육성 제안을 받아들이지 않았습니다(다른 길을 알아보는 중). 올해는 이 구단 제안을 다시 듣지 않습니다.`; /* 12-19 stage 4: an undrafted player answers each club once a year; a club close to his high school is answered yes a little more often (same rule for every club, hashed) */
   const cc=domesticCapCheck(p,tid,sal,'try'+p.id,tryCapSeason()); postCapMark(tid,p.id,tryCapSeason()); freeFaSettle(p,tid); /* review 12-05 #79: compensation to the old club, FA contract record (signFree path) */
   p.team=tid; p.sal=sal; p.yrs=1; p.ys=!!ys; p.e1=false; delete p.freeSince; delete p.freeDay; delete p.udY; if(tryNextY())p.joinY=G.year+1; else delete p.joinY; p.mor=clamp((p.mor??55)+8,0,100);
-  p.tryS={y:T.y,k,ys:!!ys,tid,d:G.day}; delete p.tryK; delete p.tryRetY; try{ draftClassPrune(); }catch(e){} /* 계약한 선수는 어떤 길이든 드래프트 명단에 남지 않는다 */
+  p.tryS={y:T.y,k,ys:!!ys,tid,d:G.day}; delete p.tryK; delete p.tryRetY; delete p.udNo; try{ draftClassPrune(); }catch(e){} /* 계약한 선수는 어떤 길이든 드래프트 명단에 남지 않는다 */
   mvLog('트라이아웃',p,null,tid,`${ys?'육성선수':'정식 선수'} · 연 ${money(sal)}`,sal); story(p,`${T.y} ${k==='ud'?'드래프트 미지명 뒤':'KBO 공개 트라이아웃'} · ${tname(tid)} ${ys?'육성선수':'정식'} 계약`,'move');
   try{ milLate(p,tid); }catch(e){}
   (G.tryLog=G.tryLog||[]).push({y:T.y,id:p.id,tid,k,ys:!!ys,d:G.day,pos:p.isP?'P':p.pos,age:p.age}); if(G.tryLog.length>300)G.tryLog.shift();
