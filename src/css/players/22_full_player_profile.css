@@ -38,6 +38,7 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
 .pf-pro h3{color:var(--good)}.pf-con h3{color:var(--bad)}
 .pf-pos-mini>.card>p.small.muted:last-of-type{display:none}.pf-pos-mini .posfit{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:1099px){.pf-fmcard{display:none!important}}
+@media(min-width:1100px){#sheet .pf-cmp-x{display:none!important}} /* cafe 1161: compare actions in the toolbar only where the PC card (pf-fm-pay) is hidden */
 @media(min-width:1100px){
   .pf-screen .pf-contract-head{display:none}
   .pf-screen .pf-toolbar{position:fixed;right:16px;bottom:12px;z-index:30;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:70vw;padding:6px 8px;background:#0b1116e6;border:1px solid var(--line2);border-radius:6px;box-shadow:0 6px 18px #0009}

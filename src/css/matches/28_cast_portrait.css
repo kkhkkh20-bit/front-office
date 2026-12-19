@@ -248,9 +248,9 @@ html #sheet .cast.match-dashboard[data-view="field"] .md-field-panel{grid-templa
  .match-dashboard:has(.md-pitch-detail[open]) .cs-3d[data-state="fallback"] .cs-3d-acts{right:auto!important;left:12px!important}
 }
 
-/* cafe 12-19: viewer zoom buttons on the 3D stage (top left, the settings menu is top right) */
-.cs-zoom{display:none;position:absolute;left:10px;top:8px;z-index:12;gap:4px}
-.cs-stage[data-renderer="ready"]>.cs-zoom{display:flex}
-.cs-zoom button{min-width:34px;min-height:32px;padding:0 8px;background:#18221e;color:#fff;border:1px solid #ffffff4d;border-radius:4px;font-size:16px;font-weight:800;line-height:1;cursor:pointer}
-.cs-zoom button:hover{background:#24332d}
+/* cafe 12-19 viewer zoom; cafe 1160: moved off the field into the pitch row, left of 투구판, same look as the 투구판 summary. Only while 3D runs */
+.cs-zoom{display:none;flex:none;align-self:center;gap:4px;margin-right:6px}
+.match-dashboard:has(.cs-stage[data-renderer="ready"]) .md-pitch-dock>.cs-zoom{display:flex}
+.cs-zoom button{min-width:30px;min-height:29px;padding:0 6px;background:#24364c;color:#f2f7ff;border:1px solid #3d5166;border-radius:var(--r,4px);font-size:14px;font-weight:700;line-height:1;cursor:pointer}
+.cs-zoom button:hover{background:#2e4560}
 #cs-3d{touch-action:pan-x pan-y}
