@@ -5,13 +5,13 @@ const RS_PICK_HEADERS=['지명 연도','지명 구단','지명 방식','지명 �
 const RS_FIELD_HEADERS=['이름','생년월일','연도','당시 구단','포지션','경기','선발','이닝','PO','A','E','도루허용','도루저지','포일'];
 const rsPickExtra=g=>g?.rosterSet?.pastPicks||g?.rsPastPicks||[];
 function rsHistoryBook(g,empty=false){
-  const out=rsHeritageBook(g,empty), picks=rsPickExtra(g), field=[];
+  const out=rsHeritageBook(g,empty), picks=rsPickExtra(g), field=[], noOf=g&&g===G?rsNoOfAll(g):()=>'';
   if(picks.length||empty)out.지명이력=[RS_PICK_HEADERS.slice(),...picks.map(({d,name,birth,pos,school})=>
     [d.y,d.club,d.kind,d.round??'',d.no??'',name,birth,pos,school])];
   if(g)for(const p of rsListed())if(p.rsField?.length)for(const a of p.rsField){
-    field.push([p.name,exlBirth(p),a.y,a.club,a.pos,a.g,a.gs,a.o==null?'':ipStr(a.o),a.po,a.a,a.e,a.sb,a.cs,a.pb].map(v=>v??''));
+    field.push([p.name,exlBirth(p),a.y,a.club,a.pos,a.g,a.gs,a.o==null?'':ipStr(a.o),a.po,a.a,a.e,a.sb,a.cs,a.pb,noOf(p)].map(v=>v??''));
   }
-  if(field.length||empty)out.수비기록=[RS_FIELD_HEADERS.slice(),...field];
+  if(field.length||empty)out.수비기록=[[...RS_FIELD_HEADERS,RS_NO],...field];
   return Object.assign(out,rsYearsBook(g,empty));
 }
 function rsExtraRows(book,k,max,required,res,visit){

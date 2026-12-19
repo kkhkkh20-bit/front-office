@@ -111,6 +111,7 @@
       "src/engine/players/22g_editor_profile.js",
       "src/engine/players/22h_patch.js",
       "src/engine/players/22i_roster_set.js",
+      "src/engine/players/22ia_roster_numbers.js",
       "src/engine/players/22q_roster_traits.js",
       "src/engine/players/22r_roster_world.js",
       "src/engine/players/22s_roster_careers.js",
