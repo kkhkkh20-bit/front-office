@@ -83,6 +83,7 @@ globalThis.__tr644UiSrc=()=>{
 globalThis.__xlsx1213=()=>{ const ff=require('../vendor/fflate.min.js'); globalThis.fflate=ff; require('../assets/vendor/frontoffice-xlsx-v3.js'); return {X:globalThis.FrontOfficeXlsx,ff}; };
 globalThis.__src1205k=rel=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8');
 globalThis.__bytes1212=rel=>fs.readFileSync(path.join(__dirname,'..',rel)); /* patch-note picture files (12-12) */
+globalThis.__deflate1219=t=>require('node:zlib').deflateRawSync(Buffer.from(String(t))).length; /* save size after the save worker's deflate-raw (12-19 Japan farm) */
 globalThis.__siteTitle1212=()=>require('./lib/site-title.cjs'); /* title-page update popup builder (restored 12-13: lost in merges twice) */
 globalThis.__obsUiSrc=()=>{
   const s=fs.readFileSync(path.join(__dirname,'..','src/ui/staff/33d_obs_watch.js'),'utf8');
@@ -50094,6 +50095,77 @@ function retTimeline1219(book1,book2,chron){const src=__p2s1203('src/ui/career/6
 T('[12-18 retired number tenure] 이적 전 직접 지정한 영구결번은 같은 해 옛 구단의 단장 연대기에 남는다',()=>{const row={y:2030,no:19,name:'이적 전 선수',pid:890};const h=retTimeline1219([row],[],[{tid:1,k:'retNo',y:2030,d:3000,gm:1,ref:890,t:'이적 전 선수 19번 영구결번 지정'}]);ok(h.includes('구단1-2030 19번 이적 전 선수 영구결번'),'이적한 해에 직접 지정한 옛 구단 영구결번 누락');ok(h.includes('구단1-2030 단장 취임')&&h.includes('구단2-2030 단장 취임'),'두 구단 취임 모두 유지');});
 T('[12-18 retired number tenure] 부임 전에 AI가 지정한 영구결번은 개인 연대기에 넣지 않는다',()=>{const h=retTimeline1219([],[{y:2030,no:31,name:'부임 전 선수',pid:891,auto:true}],[{tid:2,k:'retNo',y:2030,d:3001,gm:0,ref:891,t:'부임 전 선수 31번 영구결번'}]);ok(!h.includes('부임 전 선수'),'AI 지정 결번을 새 단장의 개인 연대기로 표시');});
 T('[12-18 retired number tenure] 옛 결번 장부만 남은 행은 단장 개인 지정으로 단정하지 않는다',()=>{const h=retTimeline1219([],[{y:2030,no:32,name:'옛 장부 선수',pid:892}],[]);ok(h.includes('<i>구단 결번</i>구단2-2030 32번 옛 장부 선수 영구결번'),'출처 없는 예전 연도는 구단 기록으로만 표시');});
+T('[12-19 일본 2군] 새 세계에는 2군이 없고, 일본 시즌에 조직마다 지배하 70명 이하(목표 66)와 육성 6~9명을 해시로 만들며 이스턴 7·웨스턴 5구단이 실제 2군 경기를 치른다 · 주 난수 그대로 · 저장 크기 +10% 이하',()=>{
+  ovgmFixture();ok(!Array.isArray(G.ovr?.JF),'새 세계에는 2군 없음');
+  const raw0=__deflate1219(JSON.stringify(G));
+  ovgDaily();const y=G.year,[a]=ovgmBounds('NPB',y),calls=__rngCalls(),st=__rngState();
+  for(G.day=a;G.day<a+30;G.day++)ovgDaily();
+  ok(__rngCalls()===calls&&__rngState()===st,'주 난수 그대로');
+  const J=G.ovr.jf;ok(Array.isArray(G.ovr.JF)&&J&&J.y===y&&ovjfBuild()===0,'일본 시즌에 한 번만 생성');
+  for(let c=0;c<OVL_C.NPB.length;c++){
+    const held=ovjfUpper(c).length+ovjpAbroad(c),ik=ovjfIkN(c);
+    ok(held<=OVJP_ORG&&held>=OVJF.org-2,'지배하 '+c+': '+held);ok(ik+J.up[c]>=6&&ik+J.up[c]<=9,'육성 '+c+': '+ik+' + 지배하 전환 '+J.up[c]);
+    ok(ovgmWinterRoom('NPB',c).room===OVJP_ORG-ovgmCompact().filter(e=>e.lg==='NPB'&&e.c===c&&!e.fa&&!e.dfa).length-ovjpAbroad(c)&&ovjpAbroad(c)>=ovjfHeld(c),'정원 계산에 2군 지배하 포함');
+  }
+  ok(ovjfTable(0).length===7&&ovjfTable(1).length===5&&ovjfTable(0).every(r=>ovjfDiv(r.c)===0),'이스턴 7 · 웨스턴 5');
+  const games=OVL_C.NPB.map((_,c)=>J.W[c]+J.Lo[c]+J.T[c]);
+  ok(games.every(n=>n>=12&&n<=22),'30일 2군 경기 수 '+games.join(','));
+  ok(J.W.reduce((s,v)=>s+v,0)===J.Lo.reduce((s,v)=>s+v,0),'승패 합 일치');
+  const f=G.ovr.JF.find(e=>e.jf?.y===y&&ovsPlatePlayed(e.jf));ok(f&&ovjfLines(f).some(l=>l.lvl==='NPB 2군'&&l.live),'2군 진행 중 기록');
+  ok(G.ovr.JF.every(e=>!ovrAll().includes(e)&&ovrGet(e.i)===e&&wpsGet(e.i)===e),'2군은 해외 명단 순회 밖, 선수 조회는 됨');
+  const avg=L=>L.reduce((s,e)=>s+wpsOvr(e),0)/L.length;ok(avg(G.ovr.JF)<avg(ovrAll().filter(e=>e.lg==='NPB')),'2군 평균 능력이 1군보다 낮음');
+  ok([...G.ovr.JF,...ovrAll()].every(e=>!(e.L||[]).some(l=>(l.l||l.lvl)==='NPB 2군')),'2군 기록은 1군 줄(e.L)에 섞지 않음');
+  const side=G.ovr.JF.filter(e=>!e.ik&&e.c===0),reg=new Set(G.ovl.NPB.cur.gm.jpRoster.map(String));
+  ok(side.length&&side.every(e=>!reg.has(String(e.i)))&&G.ovr.JF.filter(e=>e.ik).every(e=>!reg.has(String(e.i))),'2군·육성은 1군 등록 명단 밖');
+  const strip=()=>{const o=JSON.parse(JSON.stringify(G));delete o.ovr.JF;delete o.ovr.jf;for(const e of [...o.ovr.L,...(o.wps?.L||[]),...(o.ovr.A||[])]){delete e.jf;delete e.jfL;}return __deflate1219(JSON.stringify(o));};
+  const s1=__deflate1219(JSON.stringify(G)),s0=strip();ok(s1-s0<=s0*.1,'저장 증가 '+((s1-s0)/s0*100).toFixed(1)+'% (압축 '+s0+' → '+s1+', 새 세계 '+raw0+')');
+  G=JSON.parse(JSON.stringify(G));G.day++;ovgDaily();ok(G.ovr.jf.d>=G.day-1,'저장·불러오기 뒤에도 계속');
+});
+T('[12-19 일본 2군] 1군 부상·부진 선수는 2군 선수와 맞바꾸고(1군 명단 크기 유지) 등록·말소 수를 세며 말소 후 10일 재등록 금지 · 사용자 구단도 같은 규칙',()=>{
+  ovgmFixture();ovgDaily();const y=G.year,lg='NPB',[a,b]=ovgmBounds(lg,y),c=0;
+  ok(!ovgmTake(lg,c)&&ovgmSlot(lg,c).user,'일본 구단 취임');
+  G.day=a;ovgDaily();G.day++;ovgDaily();
+  const gm=G.ovl.NPB.cur.gm,size=()=>ovrAll().filter(e=>e.lg===lg&&e.c===c).length,n0=size(),calls=__rngCalls();
+  const e=ovrAll().find(e=>e.lg===lg&&e.c===c&&e.rr&&gm.jpRoster.includes(e.i)&&ovjfMovable(e));ok(e,'준비');
+  e.ij={y,f:(G.day+1-a)/(b-a),d:40};G.day++;ovgDaily();
+  ok(e.lg==='JF'&&ovjfClub(c).includes(e)&&size()===n0,'부상 선수 2군행, 1군 명단 크기 유지');
+  ok(!gm.jpRoster.includes(e.i)&&ovjpUntil({id:e.i})===G.day+10,'말소와 10일 대기');
+  const up=ovrAll().find(x=>x.c===c&&(x.moves||[]).some(m=>m.from==='JF'&&m.d===G.day));ok(up&&!!up.P===!!e.P&&!up.ik,'같은 쪽 2군 지배하 선수 승격');
+  ok(G.ovr.jf.sw[c]>=1&&(ovgmSlot(lg,c).log||[]).some(l=>/2군/.test(JSON.stringify(l))),'단장실 기록');
+  const w=ovrAll().find(x=>x.lg===lg&&x.c===c&&x.rr&&!x.P&&gm.jpRoster.includes(x.i)&&ovjfMovable(x)&&ovjfClub(c).some(f=>!f.ik&&!f.P&&f.ps===x.ps&&!ovjfHurt(f,y)));ok(w,'부진 준비');
+  for(const k of ['con','pow','eye'])w.r[k]=25;const f=ovjfClub(c).find(f=>!f.ik&&!f.P&&f.ps===w.ps&&!ovjfHurt(f,y));for(const k of ['con','pow','eye'])f.r[k]=78;
+  for(let k=0;k<7;k++){G.day++;ovgDaily();}
+  ok(w.lg==='JF'&&f.lg==='NPB'&&size()===n0,'부진 선수와 2군 선수 교체');
+  for(let k=0;k<14;k++){G.day++;ovgDaily();}
+  const J=G.ovr.jf;ok(J.reg[c]>0&&J.off[c]>0&&OVL_C.NPB.every((_,k)=>J.reg[k]>=0),'등록·말소 수 '+J.reg[c]+'/'+J.off[c]);
+  ok(__rngCalls()===calls,'주 난수 그대로');
+});
+T('[12-19 일본 2군] 육성 지배하 전환(7월 말 마감), 시즌 뒤 2군 기록 보관, 10월 육성 지명, 12월 현역 드래프트(구단마다 1명까지), 새해 나이·계약',()=>{
+  ovgmFixture();ovgDaily();const y=G.year,lg='NPB',[a,b]=ovgmBounds(lg,y);
+  for(G.day=a;G.day<a+12;G.day++)ovgDaily();
+  const calls=__rngCalls(),c=1,ik=ovjfClub(c).filter(e=>e.ik).sort((p,q)=>p.i-q.i)[0];for(const k in ik.r)ik.r[k]=70;ik.a=20;
+  for(let k=0;k<7;k++){G.day++;ovgDaily();}
+  ok(!ik.ik&&G.ovr.jf.up[c]>=1&&ik.ct.y===2,'육성 → 지배하 등록');
+  const ik2=ovjfClub(c).find(e=>e.ik);for(const k in ik2.r)ik2.r[k]=70;ik2.a=20;
+  ok(ovjfConvert(c,y,dnum(y,8,1))===0&&ik2.ik,'7월 31일 뒤에는 전환 없음');
+  const f=G.ovr.JF.find(e=>e.jf?.y===y&&ovsPlatePlayed(e.jf)),g=f.jf.g;
+  G.day=b+1;ovjfSeasonEnd();const last=(f.jfL||[]).slice(-1)[0];
+  ok(!f.jf&&last&&last.y===y&&last.g===g&&!last.sim&&ovjfLines(f)[0].lvl==='NPB 2군','시즌 뒤 2군 기록 보관');
+  ok(G.ovr.jf.h[0].y===y&&ovjfTable(0,y).length===7,'2군 순위 보관');
+  G.day=ovgmDraftDate(lg,y);ovjdTick();
+  const picks=G.ovr.JF.filter(e=>e.ogDraft?.ik&&e.ogDraft.y===y);
+  ok(picks.length>0&&picks.every(e=>e.ik&&e.jfY===y+1&&e.ct.y===OVJF.ikYears&&e.na==='일본'),'육성 지명 '+picks.length+'명');
+  ok(OVL_C.NPB.every((_,k)=>ovjfIkN(k)<=ovjfIkTarget(k))&&!G.ovr.JF.some(e=>e.ik&&e.ct.y<=1&&e.jfY<=y),'계약 끝난 육성 정리 뒤 지명');
+  ok(ovjdTick()===0,'한 해 한 번');
+  G.day=dnum(y,12,9);const n=ovjdTick(),M=G.ovr.jf.ad.m;ok(n>0&&n===M.length,'현역 드래프트 '+n+'명');
+  const lost={},got={};for(const [,f0,t0] of M){lost[f0]=(lost[f0]||0)+1;got[t0]=(got[t0]||0)+1;}
+  ok(Object.values(lost).every(v=>v===1)&&Object.values(got).every(v=>v===1)&&M.every(([id,f0,t0])=>f0!==t0&&wpsGet(id).c===t0&&wpsGet(id).adY===y),'구단마다 1명까지, 소속 이동');
+  const one=G.ovr.JF.find(e=>!e.ik&&e.jfY<=y&&e.a<=27&&e.ct.y>=2),age=one.a,ct=one.ct.y,pick=picks[0],pa=pick.a;
+  G.year++;ovjfYear();
+  ok(one.a===age+1&&one.ct.y===ct-1&&pick.a===pa&&pick.ct.y===OVJF.ikYears,'새해 나이·계약 (지명 선수는 다음 해부터)');
+  ok(G.ovr.jf.y===G.year&&G.ovr.jf.W.every(v=>v===0)&&G.ovr.jf.h[0].y===y,'새 시즌 2군 순위');
+  ok(__rngCalls()===calls,'주 난수 그대로');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
