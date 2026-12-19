@@ -51204,6 +51204,77 @@ T('[12-19 통합 번호] 화면: 바뀐 적 있는 구단만 연대기에 구단
   ok(h.includes('이름 변경')&&h.includes('매각')&&h.includes('모기업 옛모기업')&&h.includes('모기업 '+s.parent.name)&&h.includes('~'+(y-2)+'년')&&h.includes((y-1)+'년~')&&h.includes('새 운영 주체'),'시기 줄 내용');
   const p=playersOf(G.user)[0]; ok(F.uidTag('P',p.id)===' · P'+p.id&&F.uidTag('C',tid)===' · C'+tid&&F.uidTag('P','staff:없는사람')===''&&F.uidTag('P',null)==='','번호 표시');
 });
+/* 12-19 unified ids, stage d (22w_roster_past, 72x_roster_past): people who retired before the start and former clubs, from the roster file */
+const past1219=()=>{ const {w0,book}=uid1219Book(), y=G.year;
+  const ph=RS_PAST_PH, lh=RS_PAST_LH, ch=RS_PAST_CH, shh=RS_PAST_SH, mk=(h,o)=>h.map(k=>o[k]??'');
+  const sheets={[RS_PAST_P]:[ph,mk(ph,{[RS_NO]:'r1',이름:'옛타자',생년월일:'1950-03-01',포지션:'SS',국적:'한국','입단 연도':1972,'은퇴 연도':1985,소속:'검수 옛구단',수상:'MVP 1회',소개:'검수 & 인물'}),mk(ph,{[RS_NO]:'r2',이름:'옛투수',포지션:'투수',등판:300,승:120,패:90,이닝:'1800.2',탈삼진:1500,자책점:650,WAR:41.26}),mk(ph,{[RS_NO]:'r3',이름:'이름만'})],
+    [RS_PAST_L]:[lh,mk(lh,{[RS_NO]:'r1',연도:1973,[RS_CNO]:'oc1',경기:100,타석:420,타수:380,안타:110,홈런:9,타점:50,도루:12,볼넷:30,WAR:3.1}),mk(lh,{[RS_NO]:'r1',연도:1972,'당시 구단':'글자 구단',경기:60,타석:200,타수:180,안타:45,홈런:2,타점:20,도루:3,볼넷:15,WAR:0.8})],
+    [RS_PAST_C]:[ch,mk(ch,{[RS_CNO]:'oc1',이름:'검수 옛구단',도시:'검수시','창단 연도':1970,'해체 연도':1990,모기업:'옛모기업',구장:'옛구장','후신 구단':3,소개:'사라진 구단'})],
+    [RS_PAST_S]:[shh,mk(shh,{[RS_CNO]:'oc1',연도:1973,순위:2,승:70,패:50,무:6,결과:'준우승'})]};
+  const run=b=>{ G=structuredClone(w0); worldReset(); const rng=__rngCalls(), r=rosterSetApply(b); return {r,rng:__rngCalls()-rng}; };
+  return {w0,book,sheets,run,y,mk}; };
+T('[12-19 통합 번호] 은퇴 인물·옛 구단: 파일의 네 시트를 그대로 보관하고, 기록 수준은 시즌 기록·요약·이름만 셋이며, 다시 내보내도 같다',()=>{
+  const {book,sheets,run}=past1219(), a=run({...book,...sheets}), z=rsPast(G);
+  ok(!a.r.errors.length&&a.rng===0&&z&&z.people.length===3&&z.clubs.length===1&&a.r.pastPeopleN===3&&a.r.pastClubN===1,'불러오기 '+a.r.errors.slice(0,2)+' 난수 '+a.rng);
+  const [p1,p2,p3]=['r1','r2','r3'].map(n=>rsPastPerson(n));
+  ok(rsPastLv(p1)===2&&rsPastLv(p2)===1&&rsPastLv(p3)===0,'기록 수준 '+[p1,p2,p3].map(rsPastLv));
+  ok(p1.L.length===2&&p1.L[0].y===1972&&p1.L[1].cno==='OC1'&&rsPastLineClub(p1.L[1])==='검수 옛구단'&&rsPastLineClub(p1.L[0])==='글자 구단','시즌 줄은 연도순, 옛 구단 번호는 이름으로');
+  const t=rsPastTotals(p1); ok(t.h===155&&t.hr===11&&t.g===160&&t.war===3.9&&p2.tot.o===5402&&rsPastIp(p2.tot.o)==='1800.2'&&p2.tot.war===41.3,'통산은 시즌 줄 합계, 이닝은 아웃 수로 '+JSON.stringify(t));
+  const c=rsPastClub('oc1'); ok(c.succ===3&&c.S.length===1&&c.S[0].res==='준우승'&&c.y1===1990,'옛 구단과 시즌 성적');
+  const keep=JSON.stringify(z), out=rosterSetWorkbook('다시','',G.year);
+  ok([RS_PAST_P,RS_PAST_L,RS_PAST_C,RS_PAST_S].every(k=>Array.isArray(out[k])&&out[k].length===sheets[k].length),'내보내기에 네 시트');
+  const b=run({...book,[RS_PAST_P]:out[RS_PAST_P],[RS_PAST_L]:out[RS_PAST_L],[RS_PAST_C]:out[RS_PAST_C],[RS_PAST_S]:out[RS_PAST_S]});
+  ok(!b.r.errors.length&&JSON.stringify(rsPast(G))===keep,'내보낸 시트를 다시 읽으면 같다 '+b.r.errors.slice(0,2));
+});
+T('[12-19 통합 번호] 은퇴 인물·옛 구단: 시트가 없는 파일은 결과가 그대로이고, 선수·구단·은퇴 기록·선수 번호를 건드리지 않는다',()=>{
+  const {book,sheets,run}=past1219(), strip=g=>{ const o=structuredClone(g); delete o.uid; if(o.rosterSet)delete o.rosterSet.past; return JSON.stringify(o); };
+  run(book); const plain=strip(G), had=!!(G.rosterSet&&G.rosterSet.past), n0=G.nextId, arch0=Object.keys(G.arch||{}).length, teams0=G.teams.length;
+  run({...book,...sheets});
+  ok(!had&&strip(G)===plain,'시트가 있는 파일과 없는 파일의 나머지 저장이 다름');
+  ok(G.nextId===n0&&Object.keys(G.arch||{}).length===arch0&&G.teams.length===teams0&&!Object.values(G.players).some(p=>p.name==='옛투수'),'선수 번호·은퇴 기록·구단 수가 바뀜');
+  const head=run({...book,[RS_PAST_P]:[RS_PAST_PH],[RS_PAST_C]:[RS_PAST_CH]}); ok(!head.r.errors.length&&!rsPast(G),'제목 줄만 있는 시트는 아무것도 만들지 않는다');
+});
+T('[12-19 통합 번호] 은퇴 인물·옛 구단: 게임 시작 뒤 연도·없는 번호·크기가 안 맞는 기록은 줄을 알려 주고 아무것도 넣지 않는다',()=>{
+  const {book,sheets,run,y,mk}=past1219(), bad=(k,row,word)=>{ const b=structuredClone({...book,...sheets}); b[k].push(row); const r=run(b); ok(r.r.errors.some(e=>e.includes(word))&&!rsPast(G),k+' '+word+' → '+r.r.errors.slice(0,2)); };
+  bad(RS_PAST_L,mk(RS_PAST_LH,{[RS_NO]:'r1',연도:y}),'게임 시작 전');
+  bad(RS_PAST_L,mk(RS_PAST_LH,{[RS_NO]:'없음',연도:1980}),'은퇴인물 시트에 없는');
+  bad(RS_PAST_L,mk(RS_PAST_LH,{[RS_NO]:'r1',연도:1980,[RS_CNO]:'없는구단'}),'구단번호');
+  bad(RS_PAST_P,mk(RS_PAST_PH,{[RS_NO]:'r9',이름:'틀린 기록',타수:100,안타:200,타석:300}),'타석·타수·안타');
+  bad(RS_PAST_P,mk(RS_PAST_PH,{[RS_NO]:'R1',이름:'같은 번호'}),'두 번');
+  bad(RS_PAST_S,mk(RS_PAST_SH,{[RS_CNO]:'oc1',연도:1973,순위:1}),'두 번');
+  bad(RS_PAST_C,mk(RS_PAST_CH,{[RS_CNO]:'oc2',이름:'미래 구단','해체 연도':y+3}),'게임 시작 전');
+});
+T('[12-19 통합 번호] 은퇴 인물·옛 구단: 시즌 기록은 2,000명까지 보관하고 넘는 인물은 통산 한 줄로 남는다',()=>{
+  const {book,sheets,run,mk}=past1219(), b={...book,...sheets,[RS_PAST_P]:[RS_PAST_PH],[RS_PAST_L]:[RS_PAST_LH]}, N=RS_PAST_FULL+5;
+  for(let i=0;i<N;i++){ b[RS_PAST_P].push(mk(RS_PAST_PH,{[RS_NO]:'m'+i,이름:'인물'+i})); b[RS_PAST_L].push(mk(RS_PAST_LH,{[RS_NO]:'m'+i,연도:1980,경기:10,타석:30,타수:28,안타:7})); }
+  const r=run(b), z=rsPast(G), lv=z.people.map(rsPastLv);
+  ok(!r.r.errors.length&&z.people.length===N&&lv.filter(x=>x===2).length===RS_PAST_FULL&&lv.filter(x=>x===1).length===5&&!lv.includes(0),'보관 수준 '+r.r.errors.slice(0,1)+' '+lv.filter(x=>x===2).length+'/'+lv.filter(x=>x===1).length);
+  ok(r.r.notes.some(n=>n.includes(RS_PAST_P)&&n.includes('5명'))&&rsPastTotals(z.people[N-1]).h===7,'안내와 통산 한 줄 '+r.r.notes.filter(n=>n.includes(RS_PAST_P)));
+});
+T('[12-19 통합 번호] 은퇴 인물·옛 구단: 등록부 번호는 파일 번호에 묶여 두 번 맞춰도 같고, 인물은 은퇴 인물로, 구단은 옛 구단으로 읽힌다',()=>{
+  const {book,sheets,run}=past1219(); run({...book,...sheets}); const rng=__rngCalls(), n0=G.nextId; uidSync();
+  const U=structuredClone(G.uid), pn=U.p['pre:R1'], cn=U.c['old:OC1'];
+  ok(pn>=UID_P0&&cn>=UID_OLD0&&U.p['pre:R2']!==pn&&U.p['pre:R3']!=null,'번호 '+pn+'/'+cn);
+  ok(uidSync()===0&&JSON.stringify(G.uid)===JSON.stringify(U)&&__rngCalls()===rng&&G.nextId===n0,'두 번째 맞추기에서 바뀜');
+  G=JSON.parse(JSON.stringify(G)); migrateDraft(); const U1=JSON.stringify(G.uid); G=JSON.parse(JSON.stringify(G)); migrateDraft(); ok(JSON.stringify(G.uid)===U1&&G.uid.p['pre:R1']===pn&&G.uid.p['pre:R3']===U.p['pre:R3']&&G.uid.c['old:OC1']===cn,'저장을 다시 불러오면 번호가 바뀜');
+  const who=personOf('pre:R1'), byN=personOf(pn), club=clubOf('old:OC1');
+  ok(who&&who.roles.some(r=>r.kind==='pre'&&r.lv===2)&&who.name==='옛타자'&&byN&&byN.name===who.name,'인물 읽기 '+JSON.stringify(who&&who.roles.map(r=>r.kind)));
+  ok(club&&club.kind==='old'&&club.name==='검수 옛구단'&&uidClubN('old:OC1')===cn&&uidOf('C','old:OC1')==='C'+cn,'구단 읽기 '+JSON.stringify(club&&club.kind));
+  const live=Object.values(G.players)[0]; ok(personOf(live.id).roles.every(r=>r.kind!=='pre')&&clubOf(0).kind!=='old','현역 선수·현재 구단은 그대로');
+});
+T('[12-19 통합 번호] 화면: 기록실의 은퇴 인물·옛 구단은 기록 수준에 맞춰 보이고 이름을 이스케이프하며, 시트가 없으면 탭이 없다',()=>{
+  const {book,sheets,run}=past1219(); run({...book,...sheets});
+  const esc=x=>String(x??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'), A={}, UI={}, csec=(t,b)=>'<section>'+t+b+'</section>';
+  const mkF=()=>new Function('A','UI','esc','csec','render','G','rsPast','rsPastHas','rsPastLv','rsPastIp','rsPastPerson','rsPastClub','rsPastLineClub','rsPastTotals','fmt3','POSK','tfull','tshort','clamp',__qc1217Src('src/ui/players/72x_roster_past.js')+';return {rsPastRoom};')(A,UI,esc,csec,()=>{},G,rsPast,rsPastHas,rsPastLv,rsPastIp,rsPastPerson,rsPastClub,rsPastLineClub,rsPastTotals,fmt3,POSK,tfull,tshort,clamp), F=mkF();
+  const list=F.rsPastRoom(); ok(list.includes('옛타자')&&list.includes('인물 3')&&list.includes('옛 구단 1')&&list.includes('이름만')&&list.includes('155안타'),'인물 목록');
+  A.rsPastSel('p:r1'); const c1=F.rsPastRoom(); ok(c1.includes('시즌 기록')&&c1.includes('<td>1972</td>')&&c1.includes('검수 옛구단')&&c1.includes('글자 구단')&&c1.includes('MVP 1회')&&c1.includes('검수 &amp; 인물')&&!c1.includes('검수 & 인물'),'시즌 기록 인물 카드·이스케이프');
+  A.rsPastSel('p:r2'); const c2=F.rsPastRoom(); ok(c2.includes('120승 90패')&&c2.includes('1800.2이닝')&&c2.includes('통산 기록만 있는 인물')&&!c2.includes('<table'),'요약 인물 카드');
+  A.rsPastSel('p:r3'); const c3=F.rsPastRoom(); ok(c3.includes('이름만 남은 인물')&&!c3.includes('<table')&&!c3.includes('통산</b>'),'이름만 인물 카드');
+  A.rsPastSel('c:oc1'); const cc=F.rsPastRoom(); ok(cc.includes('열람 전용')&&cc.includes('준우승')&&cc.includes('모기업 옛모기업')&&cc.includes(esc(tfull(G.teams[3])))&&cc.includes('data-v="p:R1"'),'옛 구단 카드');
+  A.rsPastSel(''); A.rsPastK('c'); ok(F.rsPastRoom().includes('옛 구단 목록'),'옛 구단 목록');
+  const tab=__qc1217Src('src/ui/career/27_history.js'); ok(tab.includes("rsPastHas()?[['past','은퇴 인물·옛 구단']]:[]"),'탭은 시트가 있을 때만');
+  run(book); ok(!rsPastHas()&&mkF().rsPastRoom().includes('시트가 없습니다'),'시트 없는 세계');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

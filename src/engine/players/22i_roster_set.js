@@ -1026,6 +1026,7 @@ function rosterSetApply(sheets,images=null){
     rsSchoolApply(sheets,res,images); /* 학교 sheet (cafe 12-18): display names and logos only */
     rsApplyAwards(sheets.수상,res);
     rsApplyPicks(sheets,res);
+    rsPastApply(sheets,res); /* 12-19 stage d (22w): 은퇴인물·은퇴기록·옛구단·옛구단성적 */
   }
   apDirty();
   // last season's champion and the first rookie draft order (both only from the file)
@@ -1184,7 +1185,7 @@ function rosterSetWorkbook(title,author,year,opt){
   // cafe 12-16: every roster file carries the job-addressed staff sheet (names, ages, abilities, contracts). Old photo-only sheets still import.
   const staffSheet=rsStaffSheet();
   return {[RS_SHEET]:settings,'구단':clubSheet,'스태프':staffSheet,'선수':[exlHead(cols),...players.map((p,i)=>exlRow(cols,{num:i+1,...rsPlayerCells(p),...rsMindCells(p),...rsTwoCells(p),...rsCareerCells(p),pos:studio?exlRosterPos(p):p.pos,id:ids&&p.id<baseNext?p.id:'',ys:p.ys?'육성':'정식',...(studio?rsMilDraft(p):rsMilCells(p)),fran:rsFranExport(p,y),leg:rsLegExport(p),joinYr:iconJoinCell(p),icon:iconCell(p),sty:rsStyCell(p),styleMode:p.rsStyle?'직접':'',pno:noOf(p)}))],
-    ...rsWorldBook(G,studio),...rsSchoolBook(G,studio),...rsAwardBook(G,studio),...rsHistoryBook(G,studio),
+    ...rsWorldBook(G,studio),...rsSchoolBook(G,studio),...rsAwardBook(G,studio),...rsHistoryBook(G,studio),...rsPastBook(G,studio),
     '기록':[[...exlHead(statCols),RS_NO],...stats.map(s=>[...exlRow(statCols,s),s.pno||''])],
     '설명':[['시트','열','설명'],
       ['선수','번호·사진','사진 파일을 엑셀과 함께 zip으로 묶어 올리면 이름이 같은 선수에게 붙습니다. 번호로 지어도 됩니다(예: 12.jpg = 번호 12). 동명이인은 생년월일(예시준_20010406.jpg)이나 구단 폴더(사진/구단명/이름.jpg)로 구분합니다. 구단 로고는 로고/구단명.png. 워드마크(유니폼 가슴)·심볼(모자)은 선택이며 로고/구단명_워드마크.png, 로고/구단명_심볼.png로 넣습니다.'],
@@ -1225,7 +1226,7 @@ function rosterSetTemplate(year=RS_Y0){
   return {[RS_SHEET]:[['항목','값'],[RS_KEYS.title,'예시 로스터'],[RS_KEYS.author,''],[RS_KEYS.ver,'1'],[RS_KEYS.desc,'가상 예시입니다.'],[RS_KEYS.made,String(typeof GAME_VER!=='undefined'?GAME_VER:'')],[RS_KEYS.y,year],[RS_KEYS.league,''],[RS_KEYS.logo,''],[RS_KEYS.champ,''],[RS_KEYS.runner,''],
       ...TEAM_DEF.filter(d=>!d.exp).map((d,i)=>[rsPick(i+1),''])],
     '구단':[[...exlHead(EXL_CLUB.filter(([k])=>!['city','cap'].includes(k))),...RS_CLUB_HIST.map(x=>x[1]),...RS_CLUB_EXTRAS.map(x=>x[1])],[0,club,TEAM_DEF[0].nick,'','','']],
-    ...rsWorldBook(null,true),...rsSchoolBook(null,true),...rsAwardBook(null,true),...rsHistoryBook(null,true),
+    ...rsWorldBook(null,true),...rsSchoolBook(null,true),...rsAwardBook(null,true),...rsHistoryBook(null,true),...rsPastBook(null,true),
     '선수':[exlHead([RS_NUM_COL,...cols]),...[a,b,c].map((o,i)=>exlRow([RS_NUM_COL,...cols],{num:i+1,...o}))],
     '스태프':[exlHead(rsStaffCols())],
     '기록':[exlHead(statCols),

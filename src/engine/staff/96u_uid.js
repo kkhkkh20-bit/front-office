@@ -13,7 +13,7 @@
      (migrateDraft) and once a day, so the result is the same however often it runs. Nothing else is written; readers never write.
    Derived people that are not stored (overseas staff made from hashes, 96_club_common) get no number until a contract stores them.
    Number bands: main player ids (G.nextId) skip the band ovsNid owns (uidMainId), and ovsNid no longer reuses a retired id. */
-const UID_V=1, UID_P0=20000000, UID_HS0=5000, UID_UNI0=7000, UID_NT=9000, UID_OLD0=20000;
+const UID_V=1, UID_P0=20000000, /* UID_OLD0 20000~: former clubs from roster files (stage d, 22w) */ UID_HS0=5000, UID_UNI0=7000, UID_NT=9000, UID_OLD0=20000;
 const UID_LG_BASE={MLB:1000,AAA:1100,AA:1200,NPB:1300,CPBL:1400,LMB:1500};
 /* league labels as stored today (season lines h.lvl / h.lg, 96_club_common ids, overseas keys) -> league number */
 const UID_L={'kr':1,'KBO':1,'1군':1,'퓨처스':2,'2군':2,'3군':3,'MLB':10,'AAA':11,'트리플A':11,'AA':12,'더블A':12,'NPB':20,'NPB 1군':20,'NPB 2군':21,'JF':21,
@@ -38,7 +38,7 @@ function uidPersonKey(s,kind){
   if(typeof s==='number')return Number.isInteger(s)&&s>=0?s:null;
   if(typeof s==='string'){
     let m=/^(?:P|pl:)?(\d+)$/.exec(s); if(m)return +m[1];
-    if(/^(staff|ob|agent|me|lore|rs):/.test(s)||s==='me')return s;
+    if(/^(staff|ob|agent|me|lore|rs|pre):/.test(s)||s==='me')return s;
     m=/^(?:mgr|gm):(.+)$/.exec(s); if(m)return 'staff:'+m[1];
     if(/^ob\d+$/.test(s)){ const ob=(G.ob||[]).find(o=>o.id===s); return ob&&typeof ob.fid==='number'?ob.fid:'ob:'+s; }
     return 'staff:'+s;
@@ -78,6 +78,10 @@ function uidSync(){
   for(const k of [...keys].sort()){ U.p[k]=U.pn++; n++; }
   const hs=Object.keys(G.schools||{}).filter(k=>!Object.hasOwn(U.c,'hs:'+k)).sort(); for(const k of hs){ U.c['hs:'+k]=U.hn++; n++; }
   const un=Object.keys(G.col?.P||{}).filter(k=>!Object.hasOwn(U.c,'uni:'+k)).sort(); for(const k of un){ U.c['uni:'+k]=U.un++; n++; }
+  /* stage d (22w_roster_past): pre-start people and former clubs of the roster file, by file number */
+  const Z=typeof rsPast==='function'?rsPast(G):null;
+  if(Z){ for(const k of Z.people.map(p=>'pre:'+p.no).filter(k=>!Object.hasOwn(U.p,k)).sort()){ U.p[k]=U.pn++; n++; }
+    for(const k of Z.clubs.map(c=>'old:'+c.no).filter(k=>!Object.hasOwn(U.c,k)).sort()){ U.c[k]=U.on=Math.max(UID_OLD0,+U.on||0); U.on++; n++; } }
   return n;
 }
 function uidPersonN(x,kind){ const k=uidPersonKey(x,kind); if(k==null)return null; if(typeof k==='number')return k; const P=G.uid&&G.uid.p; return P&&Object.hasOwn(P,k)?P[k]:null; }
@@ -94,6 +98,7 @@ function uidClubN(x,lg){
   m=/^([A-Za-z]+):(\d+)$/.exec(x); if(m&&Object.hasOwn(UID_LG_BASE,m[1]))return UID_LG_BASE[m[1]]+(+m[2]);
   if(Object.hasOwn(C,'hs:'+x))return C['hs:'+x];
   if(Object.hasOwn(C,'uni:'+x))return C['uni:'+x];
+  if(typeof x==='string'&&Object.hasOwn(C,x))return C[x]; /* a full registry key such as 'old:7' */
   return null;
 }
 /* uidOf('P', player | id | staff object | person key [, kind]) · uidOf('C', tid | 'MLB:3' | {lg,c} | school name [, lg]) · uidOf('L', label) · uidOf('T', key) */
@@ -111,7 +116,7 @@ function uidPeopleIndex(){
   for(const a of G.abroad||[])if(a&&Number.isInteger(a.id))put(a.id,{kind:'abroad',ref:a,name:a.name||null,lg:a.lg});
   return M;
 }
-const UID_ROLE_ORDER=['player','abroad','mgr','coach','gm','scout','analyst','med','owner','ceo','ovsStaff','school','college','reporter','agent','ob','ovr','retired'];
+const UID_ROLE_ORDER=['pre','player','abroad','mgr','coach','gm','scout','analyst','med','owner','ceo','ovsStaff','school','college','reporter','agent','ob','ovr','retired'];
 /* One person. x as in uidOf('P'). Returns null when nothing stored carries that number.
    {uid,n,name,kind (where he is now),ref,roles:[{kind,ref,name,tid?,seat?,market?,lg?,c?,school?}]}; roles are ordered current job first. */
 function personOf(x,kind,index){
@@ -123,6 +128,7 @@ function personOf(x,kind,index){
     const o=!p&&!a&&typeof ovrGet==='function'?ovrGet(n):null; if(o)roles.push({kind:'ovr',ref:o,name:o.n||null,lg:o.lg,c:o.c});
   }
   const L=(index||uidPeopleIndex()).get(n); if(L)for(const r of L)roles.push(r);
+  if(n>=UID_P0&&!roles.length&&typeof rsPast==='function'){ const P=(G.uid&&G.uid.p)||{}, key=typeof x==='string'&&x.startsWith('pre:')?x:Object.keys(P).find(k=>P[k]===n&&k.startsWith('pre:')), pp=key?rsPastPerson(key.slice(4)):null; if(pp)roles.push({kind:'pre',ref:pp,name:pp.name,lv:rsPastLv(pp)}); } /* stage d: retired before the start (roster file) */
   if(!roles.length)return null;
   roles.sort((a,b)=>UID_ROLE_ORDER.indexOf(a.kind)-UID_ROLE_ORDER.indexOf(b.kind)||(a.market?1:0)-(b.market?1:0));
   const top=roles[0];
@@ -141,8 +147,9 @@ function clubOf(x,lg,y){
     const nm=k==='AA'?row[0]+' '+row[1]+' 더블A':ovlNm(k,i);
     return {...base,kind:'ovs',lg:k,id:i,key:k+':'+i,name:nm,short:nm,ref:row,depts:()=>(typeof clubParLeague==='function'&&clubParLeague(k)?clubDepts(k,i,y):null)}; }
   if(n===UID_NT)return {...base,kind:'nt',lg:'nt',id:0,key:'nt',name:'국가대표',short:'대표팀',ref:null,depts:()=>null};
-  if(n>=UID_OLD0)return null; /* clubs from roster files: stage d */
   const C=(G.uid&&G.uid.c)||{}, key=Object.keys(C).find(k=>C[k]===n); if(!key)return null;
+  if(key.startsWith('old:')){ const oc=typeof rsPastClub==='function'?rsPastClub(key.slice(4)):null; if(!oc)return null; /* stage d: a former club from the roster file, read-only */
+    return {...base,kind:'old',lg:'kr',id:oc.no,key,name:oc.name,short:oc.name,ref:oc,depts:()=>null}; }
   const hs=key.startsWith('hs:'), name=key.slice(hs?3:4), ref=hs?G.schools&&G.schools[name]:G.col&&G.col.P&&G.col.P[name]; if(!ref)return null;
   const nm=hs&&typeof schNm==='function'?schNm(name):name;
   return {...base,kind:hs?'hs':'uni',lg:hs?'hs':'uni',id:name,key,name:nm,short:nm,ref,depts:()=>(hs?clubDepts('hs',name,y):null)};
