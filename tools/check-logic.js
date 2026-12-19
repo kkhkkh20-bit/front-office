@@ -51374,6 +51374,34 @@ T('[12-18 컴바인 화면 QA] 공개 자료가 있어도 실제 개인 테스�
   const a=__combineCardsQa101({state:{day:100,rows:{3:{name:'측정 선수',arm:120}}}}).combineView();
   ok(a.includes('신청 마감 D118'),'일반 화면에서 신청 마감일이 빠짐');
 });
+function __ggcSeasonQa102(rows={},G1={},UI1={},isMine=(t,y)=>t===1&&y!==2026){
+  const G2={year:2027,user:1,unemp:false,teams:[],awards:{},...G1};
+  const X={A:{},G:G2,UI:UI1,GG_PK:['C','1B','OF'],tgp:()=>0,lg2DivOn:()=>false,pitchStatsHidden:()=>false,awShown:a=>!!a,awSets:a=>[{gg:a.gg||{},cand:a.cand||{}},...(a.L1?[{gg:a.L1.gg||{},cand:a.L1.cand||{}}]:[])],ggBoard:(y,lg)=>rows[lg||0]||[],ggRaceNow:()=>({}),awP:()=>null,awbMine:isMine,cerFace:()=>'',esc:x=>String(x),awbTeam:(t,z,y)=>'구단'+t,awardSwitcher:()=>'',awardClassic:()=>false,ggPosName:x=>x,sum:a=>a.reduce((s,v)=>s+v,0),ggTrophyImg:()=>'',lg2Name:String};
+  const K=Object.keys(X);return new Function(...K,__src1122('src/ui/league/45e_gold_glove.js')+';return {ggcSeason,ggcPerson,ggNomineesView};')(...K.map(k=>X[k]));
+}
+T('[12-18 골든글러브 후보 화면 QA] 재편 전 옛 팀 후보를 현 구단 색으로 강조하지 않는다',()=>{
+  const a=__ggcSeasonQa102(), h=a.ggcPerson({id:44,name:'옛후보',t:1},2026,true,false,false);
+  ok(!h.includes('ggc-own')&&a.ggcPerson({id:44,name:'현재후보',t:1},2027,true,false,false).includes('ggc-own'),'옛 구단을 지금 소속으로 강조');
+});
+T('[12-18 골든글러브 후보 화면 QA] 우리 구단 필터가 같은 번호의 재편 이전 구단 후보를 넣지 않는다',()=>{
+  const G0={awards:{2026:{gg:{},cand:{gg:{C:[{id:44,t:1}]}}}}};
+  const a=__ggcSeasonQa102({0:[{pos:'C',cands:[{id:44,name:'옛후보',t:1}]}]},G0,{ggY:2026,ggcMine:true}).ggNomineesView();
+  ok(!a.includes('옛후보')&&a.includes('조건에 맞는 선수가 없습니다'),'옛 후보가 우리 구단 필터에 남음');
+});
+T('[12-18 골든글러브 후보 화면 QA] 둘째 리그에만 후보나 수상 자료가 남은 해도 선택할 수 있다',()=>{
+  const G0={awards:{2025:{L1:{gg:{C:{id:44}}}},2027:{gg:{}}}};
+  const a=__ggcSeasonQa102({},G0,{ggY:2025,ggcLg:1}).ggcSeason();
+  ok(a.y===2025&&a.years.includes(2025)&&a.groups[0].won[0]?.id===44,'둘째 리그 기록을 열 수 없음');
+});
+T('[12-18 골든글러브 후보 화면 QA] 시상 객체만 있고 실제 골든글러브 기록이 없는 과거 해는 후보 선택에 넣지 않는다',()=>{
+  const G0={awards:{2024:{gg:{},cand:{gg:{C:[]}}},2025:{gg:{C:{id:44}}},2027:{gg:{}}}};
+  const a=__ggcSeasonQa102({},G0,{ggY:2025}).ggcSeason();
+  ok(a.years.includes(2025)&&!a.years.includes(2024),'비어 있는 기록이 시즌 목록에 표시');
+});
+T('[12-18 골든글러브 후보 화면 QA] 후보 일부만 남으면 보관된 기록이라는 안내를 표시한다',()=>{
+  const a=__ggcSeasonQa102({0:[{pos:'C',cands:[{id:44,name:'보관',t:1}]}]},{awards:{2026:{gg:{C:{id:44}},cn:{gg:{C:6}},cand:{gg:{C:[{id:44}]}}}}},{ggY:2026});
+  ok(a.ggcSeason().partial&&a.ggNomineesView().includes('보관된 기록만 표시'),'부분 보관 후보를 전체 후보로 안내');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

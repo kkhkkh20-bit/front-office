@@ -1,7 +1,9 @@
 /* League > Records. The two views share the public board after the shortlist.
    While the season is in progress the projected pool has no votes. */
 function ggcSeason(){
-  const history=G.awards||{}, years=[...new Set([G.year,...Object.keys(history).map(Number).filter(y=>history[y]&&(history[y].cand?.gg||history[y].gg))])].sort((a,b)=>b-a);
+  const history=G.awards||{};
+  const hasGG=a=>a&&(Object.values(a.gg||{}).some(Boolean)||Object.values(a.cand?.gg||{}).some(L=>L?.length));
+  const years=[...new Set([G.year,...Object.keys(history).map(Number).filter(y=>hasGG(history[y])||hasGG(history[y]?.L1))])].sort((a,b)=>b-a);
   const current=history[G.year]||G.teams.some(t=>tgp(t.id,G.year)>0);
   const y=years.includes(UI.ggY)?UI.ggY:current?G.year:(years[1]||G.year);
   const award=history[y], dual=award?!!award.L1:lg2DivOn(y), lg=dual?(UI.ggcLg===1?1:0):null;
@@ -18,11 +20,11 @@ function ggcSeason(){
     const original=(lg===1?award?.L1:award)?.cn?.gg?.[k]||0;
     return {k,seats,won,rows,original};
   });
-  const partial=!!award&&(award.cmp||shown&&groups.some(g=>g.won.length&&!lists[g.k]?.length));
+  const partial=!!award&&(award.cmp||shown&&groups.some(g=>g.original>g.rows.length||g.won.some(w=>!lists[g.k]?.some(c=>c.id===w.id))));
   return {y,years,lg,award,hidden,shown,winners,groups,partial};
 }
 function ggcPerson(c,y,shown,won,detailed){
-  const p=awP(c.id), mine=!G.unemp&&c.t===G.user;
+  const p=awP(c.id), mine=awbMine(c.t,y);
   const info=(c.line||'').split(' · '), line=detailed?info.join(' · '):info.slice(0,3).join(' · ');
   const tag=p?'button':'div';
   return `<${tag} class="ggc-person${mine?' ggc-own':''}${won?' ggc-winner':''}"${p?` type="button" data-a="player" data-v="${c.id}"`:''}>
@@ -47,7 +49,7 @@ function ggNomineesView(){
   const S=ggcSeason(), {y,years,lg,award,hidden,shown,winners,groups,partial}=S;
   const focus=GG_PK.includes(UI.ggcPos)?UI.ggcPos:'', mine=UI.ggcMine&&!G.unemp;
   const ready=Object.values(winners).some(Boolean), field=ready&&UI.ggcField;
-  const all=groups.filter(g=>!focus||g.k===focus).map(g=>mine?{...g,rows:g.rows.filter(c=>c.t===G.user)}:g);
+  const all=groups.filter(g=>!focus||g.k===focus).map(g=>mine?{...g,rows:g.rows.filter(c=>awbMine(c.t,y))}:g);
   const pick=(a,lab,val,L)=>`<select data-list-action="${a}" aria-label="${lab}">${L.map(([v,t])=>`<option value="${v}"${val===v?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
   const count=sum(all.map(g=>g.rows.length)), available=groups.some(g=>g.rows.length);
   const status=hidden?'결과 확인 전':!award?'예상 후보':shown?'수상 결과':'후보 확정';
