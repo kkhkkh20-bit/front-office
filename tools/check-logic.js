@@ -50303,11 +50303,11 @@ function tw1219sp(tw,ai){ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.o
   if(ai&&tw){ const m=mgrOf(A); mgrAttr(m); m.rest=tw.sd?30:80; }
   if(!ai&&tw){ const m=mgrOf(U); mgrAttr(m); m.rest=tw.sd||tw.nd?80:30; /* the manager's default is the other setting, so the plan line is a real change */ const D=gpNat(U); D.tw=tw; const r=gpTry(D,r=>r.res==='agree'||r.res==='note'); ok(r&&gpCur(U)&&twPlanOf(U).sd===tw.sd&&twPlanOf(U).nd===tw.nd,'준비: 이도류 출장 설정 합의 '+(r&&r.res)); }
   return {U,A,tid,p}; }
-function tw1219scan(tid,p,until){ const out=[], seen=new Set(), fat=[];
+function tw1219scan(tid,p,until,heal){ const out=[], seen=new Set(), fat=[];
   simTo(()=>{ for(const g of G.games||[]){ if(seen.has(g)||!g.box||!(g.home===tid||g.away===tid))continue; seen.add(g); const b=g.box[g.home===tid?'h':'a']; if(!b||!b.pit)continue;
       const bat=(b.bat||[]).find(x=>x.id===p.id), pit=b.pit.find(x=>x.id===p.id); out.push({day:g.day,sp:b.pit[0]&&b.pit[0].id===p.id,bat,pit,nPit:b.pit.length,b}); }
-    fat.push(p.fat||0); return G.day>=until; });
-  return {g:out,fat}; }
+    fat.push(p.fat||0); if(heal&&p.injOut>0){ p.injOut=0; delete p.frehab; } return G.day>=until; });
+  return {g:out,fat}; } /* heal (test 5): an injury that day is healed at once so he stays in the rotation */
 T('[12-19 겸업 출장] 1. 등판일 타석 함(국내 규정): 선발 등판하는 날 지명타자 자리에서 타석에 서고, 마운드에서 내려오면 벤치 타자로 바뀌며, 투구·타격 기록은 따로 쌓인다',()=>{
   const {U,p}=tw1219sp({sd:1,nd:0}); ok(twRuleOf(U)==='out'&&leagueRules('kr').game.twoWay==='out','국내 규정이 out이 아님'); ok(leagueRules('MLB').game.twoWay==='stay','미국 규정이 stay가 아님');
   const tb=()=>(p.tw.hist||[]).filter(h=>h.y===G.year).reduce((a,h)=>a+(h.pa||0),0), pa0=tb(), gs0=(p.hist||[]).filter(h=>h.y===G.year).reduce((a,h)=>a+(h.gs||0),0);
@@ -50348,8 +50348,9 @@ T('[12-19 겸업 출장] 4. 기본값은 감독 성향, 피로 기준 넘으면 
   ok(gpChanged({...gplDefault(U),tw:{sd:0,nd:0}},U).has('tw'),'이도류 설정 변경이 계획 줄로 안 잡힘');
 });
 T('[12-19 겸업 출장] 5. 등판일·다음 날까지 뛰면 같은 기간 평균 피로가 더 높다(쉼 설정 대비) · 부상 위험은 기존 피로 구조로 이어진다',()=>{
-  const a=tw1219sp({sd:0,nd:0}), A=tw1219scan(a.U,a.p,G.cal.open+30), avA=A.fat.reduce((x,y)=>x+y,0)/A.fat.length;
-  const b=tw1219sp({sd:1,nd:1}), B=tw1219scan(b.U,b.p,G.cal.open+30), avB=B.fat.reduce((x,y)=>x+y,0)/B.fat.length;
+  /* old -> new: an injury during the 30 days is healed at once (tw1219scan heal). Since main cf487075 (12-19) the 출장 run's world has him hurt on day 828 for 10 days at 0 fatigue, which the mean counted as rest; the injury link is the second check */
+  const a=tw1219sp({sd:0,nd:0}), A=tw1219scan(a.U,a.p,G.cal.open+30,1), avA=A.fat.reduce((x,y)=>x+y,0)/A.fat.length;
+  const b=tw1219sp({sd:1,nd:1}), B=tw1219scan(b.U,b.p,G.cal.open+30,1), avB=B.fat.reduce((x,y)=>x+y,0)/B.fat.length;
   ok(avB>avA+1,'평균 피로 쉼 '+avA.toFixed(1)+' / 출장 '+avB.toFixed(1)); ok(fatigueGameRisk(b.p,60,40)>fatigueGameRisk(b.p,60,10),'피로가 높아도 부상 위험이 같음');
 });
 T('[12-19 관찰 명단 다중 해제] 관찰 명단은 줄 수와 관계없이 같은 배치(panel-flow 없음)이고, 여러 줄을 골라 한 번에 뺄 수 있다',()=>{
