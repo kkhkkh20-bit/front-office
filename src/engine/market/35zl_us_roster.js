@@ -8,7 +8,9 @@
    - Daily (ovgmDaily, before the day's games): an injured big leaguer leaves the active pool (ovsPlateGroups
      already skips him); a club below the limit recalls the best healthy Triple-A player of the short side
      (a missing position first; 40-man players first, a minor-league contract only with a free 40-man spot;
-     players optioned less than 15/10 days ago only when nobody else fits); a club above the limit (a player
+     players optioned less than 15/10 days ago only when nobody else fits; 4b: a minor-league contract OVUS_IL.sel
+     better than the best 40-man option is selected, designating the weakest optioned 40-man player when the 40-man is
+     full); a club above the limit (a player
      back from the injured list, the season's first day) options its least valuable movable player of the
      fuller side. r40Sync charges the option year or designates an out-of-options player (DFA, waivers as before);
      a sixth option move in one season is a DFA (same as ovgmCall).
@@ -18,7 +20,7 @@
    - Deterministic and RNG-free (sorting by value then id; rngHash for injuries), so a save that is already
      in season is put in order on its next day and a second pass changes nothing. Off during world build
      (ovgmLive) and outside the US calendar (ovusLive), so a new game's world is unchanged. */
-const OVUS_IL={v:1,min:10,base:.55,age:.012,pit:.1,lo:.3,hi:.8,mean:40,cap:170,pos:['C','SS','2B','CF','3B','RF','LF','1B']};
+const OVUS_IL={v:1,min:10,base:.8,age:.012,pit:.1,lo:.45,hi:.95,mean:50,cap:170,sel:2,pos:['C','SS','2B','CF','3B','RF','LF','1B']};
 const ovusU=(...a)=>rngHash(...a)/4294967296;
 function ovusInjP(e){
   return clamp(OVUS_IL.base+clamp(((e.a||28)-29)*OVUS_IL.age,-.08,.12)+(e.P?OVUS_IL.pit:0),OVUS_IL.lo,OVUS_IL.hi);
@@ -91,6 +93,18 @@ function ovusRosterClub(c,pool,farm,lim,P){
     const rank=L=>L.sort((x,z)=>(need?(z.ps===need)-(x.ps===need):0)||r40On40(z)-r40On40(x)||val(z)-val(x)||x.i-z.i);
     let L=rank(farm.filter(e=>ok(e,true)));
     if(!L.length)L=rank(farm.filter(e=>ok(e,false)));
+    /* Selection (4b): a minor-league contract clearly better than the best 40-man option is selected; with a full
+       40-man the club designates its weakest optioned 40-man player (not a focus pick, not injured) to make room. */
+    const off=farm.filter(e=>!r40On40(e)&&!!e.P===arm&&!e.dfa&&e.ct?.y>0&&ovgmReady(e)&&ovrCanMove(e,'MLB',c)&&(!e.ogMoved||G.day-e.ogMoved>=(e.P?15:10)))
+      .sort((x,z)=>val(z)-val(x)||x.i-z.i)[0];
+    if(off&&L[0]&&r40On40(L[0])&&val(off)>=val(L[0])+OVUS_IL.sel&&(!need||off.ps===need||L[0].ps!==need)){
+      if(on>=R40.max){
+        const cut=P.filter(x=>x.c===c&&x.lg==='AAA'&&r40On40(x)&&!x.dfa&&!keep.has(String(x.i))&&!ovusOnIl(x)&&ovgmMovable(x)&&val(x)+OVUS_IL.sel<=val(off))
+          .sort((x,z)=>val(x)-val(z)||x.i-z.i)[0];
+        if(cut&&r40Dfa(cut,'40인 명단 정리 · 마이너 계약 선수 선발')){on--;log.push(cut.n+' 양도 지명(DFA)');farm=farm.filter(x=>x!==cut);}
+      }
+      if(on<R40.max)L=[off];
+    }
     const e=L[0];if(!e)break;
     const was=r40On40(e);
     if(!ovusUp(e,c,why))break;
@@ -115,7 +129,7 @@ const ovusHomeLg=e=>e.lg==='AAA'&&e.usDown===G.year?'MLB':e.lg;
 function ovusSeasonRecall(){
   const S=G.ovr?.fm,y=G.year;
   if(!S||S.usRec===y||!ovusLive()||!ovgmRosterMode('MLB')||!ovgmSeason('MLB')||G.day<=ovgmBounds('MLB')[1])return 0;
-  S.usRec=y;let n=0;
+  S.usRec=y;let n=0;ovusAALines(y); /* 35zm: Double-A season lines */
   for(const e of r40People()){
     if(e.usDown!==y)continue;
     if(e.lg==='AAA'&&e.r40===1&&!e.dfa&&!r40Free(e)&&ovgmMovable(e)&&ovrMove(e,'MLB',e.c,'정규시즌 종료 · 빅리그 40인 복귀')){e.fl='MLB';n++;}
@@ -135,5 +149,6 @@ function ovusRosterDay(){
     n+=ovusRosterClub(c,groups[c]||[],farm,lim,P).length;
   }
   if(n){R40_ACT=null;ovgmInvalidate();}
+  n+=ovusAADay(); /* 35zm: Triple-A <-> Double-A */
   return n;
 }
